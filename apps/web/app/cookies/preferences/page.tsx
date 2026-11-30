@@ -9,6 +9,7 @@ export const metadata = pageMetadata({
   title: 'Cookie Preferences',
   description: 'Choose necessary-only or optional analytics cookies for RunMyPG on this browser.',
   path: '/cookies/preferences',
+  index: false,
 });
 
 export default function CookiePreferencesPage() {

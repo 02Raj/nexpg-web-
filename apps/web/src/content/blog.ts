@@ -66,9 +66,9 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: 'how-to-fill-pg-vacant-rooms',
-    title: 'How to fill your PG: why beds stay empty and what owners can fix',
+    title: 'How to Fill Vacant PG Rooms Fast (7 Fixes for Owners)',
     description:
-      'A practical guide for Indian PG owners — find why rooms stay vacant, fix listing and trust gaps, and grow occupancy without guessing every night.',
+      'Practical guide for Indian PG owners: find why beds stay empty, speed up tenant move-ins, and boost occupancy without guesswork.',
     category: 'Guides',
     date: '2026-09-13',
     readMins: 9,
@@ -320,9 +320,9 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: 'pg-security-deposit',
-    title: 'How PG owners should track security deposits',
+    title: 'How to Track PG Security Deposits & Refunds Cleanly',
     description:
-      'Record deposits, deductions and refunds for paying guest tenants so checkout is not an argument.',
+      'Record PG security deposits, deductions and checkout refunds per tenant so there are zero arguments at move-out.',
     category: 'Rent & Bills',
     date: '2026-09-02',
     readMins: 5,
@@ -355,9 +355,9 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: 'excel-vs-pg-software',
-    title: 'Excel vs PG software: when spreadsheets start costing you rent',
+    title: 'Excel vs PG Management Software: Which Saves More Rent?',
     description:
-      'Spreadsheets work for a 6-bed PG. Here is when Indian owners outgrow Excel and WhatsApp for occupancy and rent.',
+      'Spreadsheets work for 6 beds, not 60. See when Indian PG owners outgrow Excel & WhatsApp for bed occupancy and rent collection.',
     category: 'Guides',
     date: '2026-08-28',
     readMins: 6,

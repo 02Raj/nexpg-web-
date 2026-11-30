@@ -410,7 +410,8 @@ export default function PlatformLeadsPage() {
       <div>
         <h2 className={styles.section}>Growth & Outreach Engine</h2>
         <p className={styles.lead}>
-          High-conversion PG owner outreach. Curiosity hooks powered by{' '}
+          High-conversion PG owner outreach. Real live Google Maps listings powered by{' '}
+          <strong>Serper.dev</strong> & curiosity hooks powered by{' '}
           <strong>RapidRouter AI (openai/gpt-4o-mini)</strong>. Primary 1-Click WhatsApp with Email fallback.
         </p>
       </div>
@@ -609,6 +610,18 @@ export default function PlatformLeadsPage() {
                           {lead.area ? `${lead.area}, ` : ''}
                           <strong>{lead.city}</strong>
                         </p>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                          {lead.source === 'google_maps_serper' ? (
+                            <span style={{ fontSize: 10, background: '#e0f2fe', color: '#0369a1', padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>
+                              📍 Google Maps Live
+                            </span>
+                          ) : null}
+                          {lead.notes && lead.notes.includes('⭐') ? (
+                            <span style={{ fontSize: 11, color: '#d97706', fontWeight: 600 }} title={lead.notes}>
+                              {lead.notes.split('|')[0].trim()}
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
 
                       <td>

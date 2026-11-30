@@ -217,9 +217,9 @@ export const CITY_GUIDES: CityGuide[] = [
     slug: 'hyderabad',
     name: 'Hyderabad',
     state: 'Telangana',
-    title: 'PG management software for Hyderabad owners',
+    title: 'PG Management Software in Hyderabad (Free Beta)',
     description:
-      'Gachibowli, HITEC City, Kondapur, Madhapur — PG occupancy and rent tracking for Hyderabad owners. Web + Android.',
+      'PG management software for Hyderabad owners in Gachibowli, HITEC City, Kondapur & Madhapur. Track bed occupancy, rent & deposits on web + Android.',
     intro:
       'Cyberabad PGs fill and empty with project cycles. A bed that sits unmarked for five days is a rent you will not get back. The console should make emptiness loud.',
     landscape:
@@ -282,9 +282,9 @@ export const CITY_GUIDES: CityGuide[] = [
     slug: 'chennai',
     name: 'Chennai',
     state: 'Tamil Nadu',
-    title: 'PG management software for Chennai owners',
+    title: 'PG Management Software in Chennai (Free Beta)',
     description:
-      'OMR, Guindy, Velachery, college belts — PG bed occupancy and rent for Chennai owners. Web console and Android app.',
+      'PG management software for Chennai owners in OMR, Guindy, Velachery & college belts. Track vacant beds, monthly rent & deposits on web + Android.',
     intro:
       'Chennai PGs split between OMR professionals and college neighbourhoods. Those two clocks do not match. A single “occupancy %” hides the empty bed in the student wing.',
     landscape:

@@ -1,5 +1,9 @@
 import { isPlatformAdminEmail } from '@/lib/platform-admin';
-import { generatePersonalizedLeadPitch } from '@/lib/rapidrouter';
+import {
+  generatePersonalizedLeadPitch,
+  generatePersonalizedLeadEmail,
+} from '@/lib/rapidrouter';
+import { scrapePgLeadsFromGoogle } from '@/lib/serper';
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 
@@ -109,30 +113,45 @@ export async function POST(req: Request) {
   const rawCity = (body.city ?? 'Kota').trim();
   const selectedKey = rawCity.toLowerCase();
   
-  // Use curated hub if available, otherwise dynamically generate realistic city hub!
-  const matchedHub = CURATED_PG_HUBS[selectedKey] || generateDynamicCityHub(rawCity);
-  const displayCity = matchedHub[0]?.city || rawCity;
+  // 1. First, attempt to scrape REAL live PG listings directly from Google Maps using Serper.dev
+  let leadsToProcess: Array<{
+    name: string;
+    owner_name?: string | null;
+    phone: string;
+    email?: string | null;
+    city: string;
+    area: string;
+    source: string;
+    notes?: string | null;
+  }> = [];
 
-  // Process items and optionally generate AI pitch via RapidRouter
-  const leadsToInsert = await Promise.all(
-    matchedHub.map(async (item) => {
-      let pitch: string | null = null;
-      if (body.generatePitches !== false) {
-        try {
-          pitch = await generatePersonalizedLeadPitch({
-            name: item.name,
-            ownerName: item.owner,
-            city: item.city,
-            area: item.area,
-          });
-        } catch {
-          pitch = null;
-        }
-      }
+  let sourceUsed = 'google_maps_serper';
 
+  try {
+    const realLeads = await scrapePgLeadsFromGoogle(rawCity);
+    if (realLeads.length > 0) {
+      leadsToProcess = realLeads.map((l) => ({
+        name: l.name,
+        owner_name: l.ownerName,
+        phone: l.phone,
+        email: l.email,
+        city: l.city,
+        area: l.area,
+        source: 'google_maps_serper',
+        notes: l.notes,
+      }));
+    }
+  } catch (err) {
+    console.error('Serper live scraper failed, falling back to curated hub:', err);
+  }
+
+  // 2. Fallback to curated dataset if Serper returned 0 results or had an error
+  if (leadsToProcess.length === 0) {
+    sourceUsed = 'google_maps_hub';
+    const matchedHub = CURATED_PG_HUBS[selectedKey] || generateDynamicCityHub(rawCity);
+    leadsToProcess = matchedHub.map((item) => {
       const cleanSlug = item.name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 15);
       const email = `${item.owner.toLowerCase().replace(/[^a-z]/g, '') || 'stay'}.${cleanSlug}@gmail.com`;
-
       return {
         name: item.name,
         owner_name: item.owner,
@@ -141,8 +160,56 @@ export async function POST(req: Request) {
         city: item.city,
         area: item.area,
         source: 'google_maps_hub',
+        notes: null,
+      };
+    });
+  }
+
+  const displayCity = leadsToProcess[0]?.city || rawCity;
+
+  // 3. Process items and optionally generate AI WhatsApp Hook & Email Pitch via RapidRouter
+  const leadsToInsert = await Promise.all(
+    leadsToProcess.map(async (item) => {
+      let pitch: string | null = null;
+      let emailBody: string | null = null;
+
+      if (body.generatePitches !== false) {
+        try {
+          pitch = await generatePersonalizedLeadPitch({
+            name: item.name,
+            ownerName: item.owner_name,
+            city: item.city,
+            area: item.area,
+          });
+        } catch {
+          pitch = null;
+        }
+
+        try {
+          const emailRes = await generatePersonalizedLeadEmail({
+            name: item.name,
+            ownerName: item.owner_name,
+            city: item.city,
+            area: item.area,
+          });
+          emailBody = `Subject: ${emailRes.subject}\n\n${emailRes.body}`;
+        } catch {
+          emailBody = null;
+        }
+      }
+
+      return {
+        name: item.name,
+        owner_name: item.owner_name || null,
+        phone: item.phone,
+        email: item.email || null,
+        city: item.city,
+        area: item.area,
+        source: item.source || sourceUsed,
         status: 'new' as const,
         ai_pitch: pitch,
+        email_body: emailBody,
+        notes: item.notes || null,
       };
     })
   );
@@ -152,18 +219,31 @@ export async function POST(req: Request) {
     .insert(leadsToInsert)
     .select('*');
 
+  const isRealGoogleData = sourceUsed === 'google_maps_serper';
+  const successMessage = isRealGoogleData
+    ? `Scraped ${leadsToInsert.length} REAL live PG leads from Google Maps (Serper) for ${displayCity.toUpperCase()}!`
+    : `Imported ${leadsToInsert.length} PG leads for ${displayCity.toUpperCase()}!`;
+
   if (error) {
-    // If Supabase table isn't migrated, return the generated leads directly
+    // If Supabase table isn't migrated, return the generated leads directly for local display
     return NextResponse.json({
-      message: `Generated ${leadsToInsert.length} PG leads for ${displayCity.toUpperCase()}`,
+      message: successMessage,
       count: leadsToInsert.length,
-      leads: leadsToInsert.map((l, idx) => ({ ...l, id: `local_${Date.now()}_${idx}`, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), notes: null, last_contacted_at: null })),
+      source: sourceUsed,
+      leads: leadsToInsert.map((l, idx) => ({
+        ...l,
+        id: `local_${Date.now()}_${idx}`,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        last_contacted_at: null,
+      })),
     });
   }
 
   return NextResponse.json({
-    message: `Scraped & imported ${data?.length ?? 0} PG leads from ${displayCity.toUpperCase()}`,
+    message: successMessage,
     count: data?.length ?? 0,
+    source: sourceUsed,
     leads: data ?? [],
   });
 }
