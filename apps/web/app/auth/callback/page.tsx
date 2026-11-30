@@ -30,6 +30,7 @@ export default function AuthCallbackPage() {
         } else {
           await supabase.auth.getSession();
         }
+        await fetch('/api/auth/welcome', { method: 'POST', keepalive: true }).catch(() => {});
       } catch (err) {
         console.error('OAuth exchange error:', err);
       } finally {

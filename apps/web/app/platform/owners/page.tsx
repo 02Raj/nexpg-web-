@@ -1,12 +1,18 @@
 'use client';
 
-import { fetchPlatformOwners, setOwnerActive, type PlatformOwnerRow } from '@/api/platform-admin';
+import {
+  deletePlatformOwner,
+  fetchPlatformOwners,
+  setOwnerActive,
+  type PlatformOwnerRow,
+} from '@/api/platform-admin';
 import { Button } from '@/components/Button';
 import { PageSkeleton } from '@/components/Loading';
 import { prettyDate, rpcMessage } from '@/lib/format';
 import { keys, queryClient } from '@/lib/query';
 import { toast } from '@/lib/toast';
 import { useToastOnError } from '@/hooks/useToastOnError';
+import { useAuth } from '@/providers/AuthProvider';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Fragment, useMemo, useState } from 'react';
 import layout from '../platform.module.css';
@@ -25,8 +31,10 @@ function formatAddress(p: { address: string | null; city: string; state: string 
 }
 
 export default function PlatformOwnersPage() {
+  const { user: currentUser } = useAuth();
   const [filter, setFilter] = useState<'all' | 'active' | 'inactive' | 'new'>('all');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const list = useQuery({
     queryKey: keys.platformOwners,
@@ -44,6 +52,29 @@ export default function PlatformOwnersPage() {
     },
     onError: (err) => toast.error(rpcMessage(err, 'Could not update owner')),
   });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => deletePlatformOwner(id),
+    onMutate: (id) => setDeletingId(id),
+    onSuccess: (_, id) => {
+      toast.success('Owner permanently deleted.');
+      if (openId === id) setOpenId(null);
+      queryClient.invalidateQueries({ queryKey: keys.platformOwners });
+      queryClient.invalidateQueries({ queryKey: keys.platformDashboard });
+    },
+    onError: (err) => toast.error(rpcMessage(err, 'Could not delete owner')),
+    onSettled: () => setDeletingId(null),
+  });
+
+  const confirmAndDelete = (row: PlatformOwnerRow) => {
+    const label = row.full_name ? `${row.full_name} (${row.email})` : row.email;
+    const confirmed = window.confirm(
+      `Permanently delete ${label}?\n\nThis removes the user account, ${row.building_count} properties, and ${row.active_tenant_count} active tenants. This cannot be undone.`
+    );
+    if (confirmed) {
+      remove.mutate(row.id);
+    }
+  };
 
   const rows = useMemo(() => {
     const all = list.data ?? [];
@@ -132,21 +163,31 @@ export default function PlatformOwnersPage() {
                         <StatusPill active={row.is_active} />
                       </td>
                       <td onClick={(e) => e.stopPropagation()}>
-                        {row.is_active ? (
-                          <Button
-                            label={toggle.isPending ? '…' : 'Deactivate'}
-                            variant="ghost"
-                            disabled={toggle.isPending}
-                            onClick={() => toggle.mutate({ id: row.id, active: false })}
-                          />
-                        ) : (
-                          <Button
-                            label={toggle.isPending ? '…' : 'Reactivate'}
-                            variant="success"
-                            disabled={toggle.isPending}
-                            onClick={() => toggle.mutate({ id: row.id, active: true })}
-                          />
-                        )}
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                          {row.is_active ? (
+                            <Button
+                              label={toggle.isPending ? '…' : 'Deactivate'}
+                              variant="ghost"
+                              disabled={toggle.isPending || remove.isPending}
+                              onClick={() => toggle.mutate({ id: row.id, active: false })}
+                            />
+                          ) : (
+                            <Button
+                              label={toggle.isPending ? '…' : 'Reactivate'}
+                              variant="success"
+                              disabled={toggle.isPending || remove.isPending}
+                              onClick={() => toggle.mutate({ id: row.id, active: true })}
+                            />
+                          )}
+                          {currentUser?.id !== row.id ? (
+                            <Button
+                              label={deletingId === row.id ? 'Deleting…' : 'Delete'}
+                              variant="danger"
+                              disabled={toggle.isPending || remove.isPending}
+                              onClick={() => confirmAndDelete(row)}
+                            />
+                          ) : null}
+                        </div>
                       </td>
                     </tr>
                     {open ? (

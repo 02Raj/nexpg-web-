@@ -77,3 +77,13 @@ export async function setOwnerActive(ownerId: string, isActive: boolean) {
   });
   if (error) throw error;
 }
+
+export async function deletePlatformOwner(ownerId: string) {
+  const response = await fetch(`/api/platform/owners/${encodeURIComponent(ownerId)}`, {
+    method: 'DELETE',
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(payload.error || 'Could not delete owner');
+  }
+}

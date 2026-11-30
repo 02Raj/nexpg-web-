@@ -76,6 +76,7 @@ export default function SignupPage() {
     }
     try {
       await signUp(email, password, fullName, phoneDigits || undefined);
+      void fetch('/api/auth/welcome', { method: 'POST', keepalive: true }).catch(() => {});
       toast.success('Account created — check your email to confirm.');
       setDone(true);
     } catch (err) {

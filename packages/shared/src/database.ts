@@ -230,6 +230,7 @@ export type Database = {
       rpc_platform_dashboard: { Args: Record<string, never>; Returns: Json };
       rpc_platform_list_owners: { Args: Record<string, never>; Returns: Json };
       rpc_platform_set_owner_active: { Args: { p_owner_id: string; p_active: boolean }; Returns: undefined };
+      rpc_platform_delete_owner: { Args: { p_owner_id: string }; Returns: undefined };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
