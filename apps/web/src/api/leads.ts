@@ -98,6 +98,30 @@ export async function regenerateLeadEmail(leadId: string): Promise<string> {
   return json.email_body;
 }
 
+export async function sendLeadEmail(params: {
+  leadId: string;
+  to: string;
+  subject: string;
+  headline: string;
+  body: string;
+}): Promise<{ id: string; lead: GrowthLead | null }> {
+  const res = await fetch('/api/platform/leads/send-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(params),
+  });
+  const json = (await res.json().catch(() => ({}))) as {
+    id?: string;
+    lead?: GrowthLead | null;
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new Error(json.error || 'Could not send email');
+  }
+  return { id: json.id ?? '', lead: json.lead ?? null };
+}
+
 export async function scrapeHubLeads(
   city: string,
   generatePitches = true

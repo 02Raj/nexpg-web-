@@ -215,3 +215,105 @@ export async function sendWelcomeEmail(params: {
     replyTo: 'hello@runmypg.in',
   });
 }
+
+export async function sendLeadOutreachEmail(params: {
+  to: string;
+  subject: string;
+  headline?: string;
+  body: string;
+}): Promise<SendResendEmailResult> {
+  const siteUrl = env.siteUrl.replace(/\/+$/, '');
+  const trimmedHeadline = (params.headline ?? '').trim();
+  const paragraphs = params.body
+    .split(/\r?\n\r?\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const bodyHtml = paragraphs
+    .map(
+      (p) =>
+        `<p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#16302b;">${escapeHtml(p).replace(/\r?\n/g, '<br/>')}</p>`
+    )
+    .join('\n                ');
+
+  const headlineHtml = trimmedHeadline
+    ? `<h1 style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.25;font-weight:600;color:#16302b;letter-spacing:-0.01em;">${escapeHtml(trimmedHeadline)}</h1>`
+    : '';
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  </head>
+  <body style="margin:0;padding:0;background-color:#f7f5f1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#16302b;-webkit-font-smoothing:antialiased;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f7f5f1;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#fffcf7;border-radius:16px;border:1px solid #e6e2da;overflow:hidden;">
+            <tr>
+              <td style="padding:20px 32px;border-bottom:1px solid #e6e2da;background-color:#fffcf7;">
+                <table role="presentation" cellspacing="0" cellpadding="0">
+                  <tr>
+                    <td style="width:30px;height:30px;background-color:#16302b;border-radius:8px;text-align:center;vertical-align:middle;font-family:Georgia,serif;font-size:16px;font-weight:700;color:#f7f5f1;">
+                      R
+                    </td>
+                    <td style="padding-left:10px;font-size:17px;font-weight:700;letter-spacing:-0.01em;color:#16302b;">
+                      RunMyPG
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 32px;">
+                ${headlineHtml}
+                ${bodyHtml}
+                <table role="presentation" cellspacing="0" cellpadding="0" style="margin:22px 0 24px;">
+                  <tr>
+                    <td style="border-radius:10px;background-color:#16302b;">
+                      <a href="${escapeHtml(siteUrl)}" style="display:inline-block;padding:12px 22px;font-size:14px;font-weight:600;color:#fffcf7;text-decoration:none;border-radius:10px;">
+                        Explore RunMyPG Free &rarr;
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #e6e2da;padding-top:16px;">
+                  <tr>
+                    <td style="font-size:14px;line-height:1.6;color:#16302b;">
+                      <strong>Divyansh Raj</strong><br/>
+                      <span style="color:#5f716d;font-size:13px;">Founder, RunMyPG &middot; <a href="mailto:hello@runmypg.in" style="color:#a8621f;text-decoration:none;">hello@runmypg.in</a></span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:14px 32px;background-color:#efebe3;border-top:1px solid #e6e2da;font-size:12px;color:#5f716d;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                  <tr>
+                    <td>RunMyPG &middot; PG Management Software</td>
+                    <td align="right"><a href="${escapeHtml(siteUrl)}" style="color:#16302b;text-decoration:none;font-weight:600;">runmypg.in</a></td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  const text = [trimmedHeadline, '', params.body.trim(), '', `— Divyansh Raj, Founder, RunMyPG (${siteUrl})`]
+    .filter((line, idx, arr) => !(line === '' && (idx === 0 || arr[idx - 1] === '')))
+    .join('\n');
+
+  return sendResendEmail({
+    to: params.to,
+    subject: params.subject,
+    html,
+    text,
+    replyTo: 'hello@runmypg.in',
+  });
+}

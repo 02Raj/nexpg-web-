@@ -6,6 +6,7 @@ import {
   updateGrowthLead,
   regenerateLeadPitch,
   regenerateLeadEmail,
+  sendLeadEmail,
   scrapeHubLeads,
   type GrowthLead,
 } from '@/api/leads';
@@ -51,6 +52,16 @@ export default function PlatformLeadsPage() {
   // Add lead modal state
   const [showAddModal, setShowAddModal] = useState(false);
   const [addingLead, setAddingLead] = useState(false);
+
+  // Outreach email modal state (Resend)
+  const [emailModal, setEmailModal] = useState<{
+    lead: GrowthLead;
+    to: string;
+    subject: string;
+    headline: string;
+    body: string;
+  } | null>(null);
+  const [sendingEmail, setSendingEmail] = useState(false);
   const [newLead, setNewLead] = useState({
     name: '',
     owner_name: '',
@@ -180,33 +191,16 @@ export default function PlatformLeadsPage() {
     }
   };
 
-  // 1-Click Email Action (Secondary Fallback when Phone/WhatsApp is invalid or email preferred)
-  const onEmailClick = async (lead: GrowthLead) => {
-    let email = lead.email?.trim();
-    if (!email) {
-      const entered = window.prompt(`Enter owner's email address for ${lead.name}:`, '');
-      if (!entered || !entered.trim()) {
-        toast.error('No email provided. WhatsApp is available!');
-        return;
-      }
-      email = entered.trim();
-      try {
-        await updateGrowthLead(lead.id, { email });
-        saveLeadsState(leads.map((l) => (l.id === lead.id ? { ...l, email } : l)));
-      } catch {
-        // local update
-        saveLeadsState(leads.map((l) => (l.id === lead.id ? { ...l, email } : l)));
-      }
-    }
-
+  // 1-Click Email Action (Opens Resend Outreach Modal)
+  const onEmailClick = (lead: GrowthLead) => {
     const cleanOwner = (lead.owner_name || '')
       .replace(/\s*(ji|garu|kaka|bhaiya|bhai|mr\.?|shri)\s*$/i, '')
       .replace(/^\s*(mr\.?|shri)\s*/i, '')
       .trim();
-    const salutation = cleanOwner ? `Mr. ${cleanOwner}` : 'Property Owner';
+    const salutation = cleanOwner ? `Mr. ${cleanOwner}` : 'there';
     const location = lead.area ? `${lead.area}, ${lead.city}` : lead.city;
 
-    let subject = `Quick question regarding ${lead.name} (${location})`;
+    let subject = `${lead.name} — Quick question from Divyansh (RunMyPG)`;
     let body = lead.email_body || '';
 
     if (body.includes('Subject:')) {
@@ -214,27 +208,56 @@ export default function PlatformLeadsPage() {
       subject = lines[0].replace(/^Subject:\s*/i, '').trim();
       body = lines.slice(1).join('\n\n').trim();
     } else if (!body) {
-      body = `Hello ${salutation},\n\nHope you're having a productive week. Reaching out regarding ${lead.name} in ${location}.\n\nMost PG owners lose hours each month tracking room occupancies, calculating individual electricity sub-meters, and following up on unpaid rents across paper diaries.\n\nWe created RunMyPG (https://www.runmypg.in) — a simple, modern management platform built specifically for Indian PG owners to send automated rent slips on WhatsApp and track bed vacancies in 1 click.\n\nWould you be open to a quick 2-minute demo or free trial for ${lead.name}?\n\nBest regards,\nRunMyPG Team\nhttps://www.runmypg.in`;
+      body = `Hi ${salutation},\n\nReaching out regarding ${lead.name} in ${location}.\n\nMost PG owners lose hours every month tracking room occupancies, calculating electricity sub-meters, and following up on pending rents across paper diaries.\n\nWe built RunMyPG (https://www.runmypg.in) for Indian PG owners — send rent receipts on WhatsApp and track bed vacancies in 1 click.\n\nWould you like a quick 2-minute walkthrough for ${lead.name}?`;
     }
 
-    const mailtoUrl = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.open(mailtoUrl, '_blank');
+    setEmailModal({
+      lead,
+      to: lead.email?.trim() || '',
+      subject,
+      headline: `Hello ${cleanOwner || lead.name} — a quick note from Divyansh`,
+      body,
+    });
+  };
 
-    if (lead.status === 'new') {
-      try {
-        const updated = await updateGrowthLead(lead.id, {
-          status: 'contacted',
-          last_contacted_at: new Date().toISOString(),
-        });
-        saveLeadsState(leads.map((l) => (l.id === lead.id ? updated : l)));
-        toast.success(`Opened Email & marked ${lead.name} as Contacted!`);
-      } catch {
-        saveLeadsState(
-          leads.map((l) =>
-            l.id === lead.id ? { ...l, status: 'contacted', last_contacted_at: new Date().toISOString() } : l
-          )
-        );
-      }
+  const onSendOutreachEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailModal) return;
+
+    const to = emailModal.to.trim();
+    if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+      toast.error('Please enter a valid recipient email address.');
+      return;
+    }
+
+    setSendingEmail(true);
+    try {
+      const { lead: updatedLead } = await sendLeadEmail({
+        leadId: emailModal.lead.id,
+        to,
+        subject: emailModal.subject.trim(),
+        headline: emailModal.headline.trim(),
+        body: emailModal.body.trim(),
+      });
+
+      saveLeadsState(
+        leads.map((l) =>
+          l.id === emailModal.lead.id
+            ? updatedLead ?? {
+                ...l,
+                email: to,
+                status: l.status === 'new' ? 'contacted' : l.status,
+                last_contacted_at: new Date().toISOString(),
+              }
+            : l
+        )
+      );
+      toast.success(`Email sent via Resend to ${to}!`);
+      setEmailModal(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not send email');
+    } finally {
+      setSendingEmail(false);
     }
   };
 
@@ -1044,6 +1067,171 @@ export default function PlatformLeadsPage() {
                 </button>
                 <button type="submit" className={styles.btnPrimary} disabled={addingLead}>
                   {addingLead ? 'Saving & Generating AI Pitch…' : 'Save & Generate Pitch'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ── RESEND OUTREACH EMAIL MODAL ── */}
+      {emailModal ? (
+        <div className={styles.modalBackdrop} onClick={() => !sendingEmail && setEmailModal(null)}>
+          <div
+            className={styles.modalCard}
+            style={{ maxWidth: 620, width: '94vw', maxHeight: '90vh', overflowY: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+              <div>
+                <h2 style={{ margin: '0 0 4px', fontSize: 18, color: 'var(--ink)' }}>Outreach email</h2>
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-muted)' }}>
+                  Sending via Resend from <strong>hello@runmypg.in</strong> — edit anything before sending.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !sendingEmail && setEmailModal(null)}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  color: 'var(--ink-muted)',
+                  fontSize: 20,
+                  lineHeight: 1,
+                  cursor: 'pointer',
+                }}
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={onSendOutreachEmail} style={{ marginTop: 16 }}>
+              <div style={{ display: 'grid', gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    To (Recipient Email)
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="owner@example.com"
+                    value={emailModal.to}
+                    onChange={(e) => setEmailModal({ ...emailModal, to: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: 8,
+                      border: '1px solid var(--line)',
+                      background: 'var(--white)',
+                      color: 'var(--ink)',
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    Subject
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={emailModal.subject}
+                    onChange={(e) => setEmailModal({ ...emailModal, subject: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: 8,
+                      border: '1px solid var(--line)',
+                      background: 'var(--white)',
+                      color: 'var(--ink)',
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    Headline
+                  </label>
+                  <input
+                    type="text"
+                    value={emailModal.headline}
+                    onChange={(e) => setEmailModal({ ...emailModal, headline: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: 8,
+                      border: '1px solid var(--line)',
+                      background: 'var(--white)',
+                      color: 'var(--ink)',
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    Body
+                  </label>
+                  <textarea
+                    rows={7}
+                    required
+                    value={emailModal.body}
+                    onChange={(e) => setEmailModal({ ...emailModal, body: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: 8,
+                      border: '1px solid var(--line)',
+                      background: 'var(--white)',
+                      color: 'var(--ink)',
+                      fontFamily: 'inherit',
+                      lineHeight: 1.55,
+                      resize: 'vertical',
+                    }}
+                  />
+                </div>
+
+                <div
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: 10,
+                    background: 'var(--paper)',
+                    border: '1px solid var(--line)',
+                  }}
+                >
+                  <p style={{ margin: '0 0 6px', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ochre-deep)' }}>
+                    How it reads
+                  </p>
+                  {emailModal.headline ? (
+                    <p style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 700, color: 'var(--ink)' }}>
+                      {emailModal.headline}
+                    </p>
+                  ) : null}
+                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: 'var(--ink)', whiteSpace: 'pre-wrap' }}>
+                    {emailModal.body}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: 8,
+                  marginTop: 18,
+                }}
+              >
+                <button
+                  type="button"
+                  className={styles.btnSecondary}
+                  disabled={sendingEmail}
+                  onClick={() => setEmailModal(null)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className={styles.btnPrimary} disabled={sendingEmail}>
+                  <Mail size={14} style={{ marginRight: 6, verticalAlign: 'middle' }} />
+                  {sendingEmail ? 'Sending…' : 'Send this email'}
                 </button>
               </div>
             </form>
