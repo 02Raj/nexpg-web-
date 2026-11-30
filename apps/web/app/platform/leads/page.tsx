@@ -1076,10 +1076,31 @@ export default function PlatformLeadsPage() {
 
       {/* ── RESEND OUTREACH EMAIL MODAL ── */}
       {emailModal ? (
-        <div className={styles.modalBackdrop} onClick={() => !sendingEmail && setEmailModal(null)}>
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: 20,
+          }}
+          onClick={() => !sendingEmail && setEmailModal(null)}
+        >
           <div
-            className={styles.modalCard}
-            style={{ maxWidth: 620, width: '94vw', maxHeight: '90vh', overflowY: 'auto' }}
+            style={{
+              background: 'var(--white, #fffcf7)',
+              borderRadius: 14,
+              padding: 24,
+              maxWidth: 620,
+              width: '94vw',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              border: '1px solid var(--line)',
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)',
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
