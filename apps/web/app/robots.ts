@@ -8,8 +8,8 @@ const DISALLOW = [
   '/bills',
   '/guests',
   '/reports',
-  '/tenant',
-  '/tenants',
+  '/tenant/',
+  '/tenants/',
   '/tickets',
   '/tools',
   '/setup',
@@ -35,7 +35,10 @@ const AI_USER_AGENTS = [
 ];
 
 export default function robots(): MetadataRoute.Robots {
-  const publicRule = { allow: '/' as const, disallow: DISALLOW };
+  const publicRule = {
+    allow: ['/', '/tenant-management-software'],
+    disallow: DISALLOW,
+  };
 
   return {
     rules: [
