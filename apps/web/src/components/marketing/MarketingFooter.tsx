@@ -71,6 +71,11 @@ export function MarketingFooter() {
                   TrackMyPG Alternative
                 </Link>
               </li>
+              <li>
+                <Link href="/free-tools" className={s.footerLink}>
+                  Free PG Tools
+                </Link>
+              </li>
             </ul>
           </div>
           <div>
