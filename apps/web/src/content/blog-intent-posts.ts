@@ -6,6 +6,153 @@ import type { BlogPost } from './blog';
  */
 export const INTENT_POSTS: BlogPost[] = [
   {
+    slug: 'pg-security-deposit-move-out-management-2026',
+    title: 'PG Security Deposit & Move-Out Management: Complete Guide for Indian Owners (2026)',
+    description:
+      'Complete 2026 guide for Indian PG & hostel owners on security deposit rules, notice period deductions, move-out room inspection, and instant settlement slips without disputes.',
+    category: 'Rent & Bills',
+    date: '2026-12-02',
+    readMins: 8,
+    blocks: [
+      {
+        type: 'p',
+        text: 'Security deposit disputes are the #1 reason Indian PG owners get negative Google reviews. Most fights happen not because the owner is unfair, but because deductions—pending electricity units, notice-period shortfalls, or room damage—were never written down clearly at check-in or move-out.',
+      },
+      {
+        type: 'h2',
+        text: '1. Set Clear Deposit & Notice Terms at Move-In',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Record exact security deposit amount separately from first month rent (never mix both in one ledger entry)',
+          'State notice period clearly (15 or 30 days) on the signed PG admission form before handing over keys',
+          'Clarify whether the deposit can or cannot be adjusted against the last month’s rent',
+        ],
+      },
+      {
+        type: 'h2',
+        text: '2. Standard Move-Out Deduction Checklist',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Pending or pro-rata rent up to the actual key-handover date',
+          'Final room electricity sub-meter reading split across sharing beds',
+          'Shortfall in mandatory notice period days (if applicable per signed agreement)',
+          'Documented room cleaning or damaged furniture/lock repair costs',
+        ],
+      },
+      {
+        type: 'h2',
+        text: '3. Share a Transparent Final Settlement Slip',
+      },
+      {
+        type: 'p',
+        text: 'Always hand over or WhatsApp a line-by-line settlement breakdown showing Security Deposit Held minus itemized deductions = Net Refundable Amount. You can generate a clean PDF or WhatsApp slip in 10 seconds using RunMyPG’s free Deposit Settlement Calculator (/free-tools/pg-deposit-settlement-calculator), or track all deposits and vacate workflows inside RunMyPG.',
+      },
+    ],
+  },
+  {
+    slug: 'pg-tenant-support-ticket-management',
+    title: 'PG Tenant Support & Maintenance Ticket Management: Fix Issues Fast Without WhatsApp Chaos',
+    description:
+      'How Indian PG & hostel owners track plumbing, Wi-Fi, electrical, and housekeeping complaints per room and bed without losing requests in muted WhatsApp groups.',
+    category: 'Operations',
+    date: '2026-12-02',
+    readMins: 7,
+    blocks: [
+      {
+        type: 'p',
+        text: 'When a tenant reports a leaking tap or broken Wi-Fi in a busy PG WhatsApp group, the message gets buried under 40 other chats within an hour. The tenant feels ignored, the caretaker forgets, and small maintenance issues turn into angry move-outs.',
+      },
+      {
+        type: 'h2',
+        text: 'Why WhatsApp Groups Fail for PG Maintenance',
+      },
+      {
+        type: 'ul',
+        items: [
+          'No clear status: you cannot tell which complaints are Open, In Progress, or Resolved',
+          'No room/bed mapping: caretakers waste time asking "which room and which bed?"',
+          'Public negativity: one unresolved complaint in a shared group lowers trust for 30 other tenants',
+        ],
+      },
+      {
+        type: 'h2',
+        text: 'A Simple 4-Step Support Workflow for PG Owners',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Log every issue with Room No., Category (Electrical, Plumbing, Wi-Fi, Cleaning), and Priority',
+          'Assign a clear owner (caretaker, electrician, or plumber) and target fix date',
+          'Acknowledge the tenant the same day—even if a spare part arrives tomorrow',
+          'Mark the ticket Resolved only after checking the room or confirming with the tenant',
+        ],
+      },
+      {
+        type: 'h2',
+        text: 'Keep Operations & Occupancy Connected',
+      },
+      {
+        type: 'p',
+        text: 'When maintenance tickets live alongside your room and bed map in RunMyPG, you immediately see recurring room issues before a new tenant checks in—keeping occupancy high and churn low.',
+      },
+    ],
+  },
+  {
+    slug: 'how-to-manage-pg-tenants-collect-rent-india-2026',
+    title: 'How to Manage PG Tenants and Collect Rent on Time in India (2026 Guide)',
+    description:
+      'Step-by-step 2026 playbook for Indian PG owners: digital tenant check-in, bed-level occupancy, sub-meter electricity splitting, UPI tracking, and polite WhatsApp rent reminders.',
+    category: 'Rent & Bills',
+    date: '2026-12-02',
+    readMins: 9,
+    blocks: [
+      {
+        type: 'p',
+        text: 'Running a 20 to 150-bed PG in India breaks down when tenant records live in a paper register, electricity readings live in a caretaker’s phone, and rent follow-ups happen from memory. A single missed bed or unrecorded UPI transfer can cost thousands every month.',
+      },
+      {
+        type: 'h2',
+        text: 'Step 1: Standardize Tenant Check-In & Bed Mapping',
+      },
+      {
+        type: 'p',
+        text: 'Map every room down to individual beds (1-sharing, 2-sharing, 3-sharing) and attach each tenant with their phone, guardian contact, move-in date, monthly rent, and security deposit. Need a printable check-in sheet? Use our free PG Admission Form Generator (/free-tools/pg-admission-form-generator).',
+      },
+      {
+        type: 'h2',
+        text: 'Step 2: Calculate Sub-Meter Electricity Fairly',
+      },
+      {
+        type: 'p',
+        text: 'On your monthly billing day, record previous and current sub-meter units for each room and split charges across active sharing beds using our free PG Electricity Bill Calculator (/free-tools/pg-electricity-bill-calculator) before generating invoices.',
+      },
+      {
+        type: 'h2',
+        text: 'Step 3: Send Polite 1-Tap WhatsApp Reminders & Digital Receipts',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Send a clear 1-to-1 WhatsApp reminder with exact rent + electricity total and your UPI ID (never shame tenants in a group)',
+          'Mark bills Paid the exact moment UPI or cash arrives so you never double-follow-up',
+          'Issue an instant digital receipt (/free-tools/pg-rent-receipt-generator) for HRA and clean accounting',
+        ],
+      },
+      {
+        type: 'h2',
+        text: 'Run Everything in One Owner Console (Web + Android)',
+      },
+      {
+        type: 'p',
+        text: 'With RunMyPG, your desk web console and Android app stay synced in real time—giving you bed occupancy, pending rent lists, deposits, and 1-tap WhatsApp reminders in one free owner platform.',
+      },
+    ],
+  },
+  {
     slug: 'pg-tenant-notices-whatsapp-email',
     title: 'How PG owners send notices to every tenant (without a group nobody reads)',
     description:
