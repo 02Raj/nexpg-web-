@@ -6,10 +6,10 @@ import { MARKETING_FAQS } from '@/content/marketing';
 
 export const SITE_URL = 'https://www.runmypg.in';
 export const SITE_NAME = 'RunMyPG';
-export const SITE_TAGLINE = 'PG management software for hostels and paying guest homes in India';
-export const DEFAULT_TITLE_HOME = 'PG Management Software & Owner App in India | RunMyPG';
+export const SITE_TAGLINE = 'PG, hostel & co-living management software for owners in India';
+export const DEFAULT_TITLE_HOME = 'PG Management Software & Hostel App India (Free) | RunMyPG';
 export const DEFAULT_DESCRIPTION =
-  'PG management software for Indian owners: track occupancy, tenants, monthly rent and deposits. Web console plus Android. Free in beta — owner software, not a room listing site.';
+  'Free PG, hostel & co-living management software in India. Track bed occupancy, monthly rent, electricity sub-meters, deposits & 1-tap WhatsApp reminders on Web and Android.';
 
 export const GEO_ALTERNATE_NAMES = ['Run My PG', 'runmypg', 'RunMyPG India', 'runmypg.in'] as const;
 
@@ -20,14 +20,21 @@ export const GEO_ENTITY_SUMMARY =
 export const GEO_SEARCH_PHRASES = [
   'PG management software India',
   'hostel management software India',
+  'co-living management software India',
+  'free PG management app',
   'PG rent collection software',
   'paying guest management app',
   'PG occupancy tracking',
   'PG owner dashboard',
   'PG billing software',
+  'PG electricity sub-meter billing',
+  'PG rent receipt generator',
+  'PG security deposit management',
+  'PG WhatsApp rent reminder',
   'tenant management software for PG',
   'room and bed management software',
   'PG occupancy management software',
+  'TrackMyPG alternative',
   'Excel vs PG software',
   'RunMyPG',
   'runmypg.in',
@@ -40,6 +47,8 @@ export const GEO_KEY_PAGES: { path: string; label: string; note: string }[] = [
   { path: '/pg-rent-collection-software', label: 'PG rent collection', note: 'Paid vs pending without WhatsApp as the ledger' },
   { path: '/tenant-management-software', label: 'Tenant management', note: 'Tenant, assigned bed, rent and deposit in one owner record' },
   { path: '/room-and-bed-management', label: 'Room and bed management', note: 'Bed-level occupancy for PGs and sharing hostels' },
+  { path: '/trackmypg-alternative', label: 'TrackMyPG alternative', note: 'Simple, free comparison for Indian PG owners' },
+  { path: '/free-tools', label: 'Free PG owner tools', note: 'Rent receipt generator, electricity calculator, WhatsApp templates, deposit settlement & profit calculator' },
   { path: '/signup', label: 'Sign up', note: 'Free owner account' },
   { path: '/download', label: 'Android app', note: 'Request and download APK' },
   { path: '/about', label: 'About', note: 'Mission and product facts' },
