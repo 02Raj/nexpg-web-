@@ -35,6 +35,9 @@ export const GEO_FEATURES: { name: string; detail: string; platforms: 'Web + And
   { name: 'Support tickets', detail: 'Owner-side maintenance and billing issues with priority and status', platforms: 'Web + Android' },
   { name: 'Guest and short stays', detail: 'Date-checked nightly bookings on empty beds', platforms: 'Web + Android' },
   { name: 'Broadcast notices', detail: 'Notice templates and all active occupant numbers, opened in WhatsApp for the owner to send', platforms: 'Web + Android' },
+  { name: 'Expense tracking and monthly profit', detail: 'Record electricity, water, staff salary, maintenance, grocery and other expenses; see rent collected minus expenses for each month', platforms: 'Web + Android' },
+  { name: 'Caretaker logins', detail: 'Owner invites a caretaker by email; the caretaker can check tenants in and out, see bed availability and update maintenance tickets, but cannot see rent, payments or expenses. The owner can remove access at any time', platforms: 'Web + Android' },
+  { name: 'Automatic late fees', detail: 'Owner sets a one-time or per-day late fee, grace days and an optional maximum; the fee is added to unpaid rent bills after the grace period and can be waived per bill', platforms: 'Web + Android' },
   { name: 'Reports and CSV export', detail: 'Revenue, collections, outstanding and occupancy with Excel-compatible CSV export', platforms: 'Web' },
   { name: 'Bulk tenant import and export', detail: 'CSV template for importing tenants and exporting the tenant list', platforms: 'Web' },
 ];
@@ -46,7 +49,7 @@ export const GEO_NOT = [
   'Does not send automatic WhatsApp or SMS messages — the owner reviews and sends each message',
   'Not a hotel PMS or OTA channel manager',
   'Not an Aadhaar eKYC or police-verification service',
-  'No tenant login or tenant portal; one owner login per account (no separate staff roles yet)',
+  'No tenant login or tenant portal; logins are for the owner and invited caretakers only',
 ] as const;
 
 export const GEO_SEARCH_PHRASES = [

@@ -6,6 +6,7 @@ import { LocationFields } from '@/components/LocationFields';
 import { OnboardingShell } from '@/components/OnboardingShell';
 import { rpcMessage } from '@/lib/format';
 import { keys, queryClient } from '@/lib/query';
+import { useAuth } from '@/providers/AuthProvider';
 import { useBuilding } from '@/providers/BuildingProvider';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -15,9 +16,12 @@ import { View } from 'react-native';
 export default function OnboardingPropertyScreen() {
   const router = useRouter();
   const { buildings, selectBuilding } = useBuilding();
-  const [name, setName] = useState('');
-  const [state, setState] = useState('Uttar Pradesh');
-  const [city, setCity] = useState('Noida');
+  const { user } = useAuth();
+  // Email sign-ups on the website store the PG name; prefill it so owners don't type it twice.
+  const savedPgName = typeof user?.user_metadata?.pg_name === 'string' ? user.user_metadata.pg_name : '';
+  const [name, setName] = useState(savedPgName);
+  const [state, setState] = useState('');
+  const [city, setCity] = useState('');
   const [address, setAddress] = useState('');
   const [billing, setBilling] = useState('5');
 

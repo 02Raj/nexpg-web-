@@ -18,7 +18,7 @@ export default function TenantPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const id = params.id;
-  const { building } = useBuilding();
+  const { building, isOwner } = useBuilding();
 
   const q = useQuery({
     queryKey: keys.tenant(id),
@@ -124,6 +124,7 @@ export default function TenantPage() {
           <div className={styles.finAmount}>{inrExact(tenant.monthly_rent)}</div>
         </div>
 
+        {isOwner ? (
         <div className={styles.finCard}>
           <div className={styles.finHeader}>
             <ShieldCheck size={16} className={styles.finIcon} />
@@ -141,8 +142,10 @@ export default function TenantPage() {
             />
           ) : null}
         </div>
+        ) : null}
       </div>
 
+      {isOwner ? (
       <div className={styles.billsSection}>
         <h2 className="section">Bills</h2>
         {invoices.length === 0 ? (
@@ -178,10 +181,11 @@ export default function TenantPage() {
           </div>
         )}
       </div>
+      ) : null}
 
       {tenant.status === 'active' ? (
         <div className={styles.dangerZone}>
-          <Button label={vacate.isPending ? 'Vacating…' : 'Vacate tenant'} variant="danger" onClick={confirmVacate} className={styles.fullWidth} />
+          <Button label={vacate.isPending ? 'Checking out…' : isOwner ? 'Vacate tenant' : 'Check out tenant'} variant="danger" onClick={confirmVacate} className={styles.fullWidth} />
         </div>
       ) : null}
     </div>

@@ -33,6 +33,19 @@ function GoogleIcon() {
   );
 }
 
+/** Turn the two most common Supabase sign-in failures into actionable messages. */
+function friendlySignInError(err: unknown): string {
+  const raw = rpcMessage(err, 'Could not sign in');
+  const msg = raw.toLowerCase();
+  if (msg.includes('email not confirmed')) {
+    return 'Please confirm your email first — open the link we sent (check spam or Promotions too).';
+  }
+  if (msg.includes('invalid login credentials')) {
+    return 'Email or password is incorrect. If you signed up with Google, use “Continue with Google”.';
+  }
+  return raw;
+}
+
 export default function LoginPage() {
   const { signIn, signInWithGoogle, session, loading } = useAuth();
   const router = useRouter();
@@ -67,7 +80,7 @@ export default function LoginPage() {
       await signIn(email, password);
       router.replace(next);
     } catch (err) {
-      toast.error(rpcMessage(err, 'Could not sign in'));
+      toast.error(friendlySignInError(err));
     } finally {
       setBusy(false);
     }
@@ -143,8 +156,26 @@ export default function LoginPage() {
           </div>
 
           <form className={styles.form} onSubmit={onSubmit}>
-            <Field label="Email" value={email} onChange={setEmail} type="email" placeholder="owner@example.com" />
-            <Field label="Password" value={password} onChange={setPassword} type="password" placeholder="••••••••" />
+            <Field
+              label="Email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              value={email}
+              onChange={setEmail}
+              placeholder="owner@example.com"
+            />
+            <Field
+              label="Password"
+              name="current-password"
+              type="password"
+              autoComplete="current-password"
+              revealable
+              value={password}
+              onChange={setPassword}
+              placeholder="Your password"
+            />
             
             <div className={styles.formRow} style={{ marginTop: 2, marginBottom: 8 }}>
               <Link href="/forgot-password" className={styles.link}>

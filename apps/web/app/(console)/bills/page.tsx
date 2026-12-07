@@ -1,6 +1,15 @@
 'use client';
 
-import { addInvoiceCharge, fetchInvoices, generateInvoices, markInvoicePaid } from '@/api/nexpg';
+import {
+  addInvoiceCharge,
+  applyLateFees,
+  fetchInvoiceCharges,
+  fetchInvoices,
+  fetchOlderUnpaid,
+  generateInvoices,
+  markInvoicePaid,
+  waiveLateFee,
+} from '@/api/nexpg';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { PageSkeleton } from '@/components/Loading';
@@ -11,9 +20,10 @@ import { useToastOnError } from '@/hooks/useToastOnError';
 import { keys, queryClient } from '@/lib/query';
 import { useBuilding } from '@/providers/BuildingProvider';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Receipt } from 'lucide-react';
 import { rentReminderUrl } from '@nexpg/shared/reminder';
+import Link from 'next/link';
 import styles from './bills.module.css';
 
 export default function BillsPage() {
@@ -27,14 +37,54 @@ export default function BillsPage() {
     enabled: Boolean(buildingId),
   });
 
+  const older = useQuery({
+    queryKey: keys.olderUnpaid(buildingId),
+    queryFn: () => fetchOlderUnpaid(buildingId, period),
+    enabled: Boolean(buildingId),
+  });
+
+  const invoiceIds = [...(q.data ?? []), ...(older.data ?? [])].map((r) => r.id);
+  const charges = useQuery({
+    queryKey: ['invoice-charges', buildingId, invoiceIds.join(',')],
+    queryFn: () => fetchInvoiceCharges(invoiceIds),
+    enabled: invoiceIds.length > 0,
+  });
+
+  const refreshBills = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: keys.invoices(buildingId, period) }),
+      queryClient.invalidateQueries({ queryKey: keys.olderUnpaid(buildingId) }),
+      queryClient.invalidateQueries({ queryKey: ['invoice-charges', buildingId] }),
+      queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) }),
+    ]);
+
+  // Late fees are added on the server; run the check whenever Payments opens.
+  useEffect(() => {
+    if (!buildingId || !building?.late_fee_enabled) return;
+    applyLateFees(buildingId)
+      .then((n) => {
+        if (n > 0) void refreshBills();
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildingId, building?.late_fee_enabled]);
+
+  const waive = useMutation({
+    mutationFn: (id: string) => waiveLateFee(id),
+    onSuccess: async () => {
+      toast.success('Late fee waived for this bill.');
+      await refreshBills();
+    },
+    onError: (err) => toast.error(rpcMessage(err, 'Could not waive late fee')),
+  });
+
   useToastOnError(q.error, 'Could not load bills');
 
   const pay = useMutation({
     mutationFn: ({ id, mode }: { id: string; mode: 'upi' | 'bank' | 'cash' }) => markInvoicePaid(id, mode),
     onSuccess: () => {
       toast.success('Payment recorded.');
-      queryClient.invalidateQueries({ queryKey: keys.invoices(buildingId, period) });
-      queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) });
+      void refreshBills();
     },
     onError: (err) => toast.error(rpcMessage(err, 'Could not record payment')),
   });
@@ -55,7 +105,7 @@ export default function BillsPage() {
 
   const charge = useMutation({
     mutationFn: ({ id, label, amount }: { id: string; label: string; amount: number }) => addInvoiceCharge(id, label, amount),
-    onSuccess: () => { toast.success('Charge added to invoice.'); queryClient.invalidateQueries({ queryKey: keys.invoices(buildingId, period) }); queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) }); },
+    onSuccess: () => { toast.success('Charge added to invoice.'); void refreshBills(); },
     onError: (err) => toast.error(rpcMessage(err, 'Could not add charge')),
   });
 
@@ -90,6 +140,107 @@ export default function BillsPage() {
   if (!building) return <NoBuilding />;
   if (q.isLoading) return <PageSkeleton variant="table" />;
 
+  const chargeMap = charges.data ?? new Map();
+  const olderRows = older.data ?? [];
+  type Row = (typeof olderRows)[number];
+
+  const notesFor = (inv: Row, allowWaive: boolean) => {
+    const lateFee = (chargeMap.get(inv.id) ?? []).find((c: { kind?: string }) => c.kind === 'late_fee');
+    const tags = [];
+    if (inv.is_prorated) tags.push(<span key="pr" className={styles.tag}>Pro-rated</span>);
+    if (lateFee) {
+      tags.push(
+        <span key="lf" className={styles.lateTag}>
+          {lateFee.label} {inrExact(lateFee.amount)}
+          {allowWaive ? (
+            <button
+              type="button"
+              className={styles.waive}
+              disabled={waive.isPending}
+              onClick={() => {
+                if (window.confirm(`Waive the ${inrExact(lateFee.amount)} late fee for ${inv.tenant?.full_name ?? 'this tenant'}?`))
+                  waive.mutate(inv.id);
+              }}
+            >
+              Waive
+            </button>
+          ) : null}
+        </span>,
+      );
+    } else if (inv.late_fee_waived) {
+      tags.push(<span key="wv" className={styles.tag}>Late fee waived</span>);
+    }
+    return tags.length ? <div className={styles.tags}>{tags}</div> : '—';
+  };
+
+  const renderPending = (title: string, list: Row[], monthPeriod: string | null) => (
+    <section className={`panel ${styles.section}`}>
+      <h2 className="panelTitle">{title}</h2>
+      <div className="tableWrap">
+        <table className="dataTable">
+          <thead>
+            <tr>
+              <th>Tenant</th>
+              <th>{monthPeriod ? 'Phone' : 'Month'}</th>
+              <th>Amount</th>
+              <th>Notes</th>
+              <th className={styles.payCol}>Mark paid</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((inv) => {
+              const reminder = inv.tenant?.phone
+                ? rentReminderUrl({
+                    phone: inv.tenant.phone,
+                    tenantName: inv.tenant.full_name,
+                    amount: inv.amount,
+                    period: inv.billing_period,
+                    buildingName: building.name,
+                  })
+                : null;
+              return (
+                <tr key={inv.id}>
+                  <td className={styles.name}>{inv.tenant?.full_name ?? 'Tenant'}</td>
+                  <td className="small">{monthPeriod ? (inv.tenant?.phone ?? '—') : monthLabel(inv.billing_period)}</td>
+                  <td className={styles.amt}>{inrExact(inv.amount)}</td>
+                  <td>{notesFor(inv, true)}</td>
+                  <td>
+                    <div className={styles.payRow}>
+                      <Button
+                        label="UPI"
+                        variant="success"
+                        onClick={() => pay.mutate({ id: inv.id, mode: 'upi' })}
+                        disabled={pay.isPending}
+                      />
+                      <Button
+                        label="Cash"
+                        variant="secondary"
+                        onClick={() => pay.mutate({ id: inv.id, mode: 'cash' })}
+                        disabled={pay.isPending}
+                      />
+                      <Button label="Bank" variant="secondary" onClick={() => pay.mutate({ id: inv.id, mode: 'bank' })} disabled={pay.isPending} />
+                      <Button
+                        label="⚡ + Electricity / Charge"
+                        variant="ghost"
+                        onClick={() => setChargeModal({ id: inv.id, tenantName: inv.tenant?.full_name ?? 'Tenant' })}
+                        disabled={charge.isPending}
+                      />
+                      {reminder ? (
+                        <a href={reminder} target="_blank" rel="noopener noreferrer" aria-label={`Remind ${inv.tenant?.full_name} on WhatsApp`}>
+                          WhatsApp reminder
+                        </a>
+                      ) : null}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+
   const rows = q.data ?? [];
   const pending = rows.filter((r) => r.status === 'pending');
   const paid = rows.filter((r) => r.status === 'paid');
@@ -117,7 +268,11 @@ export default function BillsPage() {
       </div>
 
       <div className={styles.toolbar}>
-        <p className="bodyMuted">Mark payments as UPI or cash when tenants pay.</p>
+        <p className="bodyMuted">
+          Mark payments as UPI or cash when tenants pay.
+          {building.late_fee_enabled ? ' Late fees are added automatically.' : ' '}
+          {!building.late_fee_enabled ? <Link href="/more">Set up automatic late fees →</Link> : null}
+        </p>
         <Button
           label={gen.isPending ? 'Working…' : 'Generate bills'}
           variant="secondary"
@@ -142,60 +297,11 @@ export default function BillsPage() {
             <p className={styles.allClear}>All rents collected for {monthLabel(period)}.</p>
           ) : null}
 
-          {pending.length > 0 ? (
-            <section className={`panel ${styles.section}`}>
-              <h2 className="panelTitle">Pending ({pending.length})</h2>
-              <div className="tableWrap">
-                <table className="dataTable">
-                  <thead>
-                    <tr>
-                      <th>Tenant</th>
-                      <th>Phone</th>
-                      <th>Amount</th>
-                      <th>Notes</th>
-                      <th className={styles.payCol}>Mark paid</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pending.map((inv) => (
-                      <tr key={inv.id}>
-                        <td className={styles.name}>{inv.tenant?.full_name ?? 'Tenant'}</td>
-                        <td className="small">{inv.tenant?.phone ?? '—'}</td>
-                        <td className={styles.amt}>{inrExact(inv.amount)}</td>
-                        <td>{inv.is_prorated ? <span className={styles.tag}>Pro-rated</span> : '—'}</td>
-                        <td>
-                          <div className={styles.payRow}>
-                            <Button
-                              label="UPI"
-                              variant="success"
-                              onClick={() => pay.mutate({ id: inv.id, mode: 'upi' })}
-                              disabled={pay.isPending}
-                            />
-                            <Button
-                              label="Cash"
-                              variant="secondary"
-                              onClick={() => pay.mutate({ id: inv.id, mode: 'cash' })}
-                              disabled={pay.isPending}
-                            />
-                            <Button label="Bank" variant="secondary" onClick={() => pay.mutate({ id: inv.id, mode: 'bank' })} disabled={pay.isPending} />
-                            <Button
-                              label="⚡ + Electricity / Charge"
-                              variant="ghost"
-                              onClick={() => setChargeModal({ id: inv.id, tenantName: inv.tenant?.full_name ?? 'Tenant' })}
-                              disabled={charge.isPending}
-                            />
-                            {inv.tenant?.phone && rentReminderUrl({ phone: inv.tenant.phone, tenantName: inv.tenant.full_name, amount: inv.amount, period, buildingName: building.name }) ? (
-                              <a href={rentReminderUrl({ phone: inv.tenant.phone, tenantName: inv.tenant.full_name, amount: inv.amount, period, buildingName: building.name })!} target="_blank" rel="noopener noreferrer" aria-label={`Remind ${inv.tenant.full_name} on WhatsApp`}>WhatsApp reminder</a>
-                            ) : null}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          ) : null}
+          {pending.length > 0 ? renderPending(`Pending (${pending.length})`, pending, period) : null}
+
+          {olderRows.length > 0
+            ? renderPending(`Unpaid from earlier months (${olderRows.length})`, olderRows, null)
+            : null}
 
           {paid.length > 0 ? (
             <section className={`panel ${styles.section}`}>
@@ -216,7 +322,7 @@ export default function BillsPage() {
                         <td className={styles.name}>{inv.tenant?.full_name ?? 'Tenant'}</td>
                         <td className={styles.amt}>{inrExact(inv.amount)}</td>
                         <td className={styles.paid}>{inv.payment_mode === 'upi' ? 'UPI' : inv.payment_mode === 'bank' ? 'Bank transfer' : 'Cash'}</td>
-                        <td>{inv.is_prorated ? <span className={styles.tag}>Pro-rated</span> : '—'}</td>
+                        <td>{notesFor(inv, false)}</td>
                       </tr>
                     ))}
                   </tbody>

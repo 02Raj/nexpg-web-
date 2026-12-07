@@ -10,6 +10,7 @@ import {
 } from '@/api/nexpg';
 import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
+import { LateFeeSettings } from '@/components/LateFeeSettings';
 import { NoBuilding } from '@/components/NoBuilding';
 import { formatBuildingLocation } from '@/lib/locations';
 import { inr, rpcMessage } from '@/lib/format';
@@ -167,6 +168,18 @@ export default function MorePage() {
             disabled={saveBilling.isPending}
             className={styles.mt}
           />
+        </section>
+
+        <LateFeeSettings building={building} />
+
+        <section className="panel">
+          <h2 className="panelTitle">Caretaker logins</h2>
+          <p className="panelMuted">
+            Give your caretaker their own login to check tenants in and out and handle maintenance. They never see rent or expenses.
+          </p>
+          <Link href="/team" className={styles.mt} style={{ display: 'inline-block', fontWeight: 600 }}>
+            Manage caretakers →
+          </Link>
         </section>
 
         <section className="panel">

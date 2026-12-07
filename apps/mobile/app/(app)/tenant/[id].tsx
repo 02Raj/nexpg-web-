@@ -18,7 +18,7 @@ import * as Haptics from 'expo-haptics';
 export default function TenantProfileScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { building } = useBuilding();
+  const { building, isOwner } = useBuilding();
   const q = useQuery({
     queryKey: keys.tenant(id),
     queryFn: () => fetchTenantDetail(id),
@@ -93,6 +93,8 @@ export default function TenantProfileScreen() {
         <Text style={type.amountLg}>{inrExact(tenant.monthly_rent)}</Text>
       </View>
 
+      {isOwner ? (
+      <>
       <View style={styles.secBox}>
         <View style={styles.secRow}>
           <Text style={type.section}>Security</Text>
@@ -141,10 +143,12 @@ export default function TenantProfileScreen() {
           </View>
         ))
       )}
+      </>
+      ) : null}
 
       {tenant.status === 'active' ? (
         <Button
-          label={vacate.isPending ? 'Vacating…' : 'Vacate'}
+          label={vacate.isPending ? 'Checking out…' : isOwner ? 'Vacate' : 'Check out tenant'}
           variant="danger"
           onPress={confirmVacate}
           disabled={vacate.isPending}

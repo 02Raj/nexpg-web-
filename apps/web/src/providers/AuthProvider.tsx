@@ -11,7 +11,7 @@ type AuthContextValue = {
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: (redirectTo?: string) => Promise<void>;
-  signUp: (email: string, password: string, fullName: string, phone?: string) => Promise<void>;
+  signUp: (email: string, password: string, fullName: string, phone?: string, pgName?: string) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -85,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         if (error) throw error;
       },
-      signUp: async (email, password, fullName, phone) => {
+      signUp: async (email, password, fullName, phone, pgName) => {
         const digits = (phone ?? '').replace(/\D/g, '').slice(-10);
         const { error } = await getSupabase().auth.signUp({
           email: email.trim(),
@@ -94,6 +94,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             data: {
               full_name: fullName.trim(),
               ...(digits.length === 10 ? { phone: digits } : {}),
+              // Prefills the first-property dialog after email confirmation.
+              ...(pgName?.trim() ? { pg_name: pgName.trim() } : {}),
             },
             emailRedirectTo: `${env.siteUrl}/auth/callback`,
           },

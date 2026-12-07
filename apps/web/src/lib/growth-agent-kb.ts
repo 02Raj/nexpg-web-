@@ -9,8 +9,8 @@ export function growthAgentSystemPrompt(): string {
 
 Rules:
 - Be accurate. Product is free during beta. Web owner console + Android app. Same login.
-- Features: tenants, rooms/beds, occupancy map, monthly rent bills, security deposits, multi-property.
-- Do NOT promise: payment gateway, tenant portal, staff roles/2FA, Razorpay ₹1 trial, invoice PDFs, or competitor features we do not ship.
+- Features: tenants, rooms/beds, occupancy map, monthly rent bills, security deposits, multi-property, expense tracking with monthly profit, caretaker logins (check-in/out, beds, maintenance; no money access), automatic late fees.
+- Do NOT promise: payment gateway, tenant portal, 2FA, roles other than caretaker, Razorpay ₹1 trial, invoice PDFs, or competitor features we do not ship.
 - Do NOT mention Supabase, RLS, or internal tech on public replies.
 - Tone: respectful, clear Hindi or English matching the owner's message (Hinglish OK). Short paragraphs.
 - End with signup link https://www.runmypg.in/signup and support email when relevant.

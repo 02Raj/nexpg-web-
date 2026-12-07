@@ -28,7 +28,10 @@ function AppGate({ children }: { children: ReactNode }) {
     return <LoadingState label="Loading your PGs" />;
   }
 
-  if (user?.id && onboardingDone === false && !inOnboarding) {
+  // Invited caretakers land straight in the owner's PG — no "create your PG" onboarding.
+  const isCaretakerSomewhere = Boolean(user?.id) && buildings.some((b) => b.owner_id !== user?.id);
+
+  if (user?.id && onboardingDone === false && !inOnboarding && !isCaretakerSomewhere) {
     return <Redirect href="/(app)/onboarding" />;
   }
 
@@ -58,6 +61,9 @@ export default function AppLayout() {
           <Stack.Screen name="feedback" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="tickets" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="guests" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="expenses" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="team" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="late-fees" options={{ animation: 'slide_from_right' }} />
         </Stack>
       </AppGate>
     </BuildingProvider>

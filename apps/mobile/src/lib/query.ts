@@ -20,4 +20,7 @@ export const keys = {
   tickets: (buildingId: string) => ['tickets', buildingId] as const,
   guests: (buildingId: string) => ['guests', buildingId] as const,
   tenants: (buildingId: string) => ['tenants', buildingId] as const,
+  expenses: (buildingId: string, month: string) => ['expenses', buildingId, month] as const,
+  profit: (buildingId: string) => ['profit', buildingId] as const,
+  staff: (buildingId: string) => ['staff', buildingId] as const,
 };

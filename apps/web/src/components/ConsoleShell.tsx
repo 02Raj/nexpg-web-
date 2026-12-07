@@ -6,22 +6,44 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useBuilding } from '@/providers/BuildingProvider';
 import { formatBuildingLocation } from '@/lib/locations';
 import { isPlatformAdminEmail } from '@/lib/platform-admin';
-import { LayoutDashboard, BedDouble, MessageSquare, Receipt, Settings, Menu, X, Users, ChartNoAxesCombined, Wrench, CalendarDays, Upload } from 'lucide-react';
+import { LayoutDashboard, BedDouble, MessageSquare, Receipt, Settings, Menu, X, Users, ChartNoAxesCombined, Wrench, CalendarDays, Upload, Wallet, UserCog, Lock } from 'lucide-react';
+import { EmptyState } from '@/components/EmptyState';
 import { useState, useEffect } from 'react';
 import styles from './console-shell.module.css';
 
-const NAV = [
-  { href: '/dashboard', label: 'Dashboard', desc: 'Business overview', icon: LayoutDashboard, mobile: true },
-  { href: '/beds', label: 'Rooms & beds', desc: 'Live occupancy map', icon: BedDouble, mobile: true },
-  { href: '/tenants', label: 'Tenants', desc: 'Profiles & stay status', icon: Users, mobile: false },
+type NavItem = {
+  href: string;
+  label: string;
+  desc: string;
+  icon: typeof LayoutDashboard;
+  /** Shown in the phone bottom bar (max 5 per role). */
+  mobile: boolean;
+  /** Visible to caretakers too. Everything else is owner-only. */
+  staff?: boolean;
+  caretakerMobile?: boolean;
+};
+
+const NAV: NavItem[] = [
+  { href: '/dashboard', label: 'Dashboard', desc: 'Business overview', icon: LayoutDashboard, mobile: true, staff: true, caretakerMobile: true },
+  { href: '/beds', label: 'Rooms & beds', desc: 'Live occupancy map', icon: BedDouble, mobile: true, staff: true, caretakerMobile: true },
+  { href: '/tenants', label: 'Tenants', desc: 'Check-in & check-out', icon: Users, mobile: false, staff: true, caretakerMobile: true },
   { href: '/bills', label: 'Payments', desc: 'Invoices & collections', icon: Receipt, mobile: true },
-  { href: '/reports', label: 'Reports', desc: 'Revenue & occupancy', icon: ChartNoAxesCombined, mobile: true },
-  { href: '/tickets', label: 'Support tickets', desc: 'Maintenance & billing', icon: Wrench, mobile: false },
-  { href: '/guests', label: 'Guest stays', desc: 'Short-stay bookings', icon: CalendarDays, mobile: false },
+  { href: '/expenses', label: 'Expenses', desc: 'Spend & monthly profit', icon: Wallet, mobile: true },
+  { href: '/reports', label: 'Reports', desc: 'Revenue & occupancy', icon: ChartNoAxesCombined, mobile: false },
+  { href: '/tickets', label: 'Maintenance', desc: 'Repair & complaint tickets', icon: Wrench, mobile: false, staff: true, caretakerMobile: true },
+  { href: '/guests', label: 'Guest stays', desc: 'Short-stay bookings', icon: CalendarDays, mobile: false, staff: true },
+  { href: '/team', label: 'Caretakers', desc: 'Staff logins & access', icon: UserCog, mobile: false },
   { href: '/tools', label: 'Import & export', desc: 'Tenant CSV tools', icon: Upload, mobile: false },
-  { href: '/more', label: 'Settings', desc: 'Property & account', icon: Settings, mobile: true },
-  { href: '/feedback', label: 'Feedback', desc: 'Bug or idea', icon: MessageSquare, mobile: false },
+  { href: '/more', label: 'Settings', desc: 'Property, late fees, account', icon: Settings, mobile: true },
+  { href: '/feedback', label: 'Feedback', desc: 'Bug or idea', icon: MessageSquare, mobile: false, staff: true },
 ];
+
+/** Pages a caretaker can open; everything else in the console is owner-only. */
+const CARETAKER_PATHS = ['/dashboard', '/beds', '/tenants', '/tenant/', '/tickets', '/guests', '/feedback'];
+
+export function caretakerCanOpen(pathname: string) {
+  return CARETAKER_PATHS.some((p) => pathname === p || pathname.startsWith(p.endsWith('/') ? p : `${p}/`));
+}
 
 function pageMeta(pathname: string, buildingName?: string) {
   if (pathname.startsWith('/dashboard')) {
@@ -39,7 +61,9 @@ function pageMeta(pathname: string, buildingName?: string) {
   if (pathname.startsWith('/reports')) {
     return { kicker: 'Insights', title: 'Financial reports', showActions: true };
   }
-  if (pathname.startsWith('/tickets')) return { kicker: 'Operations', title: 'Support tickets', showActions: true };
+  if (pathname.startsWith('/tickets')) return { kicker: 'Operations', title: 'Maintenance requests', showActions: true };
+  if (pathname.startsWith('/expenses')) return { kicker: 'Money', title: 'Expenses & profit', showActions: false };
+  if (pathname.startsWith('/team')) return { kicker: 'Team', title: 'Caretaker logins', showActions: false };
   if (pathname.startsWith('/guests')) return { kicker: 'Revenue', title: 'Guest & short stays', showActions: true };
   if (pathname.startsWith('/tools')) return { kicker: 'Tools', title: 'Import & export', showActions: true };
   if (pathname.startsWith('/more')) {
@@ -67,7 +91,10 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '/';
   const router = useRouter();
   const { user, signOut } = useAuth();
-  const { building, buildings, selectBuilding, showSwitcher } = useBuilding();
+  const { building, buildings, selectBuilding, showSwitcher, isOwner } = useBuilding();
+  const nav = isOwner ? NAV : NAV.filter((item) => item.staff);
+  const bottomNav = isOwner ? NAV.filter((item) => item.mobile) : NAV.filter((item) => item.caretakerMobile);
+  const blocked = !isOwner && !caretakerCanOpen(pathname);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   // Close sidebar on route change
@@ -158,7 +185,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
             )}
             <span>
               <strong>RunMyPG</strong>
-              <small>Owner console</small>
+              <small>{isOwner ? 'Owner console' : 'Caretaker access'}</small>
             </span>
           </Link>
 
@@ -188,7 +215,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav className={styles.nav}>
-          {NAV.map((item) => {
+          {nav.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             const Icon = item.icon;
             return (
@@ -232,19 +259,32 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
             {meta.showActions ? (
               <div className={styles.topActions}>
                 <ButtonQuick label="Add tenant" onClick={() => router.push('/tenant/new')} />
-                <ButtonQuick label="Add PG" variant="ghost" onClick={() => router.push('/setup/building')} />
+                {isOwner ? (
+                  <ButtonQuick label="Add PG" variant="ghost" onClick={() => router.push('/setup/building')} />
+                ) : null}
               </div>
             ) : null}
           </div>
         </header>
         <main className={styles.main}>
-          <div className={styles.mainInner}>{children}</div>
+          <div className={styles.mainInner}>
+            {blocked ? (
+              <EmptyState
+                icon={<Lock size={28} />}
+                title="Only the owner can open this"
+                message="You are signed in as a caretaker. You can check tenants in and out, see empty beds and update maintenance requests."
+                action={{ label: 'Go to dashboard', onClick: () => router.push('/dashboard') }}
+              />
+            ) : (
+              children
+            )}
+          </div>
         </main>
       </div>
 
       {/* Bottom nav for mobile */}
       <nav className={styles.bottomNav} aria-label="Main navigation">
-        {NAV.filter((item) => item.mobile).map((item) => {
+        {bottomNav.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
           return (

@@ -2,6 +2,7 @@ import { fetchBuildings } from '@/api/nexpg';
 import { keys } from '@/lib/query';
 import { useAuth } from '@/providers/AuthProvider';
 import type { Building } from '@/types/database';
+import { buildingRole, type BuildingRole } from '@nexpg/shared/operations';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -14,6 +15,9 @@ type BuildingContextValue = {
   loading: boolean;
   selectBuilding: (id: string) => void;
   showSwitcher: boolean;
+  /** 'caretaker' when the selected PG belongs to the owner who invited this user. */
+  role: BuildingRole;
+  isOwner: boolean;
 };
 
 const BuildingContext = createContext<BuildingContextValue | null>(null);
@@ -47,6 +51,8 @@ export function BuildingProvider({ children }: { children: ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEY, id);
   }, []);
 
+  const role = buildingRole(building, user?.id);
+
   const value = useMemo(
     () => ({
       buildings,
@@ -54,8 +60,10 @@ export function BuildingProvider({ children }: { children: ReactNode }) {
       loading: query.isLoading,
       selectBuilding,
       showSwitcher: buildings.length > 1,
+      role,
+      isOwner: role === 'owner',
     }),
-    [buildings, building, query.isLoading, selectBuilding],
+    [buildings, building, query.isLoading, selectBuilding, role],
   );
 
   return <BuildingContext.Provider value={value}>{children}</BuildingContext.Provider>;

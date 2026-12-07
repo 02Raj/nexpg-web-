@@ -1,4 +1,4 @@
-import { fetchDashboard, generateInvoices, maybeGenerateInvoices } from '@/api/nexpg';
+import { fetchDashboard, fetchProfit, generateInvoices, maybeGenerateInvoices } from '@/api/nexpg';
 import { BedGrid } from '@/components/BedGrid';
 import { Button } from '@/components/Button';
 import { ErrorText } from '@/components/ErrorText';
@@ -19,8 +19,14 @@ import * as Haptics from 'expo-haptics';
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { building, buildings, showSwitcher, selectBuilding } = useBuilding();
+  const { building, buildings, showSwitcher, selectBuilding, isOwner } = useBuilding();
   const buildingId = building?.id ?? '';
+
+  const profit = useQuery({
+    queryKey: keys.profit(buildingId),
+    queryFn: () => fetchProfit(buildingId, 6),
+    enabled: Boolean(buildingId) && isOwner,
+  });
   const [flash, setFlash] = useState<string | null>(null);
 
   const dash = useQuery({
@@ -30,7 +36,8 @@ export default function DashboardScreen() {
   });
 
   useEffect(() => {
-    if (!buildingId) return;
+    // Billing and automatic late fees run with the owner's session only.
+    if (!buildingId || !isOwner) return;
     maybeGenerateInvoices(buildingId)
       .then((n) => {
         if (n > 0) {
@@ -38,7 +45,7 @@ export default function DashboardScreen() {
         }
       })
       .catch(() => undefined);
-  }, [buildingId]);
+  }, [buildingId, isOwner]);
 
   const gen = useMutation({
     mutationFn: () => generateInvoices(buildingId),
@@ -64,6 +71,7 @@ export default function DashboardScreen() {
   const d = dash.data!;
   const totalBeds = d.occupied + d.empty;
   const occupancyRate = totalBeds ? Math.round((d.occupied / totalBeds) * 100) : 0;
+  const thisMonth = profit.data?.[profit.data.length - 1];
 
   return (
     <Screen scroll>
@@ -92,10 +100,17 @@ export default function DashboardScreen() {
             <Text style={styles.heroValue}>{occupancyRate}%</Text>
           </View>
           <View style={styles.heroRule} />
-          <View>
-            <Text style={styles.heroLabel}>Collected</Text>
-            <Text style={styles.heroValue}>{inr(d.collected)}</Text>
-          </View>
+          {isOwner ? (
+            <View>
+              <Text style={styles.heroLabel}>Collected</Text>
+              <Text style={styles.heroValue}>{inr(d.collected)}</Text>
+            </View>
+          ) : (
+            <View>
+              <Text style={styles.heroLabel}>Empty beds</Text>
+              <Text style={styles.heroValue}>{d.empty}</Text>
+            </View>
+          )}
         </View>
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${occupancyRate}%` }]} />
@@ -114,6 +129,7 @@ export default function DashboardScreen() {
         </View>
       </View>
 
+      {isOwner ? (
       <View style={styles.money}>
         <Text style={type.kicker}>Needs attention</Text>
         <Text style={type.amountLg}>{inr(d.pending)}</Text>
@@ -128,21 +144,36 @@ export default function DashboardScreen() {
             {d.refundDueCount ? ` · ${d.refundDueCount}` : ''}
           </Text>
         </View>
+        {thisMonth ? (
+          <Pressable onPress={() => router.push('/(app)/expenses')} style={styles.profitRow}>
+            <Text style={styles.profitLabel}>
+              {thisMonth.profit >= 0 ? 'Profit' : 'Loss'} this month after {inr(thisMonth.expenses)} expenses
+            </Text>
+            <Text style={[styles.profitValue, { color: thisMonth.profit >= 0 ? colors.green : colors.red }]}>
+              {inr(Math.abs(thisMonth.profit))} ›
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
+      ) : null}
 
       <View style={styles.actions}>
         <Button
-          label="Add tenant"
+          label={isOwner ? 'Add tenant' : 'Check in tenant'}
           onPress={() => router.push('/(app)/tenant/new')}
           style={{ flex: 1 }}
         />
-        <Button
-          label={gen.isPending ? 'Billing…' : 'Generate bills'}
-          variant="secondary"
-          disabled={gen.isPending}
-          onPress={() => gen.mutate()}
-          style={{ flex: 1 }}
-        />
+        {isOwner ? (
+          <Button
+            label={gen.isPending ? 'Billing…' : 'Generate bills'}
+            variant="secondary"
+            disabled={gen.isPending}
+            onPress={() => gen.mutate()}
+            style={{ flex: 1 }}
+          />
+        ) : (
+          <Button label="Maintenance" variant="secondary" onPress={() => router.push('/(app)/tickets')} style={{ flex: 1 }} />
+        )}
       </View>
       <ErrorText message={gen.error ? rpcMessage(gen.error) : flash} />
 
@@ -263,6 +294,15 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 12,
   },
+  profitRow: {
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    gap: 2,
+  },
+  profitLabel: { fontFamily: fonts.body, fontSize: 13, color: colors.inkMuted },
+  profitValue: { fontFamily: fonts.monoBold, fontSize: 20 },
   gridBlock: {
     marginTop: 20,
     gap: 14,

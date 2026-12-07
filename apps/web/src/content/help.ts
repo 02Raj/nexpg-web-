@@ -174,6 +174,6 @@ export const HELP_FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Can my caretaker and I both log in?',
-    a: 'Today the product is one owner login per account. Share the password only with people you trust, or wait until we ship separate staff roles.',
+    a: 'Yes. Open Caretakers (Settings → Caretaker logins on Android), add their email, and they sign in with their own account. A caretaker can check tenants in and out, see empty beds and update maintenance requests. They cannot see rent, payments or expenses, and you can remove their access at any time.',
   },
 ];

@@ -1,4 +1,5 @@
 import { addRoomWithBeds, fetchRefundDue, markSecurityRefunded, updateBillingDate } from '@/api/nexpg';
+import { describeLateFee, lateFeeRulesOf } from '@nexpg/shared/operations';
 import { Button } from '@/components/Button';
 import { ErrorText } from '@/components/ErrorText';
 import { Field } from '@/components/Field';
@@ -18,7 +19,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 export default function MoreScreen() {
   const router = useRouter();
   const { signOut, user } = useAuth();
-  const { building } = useBuilding();
+  const { building, isOwner } = useBuilding();
   const [billing, setBilling] = useState(String(building?.billing_date ?? 5));
   const [roomName, setRoomName] = useState('');
   const [beds, setBeds] = useState('2');
@@ -27,7 +28,7 @@ export default function MoreScreen() {
   const refunds = useQuery({
     queryKey: ['refunds', building?.id],
     queryFn: () => fetchRefundDue(building!.id),
-    enabled: Boolean(building?.id),
+    enabled: Boolean(building?.id) && isOwner,
   });
 
   const saveBilling = useMutation({
@@ -58,6 +59,28 @@ export default function MoreScreen() {
 
   if (!building) return null;
 
+  if (!isOwner) {
+    return (
+      <Screen scroll>
+        <View style={{ paddingTop: 16, marginBottom: 20 }}>
+          <Text style={type.kicker}>Caretaker</Text>
+          <Text style={type.display}>{building.name}</Text>
+          <Text style={[type.small, { marginTop: 6 }]}>{user?.email}</Text>
+        </View>
+        <Text style={[type.bodyMuted, { marginBottom: 14 }]}>
+          You can check tenants in and out from the Beds tab, and handle maintenance requests and guest stays here.
+        </Text>
+        <View style={{ gap: 10 }}>
+          <Button label="Maintenance requests" variant="secondary" onPress={() => router.push('/(app)/tickets')} />
+          <Button label="Guest & short stays" variant="secondary" onPress={() => router.push('/(app)/guests')} />
+          <Button label="Send feedback" variant="secondary" onPress={() => router.push('/(app)/feedback')} />
+        </View>
+        <View style={styles.hr} />
+        <Button label="Sign out" variant="ghost" onPress={() => signOut()} />
+      </Screen>
+    );
+  }
+
   return (
     <Screen scroll>
       <View style={{ paddingTop: 16, marginBottom: 20 }}>
@@ -65,6 +88,19 @@ export default function MoreScreen() {
         <Text style={type.display}>House rules.</Text>
         <Text style={[type.small, { marginTop: 6 }]}>{user?.email}</Text>
       </View>
+
+      <Text style={type.section}>Money & team</Text>
+      <View style={{ gap: 10, marginTop: 10 }}>
+        <Button label="Expenses & monthly profit" variant="secondary" onPress={() => router.push('/(app)/expenses')} />
+        <Button
+          label={`Late fee · ${describeLateFee(lateFeeRulesOf(building), building.billing_date) === 'Off' ? 'Off' : 'On'}`}
+          variant="secondary"
+          onPress={() => router.push('/(app)/late-fees')}
+        />
+        <Button label="Caretaker logins" variant="secondary" onPress={() => router.push('/(app)/team')} />
+      </View>
+
+      <View style={styles.hr} />
 
       <Text style={type.section}>Billing date</Text>
       <Text style={[type.bodyMuted, { marginVertical: 8 }]}>
@@ -123,7 +159,7 @@ export default function MoreScreen() {
       <Text style={type.section}>Operations</Text>
       <Text style={[type.bodyMuted, { marginVertical: 8 }]}>Tickets, guest stays and broadcast notices stay synced with your owner console.</Text>
       <View style={{ gap: 10 }}>
-        <Button label="Support tickets" variant="secondary" onPress={() => router.push('/(app)/tickets')} />
+        <Button label="Maintenance requests" variant="secondary" onPress={() => router.push('/(app)/tickets')} />
         <Button label="Guest & short stays" variant="secondary" onPress={() => router.push('/(app)/guests')} />
         <Button label="Broadcast notices (WhatsApp)" variant="secondary" onPress={() => router.push('/(app)/notices')} />
       </View>

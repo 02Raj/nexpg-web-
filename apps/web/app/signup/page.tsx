@@ -44,7 +44,9 @@ export default function SignupPage() {
   }, []);
   const returnTo = sanitizeAuthNext(nextParam);
   const loginHref = `/login?next=${encodeURIComponent(returnTo)}`;
+  const [pgName, setPgName] = useState('');
   const [fullName, setFullName] = useState('');
+  const [submitted, setSubmitted] = useState(false);
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -65,22 +67,25 @@ export default function SignupPage() {
     }
   };
 
+  const phoneDigits = phone.replace(/\D/g, '').slice(-10);
+  const errors = {
+    pgName: pgName.trim().length < 2 ? 'Enter your PG or hostel name.' : null,
+    fullName: fullName.trim().length < 2 ? 'Enter your name.' : null,
+    phone: phone && phoneDigits.length !== 10 ? 'Enter a 10-digit mobile number.' : null,
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? null : 'Enter a valid email address.',
+    password: password.length < 8 ? 'Use at least 8 characters.' : null,
+  };
+  const hasErrors = Object.values(errors).some(Boolean);
+  /** Field errors appear only after the first submit, so the form never starts out red. */
+  const err = (key: keyof typeof errors) => (submitted ? errors[key] : null);
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
+    if (hasErrors) return;
     setBusy(true);
-    if (password.length < 8) {
-      toast.error('Password must be at least 8 characters.');
-      setBusy(false);
-      return;
-    }
-    const phoneDigits = phone.replace(/\D/g, '').slice(-10);
-    if (phone.trim() && phoneDigits.length !== 10) {
-      toast.error('Enter a valid 10-digit mobile number.');
-      setBusy(false);
-      return;
-    }
     try {
-      await signUp(email, password, fullName, phoneDigits || undefined);
+      await signUp(email, password, fullName, phoneDigits || undefined, pgName);
       void fetch('/api/auth/welcome', { method: 'POST', keepalive: true }).catch(() => {});
       toast.success('Account created — check your email to confirm.');
       setDone(true);
@@ -97,8 +102,12 @@ export default function SignupPage() {
         <div className={styles.formPanel} style={{ gridColumn: '1 / -1' }}>
           <div className={styles.formCard} style={{ textAlign: 'center' }}>
             <h1 className={styles.formTitle}>Check your email</h1>
+            <p className="bodyMuted" style={{ marginBottom: 12 }}>
+              We sent a confirmation link to <strong>{email.trim()}</strong>. Open it, then sign in on web or Android.
+            </p>
             <p className="bodyMuted" style={{ marginBottom: 24 }}>
-              Confirm your address, then sign in on web or mobile.
+              Next, we’ll set up {pgName.trim() || 'your PG'} with you in two quick steps: location, then rooms and beds.
+              Can’t find the email? Check spam or Promotions.
             </p>
             <button type="button" className={styles.submitBtn} onClick={() => router.push(loginHref)} style={{ width: '100%' }}>
               Go to sign in →
@@ -191,30 +200,75 @@ export default function SignupPage() {
             <GoogleIcon />
             Continue with Google
           </button>
+          <p className={styles.oauthNote}>Fastest — we’ll ask for your PG name on the next screen.</p>
 
           <div className={styles.oauthDivider}>
             <span>or sign up with email</span>
           </div>
 
-          <form className={styles.form} onSubmit={onSubmit}>
-            <Field label="Your name" value={fullName} onChange={setFullName} placeholder="Rahul Sharma" />
-            <Field label="Email" value={email} onChange={setEmail} type="email" placeholder="owner@example.com" />
+          <form className={styles.form} onSubmit={onSubmit} noValidate>
+            <Field
+              label="PG / hostel name"
+              name="organization"
+              autoComplete="organization"
+              value={pgName}
+              onChange={setPgName}
+              placeholder="Sunrise PG for Girls"
+              hint="You can add more properties later."
+              error={err('pgName')}
+            />
+            <Field
+              label="Your name"
+              name="name"
+              autoComplete="name"
+              value={fullName}
+              onChange={setFullName}
+              placeholder="Rahul Sharma"
+              error={err('fullName')}
+            />
             <Field
               label="Mobile (WhatsApp)"
+              name="tel"
+              type="tel"
+              autoComplete="tel-national"
+              inputMode="numeric"
               value={phone}
               onChange={(v) => setPhone(v.replace(/\D/g, '').slice(0, 10))}
               placeholder="10-digit number"
+              optional
+              error={err('phone')}
             />
-            <Field label="Password" value={password} onChange={setPassword} type="password" placeholder="••••••••" />
-            
-            <button
-              type="submit"
-              className={styles.submitBtn}
-              disabled={busy || fullName.length < 2 || !email || password.length < 8}
-            >
-              {busy ? 'Creating account…' : 'Create account →'}
+            <Field
+              label="Email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              value={email}
+              onChange={setEmail}
+              placeholder="owner@example.com"
+              error={err('email')}
+            />
+            <Field
+              label="Password"
+              name="new-password"
+              type="password"
+              autoComplete="new-password"
+              revealable
+              value={password}
+              onChange={setPassword}
+              placeholder="At least 8 characters"
+              error={err('password')}
+            />
+
+            <button type="submit" className={styles.submitBtn} disabled={busy}>
+              {busy ? 'Creating account…' : 'Create free account →'}
             </button>
-            
+            <p className={styles.finePrint}>
+              Free during beta · No credit card. By signing up you agree to the <Link href="/terms">Terms</Link> and{' '}
+              <Link href="/privacy">Privacy Policy</Link>.
+            </p>
+
             <p className={styles.formFooter}>
               Already have an account?{' '}
               <Link href={loginHref}>

@@ -1,8 +1,13 @@
 import { supabase } from '@/lib/supabase';
 import { todayIST } from '@/lib/format';
+import { addMonths, monthlyProfit, type LateFeeRules } from '@nexpg/shared/operations';
 import type {
   Bed,
   Building,
+  BuildingStaff,
+  Expense,
+  ExpenseCategory,
+  InvoiceCharge,
   MonthlyInvoice,
   OccupancyCell,
   Room,
@@ -298,3 +303,160 @@ export async function fetchTenantDirectory(buildingId: string) {
   return (data ?? []) as Tenant[];
 }
 
+
+/* ------------------------------------------------------------------------ */
+/* Expenses (owner only) — same tables and rules as the web console          */
+/* ------------------------------------------------------------------------ */
+
+export async function fetchExpenses(buildingId: string, from: string, to: string) {
+  const { data, error } = await supabase
+    .from('expenses')
+    .select('*')
+    .eq('building_id', buildingId)
+    .gte('spent_on', from)
+    .lte('spent_on', to)
+    .order('spent_on', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Expense[];
+}
+
+export async function addExpense(input: {
+  buildingId: string;
+  category: ExpenseCategory;
+  amount: number;
+  spentOn: string;
+  note?: string;
+}) {
+  const uid = await ownerId();
+  const { data, error } = await supabase
+    .from('expenses')
+    .insert({
+      owner_id: uid,
+      building_id: input.buildingId,
+      category: input.category,
+      amount: input.amount,
+      spent_on: input.spentOn,
+      note: (input.note ?? '').trim().slice(0, 200),
+    })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data as Expense;
+}
+
+export async function deleteExpense(id: string) {
+  const { error } = await supabase.from('expenses').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function fetchProfit(buildingId: string, months = 6) {
+  const thisMonth = `${todayIST().slice(0, 7)}-01`;
+  const from = addMonths(thisMonth, -(months - 1));
+  const [inv, exp] = await Promise.all([
+    supabase
+      .from('monthly_invoices')
+      .select('billing_period, amount, status')
+      .eq('building_id', buildingId)
+      .gte('billing_period', from),
+    supabase.from('expenses').select('spent_on, amount, category').eq('building_id', buildingId).gte('spent_on', from),
+  ]);
+  if (inv.error) throw inv.error;
+  if (exp.error) throw exp.error;
+  const rows = monthlyProfit(
+    (inv.data ?? []) as Pick<MonthlyInvoice, 'billing_period' | 'amount' | 'status'>[],
+    (exp.data ?? []) as Pick<Expense, 'spent_on' | 'amount' | 'category'>[],
+  );
+  const byMonth = new Map(rows.map((r) => [r.month, r]));
+  return Array.from({ length: months }, (_, i) => {
+    const month = addMonths(from, i).slice(0, 7);
+    return byMonth.get(month) ?? { month, collected: 0, pending: 0, expenses: 0, profit: 0, byCategory: {} };
+  });
+}
+
+/* ------------------------------------------------------------------------ */
+/* Caretakers                                                                */
+/* ------------------------------------------------------------------------ */
+
+export async function fetchStaff(buildingId: string) {
+  const { data, error } = await supabase
+    .from('building_staff')
+    .select('*')
+    .eq('building_id', buildingId)
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as BuildingStaff[];
+}
+
+export async function inviteCaretaker(input: { buildingId: string; email: string; fullName: string; phone?: string }) {
+  const uid = await ownerId();
+  const { data, error } = await supabase
+    .from('building_staff')
+    .insert({
+      owner_id: uid,
+      building_id: input.buildingId,
+      email: input.email.trim().toLowerCase(),
+      full_name: input.fullName.trim(),
+      phone: input.phone?.replace(/\D/g, '') || null,
+      role: 'caretaker',
+    })
+    .select('*')
+    .single();
+  if (error) {
+    if (error.code === '23505') throw new Error('This email already has access to this PG.');
+    throw error;
+  }
+  return data as BuildingStaff;
+}
+
+export async function removeCaretaker(id: string) {
+  const { error } = await supabase.from('building_staff').delete().eq('id', id);
+  if (error) throw error;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Late fees                                                                 */
+/* ------------------------------------------------------------------------ */
+
+export async function updateLateFeeRules(buildingId: string, rules: LateFeeRules) {
+  const patch = rules.enabled
+    ? {
+        late_fee_enabled: true,
+        late_fee_grace_days: rules.graceDays,
+        late_fee_type: rules.type,
+        late_fee_amount: rules.amount,
+        late_fee_cap: rules.type === 'per_day' ? rules.cap : null,
+      }
+    : { late_fee_enabled: false };
+  const { data, error } = await supabase.from('pg_buildings').update(patch).eq('id', buildingId).select('*').single();
+  if (error) throw error;
+  return data as Building;
+}
+
+export async function applyLateFees(buildingId: string) {
+  const { data, error } = await supabase.rpc('rpc_apply_late_fees', { p_building_id: buildingId });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
+export async function waiveLateFee(invoiceId: string) {
+  const { error } = await supabase.rpc('rpc_waive_late_fee', { p_invoice_id: invoiceId });
+  if (error) throw error;
+}
+
+export async function fetchInvoiceCharges(invoiceIds: string[]) {
+  const map = new Map<string, InvoiceCharge[]>();
+  if (invoiceIds.length === 0) return map;
+  const { data, error } = await supabase
+    .from('invoice_charges')
+    .select('*')
+    .in('invoice_id', invoiceIds)
+    .order('created_at', { ascending: true });
+  if (error) return map;
+  for (const c of (data ?? []) as InvoiceCharge[]) {
+    const list = map.get(c.invoice_id) ?? [];
+    list.push(c);
+    map.set(c.invoice_id, list);
+  }
+  return map;
+}

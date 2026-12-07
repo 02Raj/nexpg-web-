@@ -1,4 +1,12 @@
-import { addInvoiceCharge, fetchInvoices, generateInvoices, markInvoicePaid } from '@/api/nexpg';
+import {
+  addInvoiceCharge,
+  applyLateFees,
+  fetchInvoiceCharges,
+  fetchInvoices,
+  generateInvoices,
+  markInvoicePaid,
+  waiveLateFee,
+} from '@/api/nexpg';
 import { Button } from '@/components/Button';
 import { ErrorText } from '@/components/ErrorText';
 import { LoadingState } from '@/components/LoadingState';
@@ -11,10 +19,10 @@ import { fonts } from '@/theme/fonts';
 import { type } from '@/theme/type';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Linking } from 'react-native';
 import { rentReminderUrl } from '@nexpg/shared/reminder';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function BillsScreen() {
   const { building } = useBuilding();
@@ -36,6 +44,36 @@ export default function BillsScreen() {
     queryKey: keys.invoices(buildingId, period),
     queryFn: () => fetchInvoices(buildingId, period),
     enabled: Boolean(buildingId),
+  });
+
+  const invoiceIds = (q.data ?? []).map((r) => r.id);
+  const charges = useQuery({
+    queryKey: ['invoice-charges', buildingId, invoiceIds.join(',')],
+    queryFn: () => fetchInvoiceCharges(invoiceIds),
+    enabled: invoiceIds.length > 0,
+  });
+
+  const refreshBills = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: keys.invoices(buildingId, period) }),
+      queryClient.invalidateQueries({ queryKey: ['invoice-charges', buildingId] }),
+      queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) }),
+    ]);
+
+  // Late fees are added on the server; check whenever the Bills tab opens.
+  useEffect(() => {
+    if (!buildingId || !building?.late_fee_enabled) return;
+    applyLateFees(buildingId)
+      .then((n) => {
+        if (n > 0) void refreshBills();
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildingId, building?.late_fee_enabled]);
+
+  const waive = useMutation({
+    mutationFn: (id: string) => waiveLateFee(id),
+    onSuccess: refreshBills,
   });
 
   const pay = useMutation({
@@ -111,6 +149,29 @@ export default function BillsScreen() {
             <Text style={styles.amt}>{inrExact(inv.amount)}</Text>
           </View>
           {inv.is_prorated ? <Text style={styles.prorate}>Pro-rated first month</Text> : null}
+          {(() => {
+            const fee = (charges.data?.get(inv.id) ?? []).find((c) => c.kind === 'late_fee');
+            if (!fee) return inv.late_fee_waived ? <Text style={styles.prorate}>Late fee waived</Text> : null;
+            return (
+              <View style={styles.lateRow}>
+                <Text style={styles.lateText}>
+                  {fee.label} {inrExact(fee.amount)} included
+                </Text>
+                <Pressable
+                  hitSlop={8}
+                  disabled={waive.isPending}
+                  onPress={() =>
+                    Alert.alert('Waive late fee?', `${inrExact(fee.amount)} will be removed from this bill.`, [
+                      { text: 'Cancel', style: 'cancel' },
+                      { text: 'Waive', onPress: () => waive.mutate(inv.id) },
+                    ])
+                  }
+                >
+                  <Text style={styles.waive}>Waive</Text>
+                </Pressable>
+              </View>
+            );
+          })()}
           <View style={styles.payRow}>
             <Button
               label="Paid — UPI"
@@ -158,7 +219,7 @@ export default function BillsScreen() {
           </Text>
         </View>
       ))}
-      <ErrorText message={pay.error ? rpcMessage(pay.error) : null} />
+      <ErrorText message={pay.error || waive.error ? rpcMessage(pay.error || waive.error) : null} />
 
       {chargeModal ? (
         <Modal
@@ -281,6 +342,18 @@ export default function BillsScreen() {
 }
 
 const styles = StyleSheet.create({
+  lateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radius.md,
+    backgroundColor: colors.redSoft,
+  },
+  lateText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.red },
+  waive: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.red, textDecorationLine: 'underline' },
   empty: {
     gap: 16,
     paddingVertical: 12,

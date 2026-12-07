@@ -346,7 +346,7 @@
 
 .submitBtn {
   margin-top: 8px;
-  background: var(--ochre);
+  background: var(--ochre-deep);
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -364,7 +364,7 @@
 }
 
 .submitBtn:hover:not(:disabled) {
-  background: var(--ochre-deep);
+  background: #8f521a;
 }
 
 .submitBtn:active:not(:disabled) {
@@ -497,5 +497,58 @@
 
   .formTitle {
     font-size: 24px;
+  }
+}
+
+.submitBtn:focus-visible,
+.googleBtn:focus-visible {
+  outline: 2px solid var(--ochre-deep);
+  outline-offset: 3px;
+}
+
+.oauthNote {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+.finePrint {
+  margin: -4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+.finePrint a {
+  color: var(--ink-muted);
+  text-decoration: underline;
+}
+
+/* Phones: keep the brand header short so the form is visible without scrolling. */
+@media (max-width: 900px) {
+  .brandPanel {
+    padding: 20px 20px 12px;
+    border-bottom: 0;
+  }
+
+  .brandHeader {
+    margin-bottom: 14px;
+  }
+
+  .brandContent .kicker,
+  .description,
+  .benefitList {
+    display: none;
+  }
+
+  .headline {
+    font-size: 1.7rem;
+    margin-bottom: 0;
+  }
+
+  .formPanel {
+    padding-top: 8px;
   }
 }

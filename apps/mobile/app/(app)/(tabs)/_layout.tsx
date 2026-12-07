@@ -1,3 +1,4 @@
+import { useBuilding } from '@/providers/BuildingProvider';
 import { colors, radius } from '@/theme/tokens';
 import { fonts } from '@/theme/fonts';
 import { Tabs } from 'expo-router';
@@ -18,6 +19,7 @@ function TabIcon({ focused, glyph, label }: { focused: boolean; glyph: string; l
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const { isOwner } = useBuilding();
   // Android 3-button nav often reports 0 inset — keep tabs above system buttons.
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'android' ? 28 : 8);
 
@@ -54,6 +56,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="bills"
         options={{
+          // Caretakers never see rent or payments.
+          href: isOwner ? undefined : null,
           tabBarIcon: ({ focused }) => <TabIcon focused={focused} glyph="₹" label="Bills" />,
         }}
       />

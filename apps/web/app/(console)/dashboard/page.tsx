@@ -1,6 +1,6 @@
 'use client';
 
-import { fetchDashboard, generateInvoices, maybeGenerateInvoices } from '@/api/nexpg';
+import { fetchDashboard, fetchProfit, generateInvoices, maybeGenerateInvoices } from '@/api/nexpg';
 import { BedGrid } from '@/components/BedGrid';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
@@ -21,8 +21,14 @@ import styles from './dashboard.module.css';
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { building } = useBuilding();
+  const { building, isOwner } = useBuilding();
   const buildingId = building?.id ?? '';
+
+  const profit = useQuery({
+    queryKey: keys.profit(buildingId),
+    queryFn: () => fetchProfit(buildingId, 6),
+    enabled: Boolean(buildingId) && isOwner,
+  });
 
   const dash = useQuery({
     queryKey: keys.dashboard(buildingId),
@@ -31,13 +37,14 @@ export default function DashboardPage() {
   });
 
   useEffect(() => {
-    if (!buildingId) return;
+    // Billing (and automatic late fees) run with the owner's session only.
+    if (!buildingId || !isOwner) return;
     maybeGenerateInvoices(buildingId)
       .then((n) => {
         if (n > 0) queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) });
       })
       .catch(() => undefined);
-  }, [buildingId]);
+  }, [buildingId, isOwner]);
 
   useToastOnError(dash.error, 'Could not load dashboard');
 
@@ -71,6 +78,53 @@ export default function DashboardPage() {
   const totalBeds = d.occupied + d.empty;
   const occupancyPct = totalBeds > 0 ? Math.round((d.occupied / totalBeds) * 100) : 0;
   const locationLine = formatBuildingLocation(building);
+  const thisMonth = profit.data?.[profit.data.length - 1];
+
+  if (!isOwner) {
+    return (
+      <div className={styles.page}>
+        <section className={styles.commandHero}>
+          <div>
+            <p className={styles.commandKicker}>{locationLine} · Caretaker</p>
+            <h2>{building.name}</h2>
+            <p>
+              {d.empty} empty bed{d.empty === 1 ? '' : 's'} · {d.occupied} occupied ({occupancyPct}%)
+            </p>
+          </div>
+          <div className={styles.commandNumbers}>
+            <div><span>Empty beds</span><strong>{d.empty}</strong></div>
+            <div><span>Occupied</span><strong>{d.occupied}</strong></div>
+            <Link href="/tickets">Maintenance requests →</Link>
+          </div>
+        </section>
+
+        <div className={styles.contentGrid}>
+          <div className={styles.sideCol}>
+            <section className="panel">
+              <h2 className="panelTitle">Quick actions</h2>
+              <p className="panelMuted">Tap an empty bed to check a tenant in, or an occupied bed to check out.</p>
+              <div className={styles.actions}>
+                <Button label="Check in tenant" onClick={() => router.push('/tenant/new')} />
+                <Button label="Maintenance requests" variant="secondary" onClick={() => router.push('/tickets')} />
+              </div>
+            </section>
+          </div>
+          <section className={`panel ${styles.bedsPanel}`}>
+            <h2 className="panelTitle">Room availability</h2>
+            <p className="panelMuted">Dark beds are occupied, outlined beds are free. Tap a free bed to check in.</p>
+            <BedGrid
+              beds={d.occupancy}
+              showRoomStats
+              onSelect={(bed) => {
+                if (bed.tenant) router.push(`/tenant/${bed.tenant.id}`);
+                else router.push(`/tenant/new?bedId=${bed.id}`);
+              }}
+            />
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   if (totalBeds === 0) {
     return (
@@ -79,8 +133,12 @@ export default function DashboardPage() {
         <EmptyState
           icon={<BedDouble size={28} />}
           title="Add rooms and beds"
-          message="Your property is set up. Add rooms in Settings, then assign tenants from the Beds page."
-          action={{ label: 'Go to Settings', onClick: () => router.push('/more') }}
+          message={
+            isOwner
+              ? 'Your property is set up. Add rooms in Settings, then assign tenants from the Beds page.'
+              : 'The owner has not added rooms yet. Ask them to add rooms, then you can check tenants in.'
+          }
+          action={isOwner ? { label: 'Go to Settings', onClick: () => router.push('/more') } : undefined}
         />
       </div>
     );
@@ -97,7 +155,13 @@ export default function DashboardPage() {
         <div className={styles.commandNumbers}>
           <div><span>Collected</span><strong>{inr(d.collected)}</strong></div>
           <div><span>Outstanding</span><strong className={styles.commandDue}>{inr(d.pending)}</strong></div>
-          <Link href="/reports">View reports →</Link>
+          {thisMonth ? (
+            <div>
+              <span>{thisMonth.profit >= 0 ? 'Profit' : 'Loss'} after expenses</span>
+              <strong>{inr(Math.abs(thisMonth.profit))}</strong>
+            </div>
+          ) : null}
+          <Link href="/expenses">Expenses & profit →</Link>
         </div>
       </section>
 
@@ -150,6 +214,7 @@ export default function DashboardPage() {
                 disabled={gen.isPending}
                 onClick={() => gen.mutate()}
               />
+              <Button label="Add expense" variant="ghost" onClick={() => router.push('/expenses')} />
             </div>
             {d.refundDueCount > 0 ? (
               <p className={styles.alertOchre}>

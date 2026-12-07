@@ -19,6 +19,9 @@ export const MARKETING_CAPABILITIES = [
   'Monthly bills',
   'Electricity sub-meter',
   'WhatsApp reminders',
+  'Expenses & profit',
+  'Caretaker login',
+  'Auto late fees',
 ] as const;
 
 /**
@@ -64,7 +67,15 @@ export const MARKETING_FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Can my caretaker or tenants log in?',
-    a: 'Not yet. RunMyPG currently has one owner login per account and no tenant app, so tenants do not need to install anything.',
+    a: 'Your caretaker can. Add them by email and they get their own login to check tenants in and out, see empty beds and update maintenance requests, without seeing rent or expenses. There is no tenant app, so tenants do not need to install anything.',
+  },
+  {
+    q: 'Can I track PG expenses and monthly profit?',
+    a: 'Yes, for owners only. Record expenses like electricity, water, staff salary, groceries, Wi-Fi and building rent on web or Android, and see this month’s profit after expenses on your dashboard.',
+  },
+  {
+    q: 'Does RunMyPG support automatic late fees?',
+    a: 'Yes. Set a one-time or per-day late fee with grace days and an optional cap in Settings, and RunMyPG adds it to overdue bills when you open the dashboard or Payments — with a one-tap Waive button if you want to forgive it.',
   },
   {
     q: 'Which cities do you support?',
@@ -108,6 +119,16 @@ export const EXCEL_COMPARISON: { task: string; excel: string; runmypg: string }[
     excel: 'One file on one laptop, or copies that drift',
     runmypg: 'Same account and data on web and Android',
   },
+  {
+    task: 'Monthly expenses & profit',
+    excel: 'Separate diary for groceries, staff and power bills',
+    runmypg: 'Owner-only expense log with monthly profit on dashboard',
+  },
+  {
+    task: 'Late fees on overdue rent',
+    excel: 'Calculate penalty by hand or forget to add it',
+    runmypg: 'Auto one-time or per-day late fee with grace days & Waive',
+  },
 ];
 
 export const WORKFLOW_STEPS: { title: string; body: string; where: string }[] = [
@@ -138,6 +159,9 @@ export const PRICING_ITEMS = [
   'Bulk tenant import',
   'Support ticket inbox',
   'Guest & short-stay bookings',
+  'Expense tracking & monthly profit',
+  'Caretaker login (beds, check-ins & tickets)',
+  'Automatic late fees with one-tap Waive',
   'Web owner console + Android app',
   'No credit card, no transaction fees',
 ];

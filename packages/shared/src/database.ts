@@ -3,6 +3,16 @@ export type TenantStatus = 'active' | 'vacated';
 export type SecurityStatus = 'held' | 'refund_due' | 'refunded';
 export type InvoiceStatus = 'pending' | 'paid';
 export type PaymentMode = 'upi' | 'bank' | 'cash';
+export type LateFeeType = 'flat' | 'per_day';
+export type ExpenseCategory =
+  | 'electricity'
+  | 'water'
+  | 'salary'
+  | 'maintenance'
+  | 'groceries'
+  | 'internet'
+  | 'rent'
+  | 'other';
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -15,6 +25,13 @@ export type Building = {
   address: string | null;
   billing_date: number;
   logo_url?: string | null;
+  /** Late-fee rules (migration 20261207120000). Optional so older rows/types still fit. */
+  late_fee_enabled?: boolean;
+  late_fee_grace_days?: number;
+  late_fee_type?: LateFeeType;
+  late_fee_amount?: number;
+  late_fee_cap?: number | null;
+  late_fee_since?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -77,8 +94,43 @@ export type MonthlyInvoice = {
   status: InvoiceStatus;
   payment_mode: PaymentMode | null;
   paid_at: string | null;
+  late_fee_waived?: boolean;
   created_at: string;
   updated_at: string;
+};
+
+export type InvoiceCharge = {
+  id: string;
+  owner_id: string;
+  building_id: string;
+  invoice_id: string;
+  label: string;
+  amount: number;
+  kind?: 'manual' | 'late_fee';
+  created_at: string;
+};
+
+export type Expense = {
+  id: string;
+  owner_id: string;
+  building_id: string;
+  category: ExpenseCategory;
+  amount: number;
+  spent_on: string;
+  note: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BuildingStaff = {
+  id: string;
+  owner_id: string;
+  building_id: string;
+  email: string;
+  full_name: string;
+  phone: string | null;
+  role: 'caretaker';
+  created_at: string;
 };
 
 export type SupportTicket = {
@@ -195,6 +247,9 @@ export type Database = {
       monthly_invoices: Table<MonthlyInvoice>;
       support_tickets: Table<SupportTicket>;
       guest_stays: Table<GuestStay>;
+      invoice_charges: Table<InvoiceCharge>;
+      expenses: Table<Expense>;
+      building_staff: Table<BuildingStaff>;
       apk_download_requests: Table<ApkDownloadRequest>;
       owner_profiles: Table<OwnerProfile>;
       contact_inquiries: Table<ContactInquiry>;
@@ -226,6 +281,8 @@ export type Database = {
       rpc_mark_security_refunded: { Args: { p_deposit_id: string }; Returns: undefined };
       rpc_generate_invoices: { Args: { p_building_id: string }; Returns: number };
       rpc_maybe_generate_invoices: { Args: { p_building_id: string }; Returns: number };
+      rpc_apply_late_fees: { Args: { p_building_id: string }; Returns: number };
+      rpc_waive_late_fee: { Args: { p_invoice_id: string }; Returns: undefined };
       rpc_add_invoice_charge: { Args: { p_invoice_id: string; p_label: string; p_amount: number }; Returns: undefined };
       rpc_platform_dashboard: { Args: Record<string, never>; Returns: Json };
       rpc_platform_list_owners: { Args: Record<string, never>; Returns: Json };
