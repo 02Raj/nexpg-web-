@@ -5,8 +5,8 @@ import { rpcMessage } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useAuth } from '@/providers/AuthProvider';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { sanitizeAuthNext } from '@/lib/auth-redirect';
 import styles from '../auth.module.css';
 
@@ -36,8 +36,13 @@ function GoogleIcon() {
 export default function SignupPage() {
   const { signUp, signInWithGoogle } = useAuth();
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const returnTo = sanitizeAuthNext(searchParams.get('next'));
+  // Read ?next= after mount instead of useSearchParams() so the page prerenders
+  // (useSearchParams without Suspense forces a client-only bailout and drops the H1 from HTML).
+  const [nextParam, setNextParam] = useState<string | null>(null);
+  useEffect(() => {
+    setNextParam(new URLSearchParams(window.location.search).get('next'));
+  }, []);
+  const returnTo = sanitizeAuthNext(nextParam);
   const loginHref = `/login?next=${encodeURIComponent(returnTo)}`;
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/seo';
 
-/** Owner console + admin — keep out of search and AI training where possible. */
+/** Owner console, auth and admin — keep out of search and AI crawlers. */
 const DISALLOW = [
   '/dashboard',
   '/beds',
@@ -9,34 +9,43 @@ const DISALLOW = [
   '/guests',
   '/reports',
   '/tenant/',
-  '/tenants/',
+  '/tenants',
   '/tickets',
   '/tools',
   '/setup',
   '/more',
   '/feedback',
+  '/welcome',
   '/platform',
   '/auth',
   '/login',
   '/forgot-password',
   '/cookies/preferences',
-  '/api',
+  '/api/',
 ];
 
-/** Allow marketing pages for generative / AI crawlers (same rules as default). */
+/**
+ * Generative / answer-engine crawlers get the same public rules as everyone,
+ * so marketing pages, /llms.txt and /llms-full.txt stay citable.
+ */
 const AI_USER_AGENTS = [
   'GPTBot',
   'ChatGPT-User',
   'OAI-SearchBot',
   'PerplexityBot',
+  'Perplexity-User',
   'ClaudeBot',
-  'Google-Extended',
+  'Claude-User',
+  'Claude-SearchBot',
   'anthropic-ai',
+  'Google-Extended',
+  'Applebot-Extended',
+  'Bingbot',
 ];
 
 export default function robots(): MetadataRoute.Robots {
   const publicRule = {
-    allow: ['/', '/tenant-management-software'],
+    allow: ['/', '/llms.txt', '/llms-full.txt'],
     disallow: DISALLOW,
   };
 

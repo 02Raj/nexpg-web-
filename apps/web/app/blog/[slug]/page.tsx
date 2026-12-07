@@ -2,38 +2,20 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
 import { MarketingFrame } from '@/components/marketing/MarketingFrame';
-import { getBlogPost, getBlogPosts, getRelatedPosts } from '@/content/blog';
-import { pageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
+import { InlineCta } from '@/components/marketing/ConversionBlocks';
+import {
+  getBlogPost,
+  getBlogPosts,
+  getPostLinks,
+  getPostSeoDescription,
+  getPostSeoTitle,
+  getRelatedPosts,
+} from '@/content/blog';
+import { getFreeTool } from '@/content/free-tools';
+import { breadcrumbJsonLd, pageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
 import b from '../blog.module.css';
 
 type Params = { slug: string };
-
-const BLOG_SOLUTION_LINKS: Record<string, { href: string; label: string }> = {
-  'pg-tenant-verification-india': {
-    href: '/tenant-management-software',
-    label: 'Tenant management software for PG owners',
-  },
-  'pg-move-out-notice-period-india': {
-    href: '/tenant-management-software',
-    label: 'Keep tenant, bed, rent and deposit records together',
-  },
-  'excel-vs-pg-software': {
-    href: '/tenant-management-software',
-    label: 'See the tenant management workflow',
-  },
-  'track-pg-occupancy': {
-    href: '/room-and-bed-management',
-    label: 'Room and bed management for PGs and hostels',
-  },
-  'manage-multiple-pgs': {
-    href: '/room-and-bed-management',
-    label: 'See bed occupancy across multiple properties',
-  },
-  'pg-monthly-rent-without-spreadsheet-stress': {
-    href: '/room-and-bed-management',
-    label: 'Connect room and bed occupancy to monthly records',
-  },
-};
 
 export function generateStaticParams() {
   return getBlogPosts().map((p) => ({ slug: p.slug }));
@@ -44,8 +26,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }) 
   const post = getBlogPost(slug);
   if (!post) return {};
   return pageMetadata({
-    title: post.title,
-    description: post.description,
+    title: getPostSeoTitle(post),
+    description: getPostSeoDescription(post),
     path: `/blog/${post.slug}`,
   });
 }
@@ -57,22 +39,19 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
 
   const url = `${SITE_URL}/blog/${post.slug}`;
   const related = getRelatedPosts(post.slug, 3);
-  const solutionLink = BLOG_SOLUTION_LINKS[post.slug];
+  const links = getPostLinks(post.slug);
+  const tool = getFreeTool(links.tool);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
-          { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` },
-          { '@type': 'ListItem', position: 3, name: post.title, item: url },
-        ],
-      },
+      breadcrumbJsonLd([
+        { name: 'Blog', path: '/blog' },
+        { name: post.title, path: `/blog/${post.slug}` },
+      ]),
       {
         '@type': 'BlogPosting',
         headline: post.title,
-        description: post.description,
+        description: getPostSeoDescription(post),
         datePublished: post.date,
         dateModified: post.date,
         inLanguage: 'en-IN',
@@ -147,18 +126,14 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
                 return <p key={i}>{block.text}</p>;
               })}
             </div>
-            <div className={b.cta}>
-              <p>Run occupancy, rent and deposits from one dashboard — web console and Android app, 100% free in beta.</p>
-              <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap', marginTop: '12px' }}>
-                <Link href="/signup">Create free account →</Link>
-                <Link href="/download" style={{ fontSize: '14px', textDecoration: 'underline', color: 'inherit', opacity: 0.85 }}>Download Android App</Link>
-                {solutionLink ? (
-                  <Link href={solutionLink.href} style={{ fontSize: '14px', textDecoration: 'underline', color: 'inherit', opacity: 0.85 }}>
-                    {solutionLink.label}
-                  </Link>
-                ) : null}
-                <Link href="/trackmypg-alternative" style={{ fontSize: '14px', textDecoration: 'underline', color: 'inherit', opacity: 0.85 }}>TrackMyPG Alternative</Link>
-              </div>
+            <InlineCta />
+            <p className={b.relatedKicker}>Next steps</p>
+            <div className={b.relatedList}>
+              <Link href={links.solution.href}>{links.solution.label}</Link>
+              <Link href={tool.path}>Free tool: {tool.shortName}</Link>
+              <Link href="/download" prefetch={false}>
+                Get the Android app
+              </Link>
             </div>
             {related.length > 0 ? (
               <>

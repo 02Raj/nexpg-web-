@@ -10,5 +10,5 @@ export const metadata = pageMetadata({
 });
 
 export default function PrivacyPage() {
-  return <LegalDoc title="Privacy Policy" kicker="Legal" sections={PRIVACY_SECTIONS} />;
+  return <LegalDoc title="Privacy Policy" kicker="Legal" path="/privacy" sections={PRIVACY_SECTIONS} />;
 }

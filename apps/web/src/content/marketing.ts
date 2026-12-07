@@ -5,78 +5,139 @@ export const CITIES = [
   'Ghaziabad',
   'Bangalore',
   'Pune',
+  'Hyderabad',
+  'Mumbai',
+  'Chennai',
   'Lucknow',
   'Ahmedabad',
   'Chandigarh',
 ];
 
 export const MARKETING_CAPABILITIES = [
-  'Tenant management',
-  'Rooms & beds',
-  'Auto invoicing',
-  'Payment tracking',
-  'Financial reports',
+  'Bed occupancy map',
+  'Tenants & deposits',
+  'Monthly bills',
+  'Electricity sub-meter',
+  'WhatsApp reminders',
 ] as const;
 
+/**
+ * Home FAQ — rendered visibly on the home page AND emitted as FAQPage JSON-LD.
+ * Each answer opens with a direct 1–2 sentence answer (AEO), then optional detail.
+ */
 export const MARKETING_FAQS: { q: string; a: string }[] = [
   {
     q: 'What is RunMyPG?',
-    a: 'RunMyPG is PG management software for paying guest and hostel owners in India. You run tenants, rooms, occupancy, rent bills and security deposits from one owner dashboard — on the web and on the Android app.',
+    a: 'RunMyPG is PG management software for paying guest and hostel owners in India. You manage tenants, rooms, bed occupancy, rent bills and security deposits from one owner account on the web and the Android app.',
   },
   {
     q: 'Is RunMyPG really free?',
-    a: "Yes. RunMyPG is completely free while we're in beta. We want to build the best PG management tool in India, and your feedback during this period is invaluable. When we introduce paid plans, early users will receive special benefits.",
+    a: 'Yes. RunMyPG is free while in beta, with no credit card required. If paid plans start later, price, billing period and how to cancel will be published on the pricing page before any charge.',
   },
   {
-    q: 'How does the Android app work?',
-    a: 'Open Android app from the menu (or /download). Sign in with the same email as the website, tap Request Android app if asked, then install when Download is ready.',
+    q: 'Do the web console and Android app stay in sync?',
+    a: 'Yes. Both use the same login and the same data, so a bill marked paid on the phone shows as paid on the website. Reports with CSV export and bulk tenant import are on the web console; daily work like beds, tenants and bills works on both.',
   },
   {
-    q: 'Can I manage multiple PGs?',
-    a: 'Yes. You can add as many properties as you want. Each property has its own rooms, beds, tenants, and billing — but you manage everything from a single dashboard with a simple property switcher.',
+    q: 'How do I get the Android app?',
+    a: 'Open the Android app page at /download, sign in with the same email as the website and tap Request Android app. When access is ready a Download button appears on the same page.',
   },
   {
-    q: 'Which cities do you support?',
-    a: 'RunMyPG works across India. Pick popular cities like Noida, Gurgaon, or Bangalore — or type any city name and select your state. Smaller IT hubs like Lucknow, Ahmedabad, and Chandigarh are fully supported.',
-  },
-  {
-    q: 'How do I contact RunMyPG?',
-    a: 'Email contact@runmypg.in, sales@runmypg.in, or support@runmypg.in. There is also a Contact page on the website.',
-  },
-  {
-    q: 'Do I need both the web and mobile app?',
-    a: 'No. The website is the full owner dashboard. The Android app is for when you are at the property. Use either, or both.',
-  },
-  {
-    q: 'Who is RunMyPG for?',
-    a: 'RunMyPG is for paying guest (PG) and hostel owners in India — not for tenants searching for a room. Owners use it to track beds, tenants, rent bills and security deposits.',
-  },
-  {
-    q: 'Is RunMyPG PG management software for India?',
-    a: 'Yes. RunMyPG is built for Indian PG and hostel operators, with multi-city support, INR rent tracking, and an owner web console plus Android app at runmypg.in.',
+    q: 'Can I move my existing Excel sheet into RunMyPG?',
+    a: 'Yes. Set up your property, rooms and beds first, then use the CSV template on the web console’s Tools page to bulk import tenants. You can export tenants and reports back to Excel-compatible CSV at any time.',
   },
   {
     q: 'Does RunMyPG replace Excel for occupancy and rent?',
-    a: 'For owners who outgrew a sheet: yes for beds, tenants, monthly bills and deposits. Excel still works for a tiny PG until the sheet and the building drift. RunMyPG keeps the same map on web and Android.',
+    a: 'For most owners with more than a handful of beds, yes. Excel only stays correct if someone updates every tab each night, while RunMyPG ties each tenant to a bed and each bill to the tenant on web and Android.',
   },
   {
-    q: 'Is RunMyPG a payment gateway or tenant app?',
-    a: 'No. Tenants pay you the way they already do (UPI, cash, bank). You mark bills paid in RunMyPG. Tenants cannot log in to find rooms — this is owner software only.',
+    q: 'Does RunMyPG collect rent or charge transaction fees?',
+    a: 'No. Tenants pay you directly by UPI, cash or bank transfer, and you mark the bill paid in RunMyPG. There is no payment gateway and no cut of your rent.',
+  },
+  {
+    q: 'Does RunMyPG send WhatsApp reminders automatically?',
+    a: 'No. Each pending bill has a WhatsApp reminder button that opens a pre-filled message, and you review and send it yourself. Nothing goes to a tenant without you.',
+  },
+  {
+    q: 'Can I manage multiple PGs?',
+    a: 'Yes. Add as many properties as you need under one account and switch between them. Each PG keeps its own rooms, beds, tenants and bills.',
+  },
+  {
+    q: 'Can my caretaker or tenants log in?',
+    a: 'Not yet. RunMyPG currently has one owner login per account and no tenant app, so tenants do not need to install anything.',
+  },
+  {
+    q: 'Which cities do you support?',
+    a: 'RunMyPG works in any Indian city and state. You type your city when you add a property; the city guides on this site are for local search only.',
+  },
+  {
+    q: 'How do I contact RunMyPG?',
+    a: 'Use the Contact page or email support@runmypg.in for product help and sales@runmypg.in for sales. We reply by email.',
+  },
+];
+
+/** Excel/WhatsApp vs RunMyPG — every RunMyPG cell must be a shipped feature. */
+export const EXCEL_COMPARISON: { task: string; excel: string; runmypg: string }[] = [
+  {
+    task: 'Which beds are empty?',
+    excel: 'Walk the floors or ask the caretaker, then update the sheet',
+    runmypg: 'Bed map shows occupied and vacant beds per room',
+  },
+  {
+    task: 'Who has not paid this month?',
+    excel: 'Scroll WhatsApp and UPI history, then colour cells',
+    runmypg: 'Paid vs pending list, marked as money arrives',
+  },
+  {
+    task: 'Electricity sub-meter bill',
+    excel: 'Separate calculation, then add it to rent by hand',
+    runmypg: 'Enter readings on the bill; units × rate is added',
+  },
+  {
+    task: 'Rent reminder',
+    excel: 'Type each message from scratch',
+    runmypg: 'Pre-filled WhatsApp message from the pending bill',
+  },
+  {
+    task: 'Deposit at move-out',
+    excel: 'Search old rows and chats for the amount',
+    runmypg: 'Deposit stays on the tenant record until refunded',
+  },
+  {
+    task: 'On site vs at the desk',
+    excel: 'One file on one laptop, or copies that drift',
+    runmypg: 'Same account and data on web and Android',
+  },
+];
+
+export const WORKFLOW_STEPS: { title: string; body: string; where: string }[] = [
+  {
+    title: 'Create your free account',
+    body: 'Sign up with your email. No credit card, no sales call.',
+    where: 'Web',
+  },
+  {
+    title: 'Add your PG, rooms and beds',
+    body: 'Enter the property and its rooms with each bed — single, double or triple sharing. Already on Excel? Import tenants by CSV.',
+    where: 'Web or Android',
+  },
+  {
+    title: 'Run the month from one list',
+    body: 'Generate bills, add electricity, send WhatsApp reminders and mark rent paid — at the desk or at the gate.',
+    where: 'Web + Android, same data',
   },
 ];
 
 export const PRICING_ITEMS = [
   'Unlimited beds & rooms',
-  'Rent & bill tracking',
-  'Tenant onboarding',
-  'Security deposit management',
-  'Revenue & occupancy reports',
-  'CSV exports for Excel',
+  'Multi-property support',
+  'Rent bills, electricity & payment tracking',
+  'Tenant onboarding & security deposits',
+  'WhatsApp reminder messages',
+  'Revenue & occupancy reports with CSV export',
+  'Bulk tenant import',
   'Support ticket inbox',
   'Guest & short-stay bookings',
-  'Bulk tenant import',
-  'Multi-property support',
-  'Android app access',
-  'Web owner console',
-  'No hidden charges',
+  'Web owner console + Android app',
+  'No credit card, no transaction fees',
 ];

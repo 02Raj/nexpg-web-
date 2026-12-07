@@ -2,14 +2,14 @@ import Link from 'next/link';
 import { JsonLd } from '@/components/JsonLd';
 import { MarketingFrame } from '@/components/marketing/MarketingFrame';
 import { getCityGuides } from '@/content/cities';
-import { pageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
+import { breadcrumbJsonLd, pageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
 import c from './cities.module.css';
 
 const DESCRIPTION =
   'PG management software for owners across India — local guides for Delhi, Noida, Bangalore, Pune and more. Occupancy, rent and deposits on web and Android.';
 
 export const metadata = pageMetadata({
-  title: 'PG software by city in India',
+  title: 'PG Management Software by City in India',
   description: DESCRIPTION,
   path: '/cities',
   keywords: ['PG software India', 'PG management software Delhi', 'PG software Bangalore', 'PG software Noida'],
@@ -19,15 +19,20 @@ export default function CitiesPage() {
   const cities = getCityGuides();
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    name: `${SITE_NAME} city guides`,
-    url: `${SITE_URL}/cities`,
-    description: DESCRIPTION,
-    hasPart: cities.map((city) => ({
-      '@type': 'WebPage',
-      name: city.title,
-      url: `${SITE_URL}/cities/${city.slug}`,
-    })),
+    '@graph': [
+      breadcrumbJsonLd([{ name: "Cities", path: "/cities" }]),
+      {
+      '@type': 'CollectionPage',
+      name: `${SITE_NAME} city guides`,
+      url: `${SITE_URL}/cities`,
+      description: DESCRIPTION,
+      hasPart: cities.map((city) => ({
+        '@type': 'WebPage',
+        name: city.title,
+        url: `${SITE_URL}/cities/${city.slug}`,
+      })),
+      },
+    ],
   };
 
   return (

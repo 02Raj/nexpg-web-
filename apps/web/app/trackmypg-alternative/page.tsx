@@ -1,206 +1,212 @@
 import Link from 'next/link';
 import { JsonLd } from '@/components/JsonLd';
 import { MarketingFrame } from '@/components/marketing/MarketingFrame';
-import { pageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
+import {
+  CtaBand,
+  ExcelComparison,
+  FreeToolsStrip,
+  PlatformSync,
+  WorkflowSteps,
+} from '@/components/marketing/ConversionBlocks';
+import { SITE_URL, breadcrumbJsonLd, faqPageJsonLd, jsonLdGraph, pageMetadata } from '@/lib/seo';
 import c from '../cities/cities.module.css';
+import t from '@/components/marketing/conversion.module.css';
+
+const PATH = '/trackmypg-alternative';
+const TITLE = 'TrackMyPG Alternative: Free PG Management App';
+const DESCRIPTION =
+  'Comparing TrackMyPG alternatives? See what to check in PG software and how RunMyPG handles beds, rent, electricity and deposits on web and Android, free.';
 
 export const metadata = pageMetadata({
-  title: 'TrackMyPG Alternative: Free PG Management Software & App',
-  description:
-    'Looking for a TrackMyPG alternative in India? RunMyPG gives you physical bed occupancy mapping, tenant rent ledgers, and Android rounds — 100% free during beta.',
-  path: '/trackmypg-alternative',
+  title: TITLE,
+  description: DESCRIPTION,
+  path: PATH,
   keywords: [
     'trackmypg alternative',
     'track my pg alternative',
     'trackmypg app alternative',
-    'best pg management software india',
+    'pg management software india',
     'trackmypg vs runmypg',
     'free pg software india',
   ],
 });
 
-export default function TrackMyPgAlternativePage() {
-  const url = `${SITE_URL}/trackmypg-alternative`;
+/**
+ * Only RunMyPG facts are stated. We do not describe a competitor's pricing or features,
+ * because we cannot keep those accurate — readers are told to verify them directly.
+ */
+const CHECKLIST: { criterion: string; why: string; runmypg: string }[] = [
+  {
+    criterion: 'Price and contract',
+    why: 'Per-bed or per-property fees add up as you grow.',
+    runmypg: 'Free while in beta, no credit card, no auto-renewal.',
+  },
+  {
+    criterion: 'Bed-level occupancy',
+    why: 'Sharing rooms need bed A/B/C, not just a room status.',
+    runmypg: 'Rooms with individual beds marked occupied or vacant.',
+  },
+  {
+    criterion: 'How rent is collected',
+    why: 'A built-in gateway can mean transaction fees on rent.',
+    runmypg: 'No gateway: tenants pay you by UPI, cash or bank; you mark the bill paid.',
+  },
+  {
+    criterion: 'Electricity billing',
+    why: 'Sub-meter charges are a monthly argument if they live outside the bill.',
+    runmypg: 'Enter readings on the tenant’s bill; units × rate is added.',
+  },
+  {
+    criterion: 'Phone and desk',
+    why: 'Rounds happen on the phone; reconciliation happens on a laptop.',
+    runmypg: 'Web console + Android app on the same login and data.',
+  },
+  {
+    criterion: 'Leaving Excel',
+    why: 'Re-typing every tenant slows the switch.',
+    runmypg: 'CSV template for bulk tenant import, and CSV export back out.',
+  },
+];
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
-          { '@type': 'ListItem', position: 2, name: 'TrackMyPG Alternative', item: url },
-        ],
-      },
-      {
-        '@type': 'WebPage',
-        name: 'TrackMyPG Alternative: Free PG Management Software in India',
-        description:
-          'Compare TrackMyPG and RunMyPG. Discover why Indian PG owners choose RunMyPG for bed occupancy mapping, rent recovery, and mobile rounds without per-bed subscription fees.',
-        url,
-        inLanguage: 'en-IN',
-      },
-      {
-        '@type': 'FAQPage',
-        mainEntity: [
-          {
-            '@type': 'Question',
-            name: 'Why do owners switch from TrackMyPG to RunMyPG?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'Owners switch for transparent zero-cost beta pricing, faster visual bed-level occupancy tracking, and zero forced payment gateway fees when collecting rent via direct UPI or cash.',
-            },
-          },
-          {
-            '@type': 'Question',
-            name: 'Is RunMyPG really free during beta?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'Yes. All core owner features — bed mapping, tenant profiles, rent tracking, security deposit records, and Android rounds — are 100% free during public beta with no credit card required.',
-            },
-          },
-          {
-            '@type': 'Question',
-            name: 'How easy is it to migrate from TrackMyPG or Excel?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'You can set up your entire PG in under 10 minutes: add your floors and rooms, create your bed matrix, and assign your current occupants.',
-            },
-          },
-        ],
-      },
-    ],
-  };
+const FAQS = [
+  {
+    q: 'Is RunMyPG a good TrackMyPG alternative?',
+    a: 'RunMyPG is a free option for Indian PG owners who want bed-level occupancy, monthly bills, electricity charges and deposits on web and Android. Compare it on the checklist above and confirm the other product’s current pricing and features on its own website.',
+  },
+  {
+    q: 'Is RunMyPG really free during beta?',
+    a: 'Yes. All owner features are free during beta with no credit card. If paid plans start later, price and cancellation terms will be published before any charge.',
+  },
+  {
+    q: 'How do I move my tenants into RunMyPG?',
+    a: 'Add your property, rooms and beds first, then add tenants to empty beds or import them with the CSV template on the web console. Keep your old system until your first month’s bills match.',
+  },
+  {
+    q: 'Does RunMyPG take a cut of rent?',
+    a: 'No. RunMyPG is not a payment gateway, so there is no transaction fee. Tenants pay you directly and you mark the bill paid.',
+  },
+];
+
+export default function TrackMyPgAlternativePage() {
+  const url = `${SITE_URL}${PATH}`;
+  const jsonLd = jsonLdGraph(
+    breadcrumbJsonLd([{ name: 'TrackMyPG Alternative', path: PATH }]),
+    {
+      '@type': 'WebPage',
+      '@id': `${url}#webpage`,
+      name: TITLE,
+      description: DESCRIPTION,
+      url,
+      inLanguage: 'en-IN',
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      about: { '@id': `${SITE_URL}/#app` },
+    },
+    faqPageJsonLd(FAQS),
+  );
 
   return (
     <>
       <JsonLd data={jsonLd} />
       <MarketingFrame navScrolled>
-        <div className={c.page}>
-          <p className={c.crumb}>
-            <Link href="/">Home</Link>
-            {' / '}
-            Alternative
-          </p>
+        <main>
+          <div className={c.page}>
+            <nav className={c.crumb} aria-label="Breadcrumb">
+              <Link href="/">Home</Link>
+              {' / '}
+              <span aria-current="page">TrackMyPG alternative</span>
+            </nav>
 
-          <article className={c.body}>
-            <p className={c.kicker}>Competitor comparison · India</p>
-            <h1 className={c.title}>The practical TrackMyPG alternative for Indian PG owners</h1>
-            <p className={c.lead}>
-              If you run a paying guest accommodation in Bengaluru, Kota, Pune, Gurgaon, or Delhi and are tired of complex enterprise workflows or rising software costs, RunMyPG is built for you: visual bed-level occupancy, monthly rent ledgers, and mobile rounds.
-            </p>
-
-            <section className={c.section}>
-              <h2>5 Reasons Indian PG owners switch to RunMyPG</h2>
-              <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div>
-                  <strong>1. ₹0 Public Beta (No per-bed monthly tax)</strong>
-                  <p>
-                    Most legacy software charges a recurring monthly fee per bed or per building. RunMyPG is 100% free during public beta with zero credit card required, letting you pocket your full rental margin.
-                  </p>
-                </div>
-                <div>
-                  <strong>2. Visual Bed Matrix (Inventory first, headcount second)</strong>
-                  <p>
-                    You rent beds, not abstract numbers. RunMyPG maps every room down to Bed A, B, and C. You see vacant spots instantly on your phone while walking the corridors.
-                  </p>
-                </div>
-                <div>
-                  <strong>3. Keep your money (No forced gateway transaction cuts)</strong>
-                  <p>
-                    Tenants can pay you directly via their favorite UPI app (PhonePe, Google Pay, Paytm) or cash. You simply mark the bill paid in one tap without giving away transaction percentage cuts.
-                  </p>
-                </div>
-                <div>
-                  <strong>4. Web Console at the desk + Android App at the gate</strong>
-                  <p>
-                    Use your desktop browser for deep monthly reconciliation and our fast Android app when doing rounds, inspecting rooms, or checking in move-ins on site.
-                  </p>
-                </div>
-                <div>
-                  <strong>5. Zero bloat, instant setup</strong>
-                  <p>
-                    No 40-step ERP setup wizards. You can set up your building, rooms, beds, and billing cycles in under 10 minutes.
-                  </p>
-                </div>
+            <article className={c.body}>
+              <p className={c.kicker}>Choosing PG software · India</p>
+              <h1 className={c.title}>Looking for a TrackMyPG alternative?</h1>
+              <p className={c.lead}>
+                If you are comparing PG management apps, judge them on what you do every month: which beds are empty,
+                who has paid, what electricity to add and what deposit to return. Here is a checklist, and how RunMyPG
+                handles each point.
+              </p>
+              <div className={c.ctas}>
+                <Link href="/signup" className={c.primary}>
+                  Start free — no card
+                </Link>
+                <Link href="/download" prefetch={false} className={c.android}>
+                  Get the Android app
+                </Link>
               </div>
-            </section>
 
-            <section className={c.section}>
-              <h2>Feature Comparison: TrackMyPG vs RunMyPG</h2>
-              <div style={{ overflowX: 'auto', marginTop: '16px' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <section className={c.answer} aria-labelledby="direct-answer">
+                <h2 id="direct-answer">What is a free alternative to TrackMyPG?</h2>
+                <p>
+                  RunMyPG is free PG management software for Indian owners, with a web console and an Android app on
+                  one account. It covers bed occupancy, tenants, monthly bills, electricity charges, WhatsApp reminders
+                  and security deposits.
+                </p>
+              </section>
+
+              <section>
+                <h2>What to compare in any PG management app</h2>
+                <p>
+                  We only describe RunMyPG below. Pricing and features of other products change, so check them on their
+                  own websites before you decide.
+                </p>
+              </section>
+            </article>
+
+            <div className={t.inner} style={{ marginTop: 8 }}>
+              <div className={t.tableWrap}>
+                <table className={t.table}>
+                  <caption>PG software checklist and how RunMyPG handles each point</caption>
                   <thead>
-                    <tr style={{ borderBottom: '2px solid rgba(255,255,255,0.1)' }}>
-                      <th style={{ padding: '12px 8px' }}>Feature</th>
-                      <th style={{ padding: '12px 8px' }}>TrackMyPG</th>
-                      <th style={{ padding: '12px 8px' }}>RunMyPG</th>
+                    <tr>
+                      <th scope="col">What to check</th>
+                      <th scope="col">Why it matters</th>
+                      <th scope="col">RunMyPG</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                      <td style={{ padding: '12px 8px' }}>Pricing</td>
-                      <td style={{ padding: '12px 8px' }}>Paid plans / per bed</td>
-                      <td style={{ padding: '12px 8px', color: '#10b981', fontWeight: 600 }}>100% Free in Beta</td>
-                    </tr>
-                    <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                      <td style={{ padding: '12px 8px' }}>Bed-level Occupancy</td>
-                      <td style={{ padding: '12px 8px' }}>List / room based</td>
-                      <td style={{ padding: '12px 8px', color: '#10b981', fontWeight: 600 }}>Visual Bed Matrix</td>
-                    </tr>
-                    <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                      <td style={{ padding: '12px 8px' }}>Payment Mode</td>
-                      <td style={{ padding: '12px 8px' }}>In-app Gateway</td>
-                      <td style={{ padding: '12px 8px', color: '#10b981', fontWeight: 600 }}>Direct UPI / Cash (0% fees)</td>
-                    </tr>
-                    <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                      <td style={{ padding: '12px 8px' }}>Android App</td>
-                      <td style={{ padding: '12px 8px' }}>Yes</td>
-                      <td style={{ padding: '12px 8px', color: '#10b981', fontWeight: 600 }}>Yes (Synced login)</td>
-                    </tr>
-                    <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                      <td style={{ padding: '12px 8px' }}>Multi-Property Switcher</td>
-                      <td style={{ padding: '12px 8px' }}>Supported</td>
-                      <td style={{ padding: '12px 8px', color: '#10b981', fontWeight: 600 }}>Built-in switcher</td>
-                    </tr>
+                    {CHECKLIST.map((row) => (
+                      <tr key={row.criterion}>
+                        <th scope="row">{row.criterion}</th>
+                        <td className={t.colExcel}>{row.why}</td>
+                        <td className={t.colUs}>
+                          <span className={t.check} aria-hidden="true">
+                            ✓
+                          </span>
+                          {row.runmypg}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
-            </section>
-
-            <section className={c.section}>
-              <h2>How to switch in 3 simple steps</h2>
-              <ul className={c.bullets}>
-                <li>
-                  <strong>Step 1: Create your free account</strong> — Sign up with your email at <Link href="/signup">runmypg.in/signup</Link>.
-                </li>
-                <li>
-                  <strong>Step 2: Add your building & rooms</strong> — Define your room numbers and bed capacity (single, double, triple sharing).
-                </li>
-                <li>
-                  <strong>Step 3: Add occupants</strong> — Assign current tenants to their beds, set their rent due date, and download the Android app for daily rounds.
-                </li>
-              </ul>
-            </section>
-
-            <div style={{ marginTop: '32px', textAlign: 'center' }}>
-              <Link
-                href="/signup"
-                style={{
-                  display: 'inline-block',
-                  padding: '14px 28px',
-                  backgroundColor: '#3b82f6',
-                  color: '#ffffff',
-                  fontWeight: 600,
-                  borderRadius: '8px',
-                  textDecoration: 'none',
-                }}
-              >
-                Switch to RunMyPG — It’s Free →
-              </Link>
             </div>
-          </article>
-        </div>
+
+            <article className={c.body}>
+              <section className={c.faqs} aria-labelledby="alt-faq">
+                <h2 id="alt-faq">Frequently asked questions</h2>
+                {FAQS.map((faq) => (
+                  <div key={faq.q} className={c.faq}>
+                    <h3>{faq.q}</h3>
+                    <p>{faq.a}</p>
+                  </div>
+                ))}
+              </section>
+
+              <p className={c.relatedLabel}>Keep reading</p>
+              <div className={c.related}>
+                <Link href="/pg-management-software">PG management software</Link>
+                <Link href="/pg-rent-collection-software">PG rent collection</Link>
+                <Link href="/blog/choose-pg-management-software-india-2026">How to choose PG software</Link>
+                <Link href="/blog/excel-vs-pg-software">Excel vs PG software</Link>
+              </div>
+            </article>
+          </div>
+
+          <WorkflowSteps headingId="alt-workflow-heading" alt />
+          <PlatformSync headingId="alt-sync-heading" />
+          <ExcelComparison headingId="alt-excel-heading" alt />
+          <FreeToolsStrip headingId="alt-tools-heading" />
+          <CtaBand />
+        </main>
       </MarketingFrame>
     </>
   );

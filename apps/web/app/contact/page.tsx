@@ -2,25 +2,30 @@ import Link from 'next/link';
 import { JsonLd } from '@/components/JsonLd';
 import { MarketingFrame } from '@/components/marketing/MarketingFrame';
 import { CONTACT, MAILTO, SHOW_PUBLIC_SUPPORT_PHONE, WHATSAPP_URL } from '@/content/contact';
-import { pageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
+import { breadcrumbJsonLd, pageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
 import blog from '../blog/blog.module.css';
 import { ContactForm } from './ContactForm';
 import c from './contact.module.css';
 
 export const metadata = pageMetadata({
-  title: 'Contact RunMyPG',
+  title: 'Contact RunMyPG: Sales & Support',
   description:
-    'Talk to RunMyPG — send a message or email. Sales, support and product questions for PG owners in India.',
+    'Contact RunMyPG for sales, support or product questions about PG and hostel management in India. Send a message or email us and we reply by email.',
   path: '/contact',
 });
 
 export default function ContactPage() {
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'ContactPage',
-    name: `Contact ${SITE_NAME}`,
-    url: `${SITE_URL}/contact`,
-    mainEntity: { '@id': `${SITE_URL}/#organization` },
+    '@graph': [
+      breadcrumbJsonLd([{ name: "Contact", path: "/contact" }]),
+      {
+      '@type': 'ContactPage',
+      name: `Contact ${SITE_NAME}`,
+      url: `${SITE_URL}/contact`,
+      mainEntity: { '@id': `${SITE_URL}/#organization` },
+      },
+    ],
   };
 
   return (

@@ -3,14 +3,14 @@ import { JsonLd } from '@/components/JsonLd';
 import { MarketingFrame } from '@/components/marketing/MarketingFrame';
 import { CONTACT, MAILTO } from '@/content/contact';
 import { HELP_CATEGORIES, HELP_FAQS } from '@/content/help';
-import { pageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
+import { breadcrumbJsonLd, pageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
 import h from './help.module.css';
 
 const DESCRIPTION =
-  'RunMyPG help for PG owners: sign-up and email confirm, property and beds, occupancy, tenants, deposits, monthly bills, and the Android app.';
+  'RunMyPG help for PG owners: sign-up and email confirmation, property and beds, occupancy, tenants, deposits, monthly bills and the Android app.';
 
 export const metadata = pageMetadata({
-  title: 'Help Center — PG occupancy, tenants, bills and Android',
+  title: 'Help Center: Set Up Beds, Tenants & Bills',
   description: DESCRIPTION,
   path: '/help',
 });
@@ -18,15 +18,20 @@ export const metadata = pageMetadata({
 export default function HelpPage() {
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    name: `${SITE_NAME} Help Center`,
-    url: `${SITE_URL}/help`,
-    description: DESCRIPTION,
-    mainEntity: HELP_FAQS.map((item) => ({
-      '@type': 'Question',
-      name: item.q,
-      acceptedAnswer: { '@type': 'Answer', text: item.a },
-    })),
+    '@graph': [
+      breadcrumbJsonLd([{ name: "Help Center", path: "/help" }]),
+      {
+      '@type': 'FAQPage',
+      name: `${SITE_NAME} Help Center`,
+      url: `${SITE_URL}/help`,
+      description: DESCRIPTION,
+      mainEntity: HELP_FAQS.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
+      },
+    ],
   };
 
   return (

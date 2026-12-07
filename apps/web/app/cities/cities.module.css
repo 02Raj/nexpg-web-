@@ -226,8 +226,53 @@
 }
 
 .primary {
-  background: var(--ochre);
-  color: #fff;
+  background: var(--ochre-deep);
+  color: var(--white);
+}
+
+.android {
+  display: inline-flex;
+  font-weight: 600;
+  padding: 12px 20px;
+  border-radius: 8px;
+  text-decoration: none;
+  background: var(--green);
+  color: var(--white);
+}
+
+.answer {
+  margin: 22px 0 8px;
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--green);
+}
+
+.answer h2 {
+  margin-top: 0 !important;
+  font-size: 1.1rem !important;
+}
+
+.answer p {
+  margin: 0 !important;
+  color: var(--ink-muted) !important;
+}
+
+.bullets {
+  margin: 0 0 28px;
+  padding-left: 18px;
+  color: var(--ink-muted);
+  line-height: 1.65;
+}
+
+.relatedLabel {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ochre-deep);
+  margin: 28px 0 0;
 }
 
 .secondary {

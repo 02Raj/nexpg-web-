@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
 import { MarketingFrame } from '@/components/marketing/MarketingFrame';
+import { CtaBand, FreeToolsStrip, PlatformSync } from '@/components/marketing/ConversionBlocks';
 import { getCityGuide, getCityGuides, getCityFaqs } from '@/content/cities';
-import { pageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
+import { pageMetadata, SITE_URL } from '@/lib/seo';
 import c from '../cities.module.css';
 
 type Params = { slug: string };
@@ -61,7 +62,13 @@ export default async function CityGuidePage({ params }: { params: Promise<Params
       },
       {
         '@type': 'FAQPage',
-        mainEntity: faqs.map((faq) => ({
+        mainEntity: [
+          {
+            q: `Is there free PG management software for ${city.name} owners?`,
+            a: `Yes. RunMyPG is free PG and hostel management software that ${city.name} owners use to track beds, tenants, monthly rent, electricity and security deposits on web and Android, with no credit card during beta.`,
+          },
+          ...faqs,
+        ].map((faq) => ({
           '@type': 'Question',
           name: faq.q,
           acceptedAnswer: { '@type': 'Answer', text: faq.a },
@@ -92,10 +99,22 @@ export default async function CityGuidePage({ params }: { params: Promise<Params
               <Link href="/signup" className={c.primary}>
                 Get started free
               </Link>
-              <Link href="/contact" className={c.secondary}>
-                Talk to us
+              <Link href="/download" prefetch={false} className={c.android}>
+                Get the Android app
+              </Link>
+              <Link href="/free-tools" className={c.secondary}>
+                Free PG tools
               </Link>
             </div>
+
+            <section className={c.answer} aria-labelledby="city-answer">
+              <h2 id="city-answer">Is there free PG management software for {city.name} owners?</h2>
+              <p>
+                Yes. RunMyPG is free PG and hostel management software that {city.name} owners use to track beds,
+                tenants, monthly rent, electricity and security deposits on web and Android, with no credit card during
+                beta.
+              </p>
+            </section>
 
             <p>{city.landscape}</p>
 
@@ -135,6 +154,7 @@ export default async function CityGuidePage({ params }: { params: Promise<Params
             </p>
 
             <div className={c.faqs}>
+              <h2>Frequently asked questions</h2>
               {faqs.map((faq) => (
                 <div key={faq.q} className={c.faq}>
                   <h3>{faq.q}</h3>
@@ -171,6 +191,13 @@ export default async function CityGuidePage({ params }: { params: Promise<Params
             </p>
           </article>
         </div>
+        <PlatformSync headingId="city-sync-heading" />
+        <FreeToolsStrip
+          slugs={['pg-rent-receipt-generator', 'pg-electricity-bill-calculator', 'pg-whatsapp-message-generator']}
+          headingId="city-tools-heading"
+          alt
+        />
+        <CtaBand title={`Run your ${city.name} PG from one list.`} />
       </MarketingFrame>
     </>
   );

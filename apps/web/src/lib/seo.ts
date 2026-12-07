@@ -6,9 +6,9 @@ import {
   DEFAULT_TITLE_HOME,
   GEO_ALTERNATE_NAMES,
   GEO_ENTITY_SUMMARY,
+  GEO_FEATURES,
   GEO_SEARCH_PHRASES,
   SITE_NAME,
-  SITE_TAGLINE,
   SITE_URL,
 } from '@/content/geo';
 
@@ -48,6 +48,20 @@ export function absoluteUrl(path = '/'): string {
   return `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
+/** Max visible title length Google reliably shows. */
+export const TITLE_MAX = 60;
+const TITLE_SUFFIX = ` | ${SITE_NAME}`;
+
+/**
+ * Resolve the final <title>: append " | RunMyPG" when it fits in 60 chars,
+ * otherwise use the bare title. Always absolute so the root template never double-brands.
+ */
+export function resolveTitle(title: string): string {
+  if (title.includes(SITE_NAME)) return title;
+  const branded = `${title}${TITLE_SUFFIX}`;
+  return branded.length <= TITLE_MAX ? branded : title;
+}
+
 export function pageMetadata({
   title,
   description,
@@ -62,20 +76,16 @@ export function pageMetadata({
   keywords?: string[];
 }): Metadata {
   const url = absoluteUrl(path);
-  const titleText = title;
-  const ogTitle = titleText.includes(SITE_NAME) ? titleText : `${titleText} | ${SITE_NAME}`;
-  // Titles that already name the brand must bypass the root template or Next.js
-  // will render "... RunMyPG | RunMyPG".
-  const resolvedTitle = path === '/' || titleText.includes(SITE_NAME) ? { absolute: titleText } : titleText;
+  const finalTitle = resolveTitle(title);
 
   return {
-    title: resolvedTitle,
+    title: { absolute: finalTitle },
     description,
     keywords,
     alternates: { canonical: url },
     robots: index ? INDEXABLE : NO_INDEX,
     openGraph: {
-      title: ogTitle,
+      title: finalTitle,
       description,
       url,
       siteName: SITE_NAME,
@@ -85,11 +95,45 @@ export function pageMetadata({
     },
     twitter: {
       card: 'summary_large_image',
-      title: ogTitle,
+      title: finalTitle,
       description,
       images: ['/opengraph-image'],
     },
   };
+}
+
+export type Crumb = { name: string; path: string };
+
+/** BreadcrumbList JSON-LD. Home is prepended automatically. */
+export function breadcrumbJsonLd(crumbs: Crumb[]) {
+  const all: Crumb[] = [{ name: 'Home', path: '/' }, ...crumbs];
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: all.map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: c.name,
+      item: absoluteUrl(c.path),
+    })),
+  };
+}
+
+/** FAQPage JSON-LD — only pass FAQs that are also rendered visibly on the page. */
+export function faqPageJsonLd(faqs: { q: string; a: string }[], id?: string) {
+  return {
+    '@type': 'FAQPage',
+    ...(id ? { '@id': id } : {}),
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.q,
+      acceptedAnswer: { '@type': 'Answer', text: faq.a },
+    })),
+  };
+}
+
+/** Wrap one or more nodes in a schema.org @graph document. */
+export function jsonLdGraph(...nodes: object[]) {
+  return { '@context': 'https://schema.org', '@graph': nodes };
 }
 
 export function homeJsonLd() {
@@ -162,28 +206,11 @@ export function homeJsonLd() {
         },
         isAccessibleForFree: true,
         countriesSupported: 'IN',
-        featureList: [
-          'Bed occupancy map',
-          'Rent and bill tracking',
-          'Tenant onboarding',
-          'Security deposit management',
-          'Multi-property PG console',
-          'Android owner app',
-        ],
+        featureList: GEO_FEATURES.map((f) => `${f.name} (${f.platforms})`),
+        downloadUrl: `${SITE_URL}/download`,
         publisher: { '@id': `${SITE_URL}/#organization` },
       },
-      {
-        '@type': 'FAQPage',
-        '@id': `${SITE_URL}/#faq`,
-        mainEntity: MARKETING_FAQS.map((faq) => ({
-          '@type': 'Question',
-          name: faq.q,
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: faq.a,
-          },
-        })),
-      },
+      faqPageJsonLd(MARKETING_FAQS, `${SITE_URL}/#faq`),
     ],
   };
 }

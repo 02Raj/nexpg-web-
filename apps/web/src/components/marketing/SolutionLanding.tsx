@@ -1,10 +1,16 @@
 import Link from 'next/link';
 import { JsonLd } from '@/components/JsonLd';
 import { MarketingFrame } from '@/components/marketing/MarketingFrame';
+import {
+  CtaBand,
+  ExcelComparison,
+  FreeToolsStrip,
+  PlatformSync,
+} from '@/components/marketing/ConversionBlocks';
 import { getBlogPost } from '@/content/blog';
 import { getCityGuide } from '@/content/cities';
-import type { SolutionPage } from '@/content/solutions';
-import { SITE_NAME, SITE_URL } from '@/lib/seo';
+import { getSolutionPages, type SolutionPage } from '@/content/solutions';
+import { SITE_URL, breadcrumbJsonLd, faqPageJsonLd, jsonLdGraph } from '@/lib/seo';
 import c from '../../../app/cities/cities.module.css';
 
 export function SolutionLanding({ page }: { page: SolutionPage }) {
@@ -15,116 +21,128 @@ export function SolutionLanding({ page }: { page: SolutionPage }) {
   const relatedCities = page.relatedCities
     .map((slug) => getCityGuide(slug))
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  const siblings = getSolutionPages().filter((p) => p.slug !== page.slug);
+  const faqs = [{ q: page.question, a: page.answer }, ...page.faqs];
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
-          { '@type': 'ListItem', position: 2, name: page.h1, item: url },
-        ],
-      },
-      {
-        '@type': 'WebPage',
-        name: page.title,
-        description: page.description,
-        url,
-        inLanguage: 'en-IN',
-        isPartOf: { '@id': `${SITE_URL}/#website` },
-        about: { '@id': `${SITE_URL}/#app` },
-      },
-      {
-        '@type': 'FAQPage',
-        mainEntity: page.faqs.map((faq) => ({
-          '@type': 'Question',
-          name: faq.q,
-          acceptedAnswer: { '@type': 'Answer', text: faq.a },
-        })),
-      },
-    ],
-  };
+  const jsonLd = jsonLdGraph(
+    breadcrumbJsonLd([{ name: page.h1, path: page.path }]),
+    {
+      '@type': 'WebPage',
+      '@id': `${url}#webpage`,
+      name: page.title,
+      description: page.description,
+      url,
+      inLanguage: 'en-IN',
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      about: { '@id': `${SITE_URL}/#app` },
+    },
+    faqPageJsonLd(faqs),
+  );
 
   return (
     <>
       <JsonLd data={jsonLd} />
       <MarketingFrame navScrolled>
-        <div className={c.page}>
-          <p className={c.crumb}>
-            <Link href="/">Home</Link>
-            {' / '}
-            {page.kicker}
-          </p>
-          <article className={c.body}>
-            <p className={c.kicker}>{page.kicker}</p>
-            <h1 className={c.title}>{page.h1}</h1>
-            <p className={c.lead}>{page.lead}</p>
-            <div className={c.ctas}>
-              <Link href="/signup" className={c.primary}>
-                Create free account
-              </Link>
-              <Link href="/contact" className={c.secondary}>
-                Talk to us
-              </Link>
-            </div>
+        <main>
+          <div className={c.page}>
+            <nav className={c.crumb} aria-label="Breadcrumb">
+              <Link href="/">Home</Link>
+              {' / '}
+              <span aria-current="page">{page.kicker}</span>
+            </nav>
+            <article className={c.body}>
+              <p className={c.kicker}>{page.kicker}</p>
+              <h1 className={c.title}>{page.h1}</h1>
+              <p className={c.lead}>{page.lead}</p>
+              <div className={c.ctas}>
+                <Link href="/signup" className={c.primary}>
+                  Start free — no card
+                </Link>
+                <Link href="/download" prefetch={false} className={c.android}>
+                  Get the Android app
+                </Link>
+                <Link href="/free-tools" className={c.secondary}>
+                  Free PG tools
+                </Link>
+              </div>
 
-            {page.sections.map((section) => (
-              <section key={section.heading}>
-                <h2>{section.heading}</h2>
-                <p>{section.body}</p>
-                {section.bullets ? (
-                  <ul style={{ margin: '0 0 28px', paddingLeft: 18, color: 'var(--ink-muted)', lineHeight: 1.6 }}>
-                    {section.bullets.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                ) : null}
+              <section className={c.answer} aria-labelledby="direct-answer">
+                <h2 id="direct-answer">{page.question}</h2>
+                <p>{page.answer}</p>
               </section>
-            ))}
 
-            <p>
-              {SITE_NAME} is free while in beta. Same product in every city: occupancy, tenants, rent, deposits — web
-              plus Android.
-            </p>
-
-            <div className={c.faqs}>
-              {page.faqs.map((faq) => (
-                <div key={faq.q} className={c.faq}>
-                  <h3>{faq.q}</h3>
-                  <p>{faq.a}</p>
-                </div>
+              {page.sections.map((section) => (
+                <section key={section.heading}>
+                  <h2>{section.heading}</h2>
+                  <p>{section.body}</p>
+                  {section.bullets ? (
+                    <ul className={c.bullets}>
+                      {section.bullets.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </section>
               ))}
-            </div>
 
-            {relatedPosts.length > 0 ? (
-              <>
-                <p className={c.kicker}>Owner guides</p>
-                <div className={c.related}>
-                  {relatedPosts.map((post) => (
-                    <Link key={post.slug} href={`/blog/${post.slug}`}>
-                      {post.title}
-                    </Link>
-                  ))}
-                </div>
-              </>
-            ) : null}
+              <section className={c.faqs} aria-labelledby="solution-faq">
+                <h2 id="solution-faq">Frequently asked questions</h2>
+                {page.faqs.map((faq) => (
+                  <div key={faq.q} className={c.faq}>
+                    <h3>{faq.q}</h3>
+                    <p>{faq.a}</p>
+                  </div>
+                ))}
+              </section>
 
-            {relatedCities.length > 0 ? (
-              <>
-                <p className={c.kicker}>City guides</p>
-                <div className={c.related}>
-                  {relatedCities.map((city) => (
-                    <Link key={city.slug} href={`/cities/${city.slug}`}>
-                      {city.name}
-                    </Link>
-                  ))}
-                  <Link href="/cities">All cities</Link>
-                </div>
-              </>
-            ) : null}
-          </article>
-        </div>
+              {relatedPosts.length > 0 ? (
+                <>
+                  <p className={c.relatedLabel}>Owner guides</p>
+                  <div className={c.related}>
+                    {relatedPosts.map((post) => (
+                      <Link key={post.slug} href={`/blog/${post.slug}`}>
+                        {post.title}
+                      </Link>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+
+              <p className={c.relatedLabel}>Related solutions</p>
+              <div className={c.related}>
+                {siblings.map((p) => (
+                  <Link key={p.slug} href={p.path}>
+                    {p.h1}
+                  </Link>
+                ))}
+                <Link href="/trackmypg-alternative">TrackMyPG alternative</Link>
+              </div>
+
+              {relatedCities.length > 0 ? (
+                <>
+                  <p className={c.relatedLabel}>City guides</p>
+                  <div className={c.related}>
+                    {relatedCities.map((city) => (
+                      <Link key={city.slug} href={`/cities/${city.slug}`}>
+                        PG software in {city.name}
+                      </Link>
+                    ))}
+                    <Link href="/cities">All cities</Link>
+                  </div>
+                </>
+              ) : null}
+            </article>
+          </div>
+
+          <PlatformSync headingId="solution-sync-heading" />
+          <ExcelComparison headingId="solution-excel-heading" alt />
+          <FreeToolsStrip
+            slugs={page.relatedTools}
+            title="Free tools for this job"
+            headingId="solution-tools-heading"
+          />
+          <CtaBand />
+        </main>
       </MarketingFrame>
     </>
   );

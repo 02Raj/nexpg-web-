@@ -345,7 +345,7 @@
   border-radius: 8px;
   border: none;
   cursor: pointer;
-  background: var(--ochre);
+  background: var(--ochre-deep);
   color: #fff;
   transition: opacity 0.2s ease, transform 0.12s ease;
   text-decoration: none;
@@ -2637,5 +2637,69 @@
 
   .city {
     font-size: 10px;
+  }
+}
+
+/* ─── Hero: Android CTA + trust line (conversion upgrade) ─── */
+.btnHeroAndroid {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: var(--font-body);
+  padding: 15px 26px;
+  border-radius: 8px;
+  background: var(--green);
+  color: #fffcf7;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+
+.btnHeroAndroid:hover {
+  opacity: 0.92;
+}
+
+.btnHeroPrimary:focus-visible,
+.btnHeroSecondary:focus-visible,
+.btnHeroAndroid:focus-visible {
+  outline: 2px solid #fffcf7;
+  outline-offset: 3px;
+}
+
+.heroTrust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  font-size: 13px;
+  color: rgba(247, 245, 241, 0.72);
+}
+
+.heroTrust li::before {
+  content: '✓ ';
+  color: #8fc4a8;
+  font-weight: 700;
+}
+
+.heroToolsLink {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 14px;
+  color: #f0c597;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.heroBadge {
+  margin-top: 22px;
+}
+
+@media (max-width: 640px) {
+  .btnHeroAndroid {
+    justify-content: center;
+    width: 100%;
   }
 }

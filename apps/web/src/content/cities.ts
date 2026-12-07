@@ -22,7 +22,7 @@ export const CITY_GUIDES: CityGuide[] = [
     state: 'Delhi',
     title: 'PG management software for Delhi owners',
     description:
-      'Run occupancy, rent and deposits for Delhi paying guest buildings from one owner console — web at the desk, Android at the gate.',
+      'Run occupancy, rent and deposits for Delhi paying guest buildings from one owner console — web at the desk, Android at the gate. Free in beta.',
     intro:
       'Delhi PG inventory turns over with coaching calendars, campus terms and job hops. The owner who still keeps beds in a register finds out about an empty bed after the broker does. RunMyPG is the desk-and-phone console for that reality — not a hotel front desk.',
     landscape:
@@ -55,7 +55,7 @@ export const CITY_GUIDES: CityGuide[] = [
     state: 'Uttar Pradesh',
     title: 'PG management software for Noida owners',
     description:
-      'Bed map, rent tracking and deposits for Noida PGs — Sector 62, 18, 137 and beyond. Web console plus Android, one login.',
+      'Bed map, rent tracking and deposits for Noida PGs in Sector 62, 18, 137 and beyond. Web console plus Android app on one login, free in beta.',
     intro:
       'Noida PGs sit next to offices that change projects every few months. Move-ins cluster on Sundays. If occupancy lives in the caretaker’s head, you lose a week of rent before anyone says the bed is free.',
     landscape:
@@ -88,7 +88,7 @@ export const CITY_GUIDES: CityGuide[] = [
     state: 'Haryana',
     title: 'PG management software for Gurgaon owners',
     description:
-      'Run Gurgaon PG occupancy and rent from one desk. Built for Cyber City, Golf Course Road and multi-property owners.',
+      'Run Gurgaon PG occupancy, rent and deposits from one owner account. Built for Cyber City, Golf Course Road and multi-property owners. Free in beta.',
     intro:
       'Gurgaon rents are high enough that a forgotten pending hurts. Tenants ask for a clear total. Owners run two or three buildings and still take calls at 10pm about “is 4B empty?”',
     landscape:
@@ -121,7 +121,7 @@ export const CITY_GUIDES: CityGuide[] = [
     state: 'Uttar Pradesh',
     title: 'PG management software for Ghaziabad owners',
     description:
-      'Track beds and rent for Ghaziabad PGs — Indirapuram, Vaishali, crossing into Noida. One console, web and Android.',
+      'Track beds, rent and deposits for Ghaziabad PGs in Indirapuram, Vaishali and beyond. One owner console on web and Android, free while in beta.',
     intro:
       'Ghaziabad PGs often feed commuters into Delhi and Noida. Rent per bed can be lower, bed count higher. Spreadsheet mistakes scale with the count, not the rent.',
     landscape:
@@ -153,7 +153,7 @@ export const CITY_GUIDES: CityGuide[] = [
     state: 'Karnataka',
     title: 'PG management software for Bangalore owners',
     description:
-      'Whitefield, HSR, Electronic City, Bellandur — run Bangalore PG beds, rent and deposits from web and Android.',
+      'Whitefield, HSR, Electronic City, Bellandur: run Bangalore PG beds, monthly rent and deposits from web and Android. Free PG software in beta.',
     intro:
       'Bangalore tenants treat a PG like infrastructure: they want the bed to exist in a system, not a group chat. Owners who still reconcile on Sunday lose Monday’s occupancy truth.',
     landscape:
@@ -186,7 +186,7 @@ export const CITY_GUIDES: CityGuide[] = [
     state: 'Maharashtra',
     title: 'PG management software for Pune owners',
     description:
-      'Student seasons and IT belts in Pune — Baner, Hinjewadi, Kothrud, Kharadi. Occupancy and rent in one RunMyPG console.',
+      'Student seasons and IT belts in Pune: Baner, Hinjewadi, Kothrud, Kharadi. Track PG occupancy, rent and deposits on web and Android, free in beta.',
     intro:
       'Pune is two clocks: college years and IT joining dates. Owners who mix both in one notebook miss the empty bed that opened when a batch left in May.',
     landscape:
@@ -251,7 +251,7 @@ export const CITY_GUIDES: CityGuide[] = [
     state: 'Maharashtra',
     title: 'PG management software for Mumbai owners',
     description:
-      'Andheri, Powai, Navi Mumbai, Thane — keep Mumbai PG beds and rent in one place. Desk console and on-site Android.',
+      'Andheri, Powai, Navi Mumbai, Thane: keep Mumbai PG beds, rent and deposits in one place with a desk console and on-site Android app. Free in beta.',
     intro:
       'Mumbai rent per bed is unforgiving. A pending you forgot is not a rounding error. Owners spread across Western line, Harbour, and Navi Mumbai cannot keep three notebooks honest.',
     landscape:
@@ -316,7 +316,7 @@ export const CITY_GUIDES: CityGuide[] = [
     state: 'Uttar Pradesh',
     title: 'PG management software for Lucknow owners',
     description:
-      'Gomti Nagar, Hazratganj, college areas — run Lucknow PG occupancy and rent without a register-and-WhatsApp mix.',
+      'Gomti Nagar, Hazratganj and college areas: run Lucknow PG occupancy, rent and deposits on web and Android, without a register and WhatsApp mix.',
     intro:
       'Lucknow PGs are growing with IT parks and universities. Many owners still trust a notebook because the building is “not that big.” Then the second floor fills and the notebook lies.',
     landscape:
@@ -348,7 +348,7 @@ export const CITY_GUIDES: CityGuide[] = [
     state: 'Gujarat',
     title: 'PG management software for Ahmedabad owners',
     description:
-      'SG Highway, Prahlad Nagar, student belts — PG beds and rent in one RunMyPG console for Ahmedabad owners.',
+      'SG Highway, Prahlad Nagar and student belts: track Ahmedabad PG beds, monthly rent and deposits in one RunMyPG console on web and Android.',
     intro:
       'Ahmedabad’s PG stock is rising with campuses and offices. Owners who copy a Mumbai Excel template still miss Gujarati operating hours: you check the building yourself, often after shop close.',
     landscape:
@@ -380,7 +380,7 @@ export const CITY_GUIDES: CityGuide[] = [
     state: 'Chandigarh',
     title: 'PG management software for Chandigarh owners',
     description:
-      'Chandigarh, Mohali, Panchkula PGs — occupancy and rent in one console. Web at the desk, Android on sector rounds.',
+      'Chandigarh, Mohali and Panchkula PGs: occupancy, rent and deposits in one console. Web at the desk, Android on sector rounds. Free in beta.',
     intro:
       'Tricity PGs look orderly from the road and chaotic in the register. Sectors, Mohali IT, Panchkula — owners treat them as one market and one spreadsheet. That spreadsheet is usually wrong by Friday.',
     landscape:

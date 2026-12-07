@@ -5,8 +5,18 @@ import { useEffect, useRef, useState } from 'react';
 import { CITIES, MARKETING_CAPABILITIES, MARKETING_FAQS, PRICING_ITEMS } from '@/content/marketing';
 import { getLatestPosts } from '@/content/blog';
 import { getCityGuides } from '@/content/cities';
+import { getSolutionPages } from '@/content/solutions';
 import { MarketingFooter } from '@/components/marketing/MarketingFooter';
+import { MarketingNav } from '@/components/marketing/MarketingNav';
 import { GeoEntitySection } from '@/components/marketing/GeoEntitySection';
+import {
+  CtaBand,
+  ExcelComparison,
+  FreeToolsStrip,
+  PlatformSync,
+  StickyMobileCta,
+  WorkflowSteps,
+} from '@/components/marketing/ConversionBlocks';
 import { useAuth } from '@/providers/AuthProvider';
 import s from '@/components/marketing/marketing.module.css';
 import b from './blog/blog.module.css';
@@ -18,408 +28,373 @@ import b from './blog/blog.module.css';
 export function MarketingHome() {
   const { session } = useAuth();
   const isLoggedIn = Boolean(session);
-
-  const [navScrolled, setNavScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
-
-  useEffect(() => {
-    const onScroll = () => setNavScrolled(window.scrollY > 12);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  const closeMenu = () => setMobileMenuOpen(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const latestPosts = getLatestPosts(3);
+  const solutions = getSolutionPages();
+  const cityGuides = getCityGuides();
   const primaryHref = isLoggedIn ? '/dashboard' : '/signup';
-  const primaryLabel = isLoggedIn ? 'Go to Dashboard' : 'Get started';
+  const primaryLabel = isLoggedIn ? 'Go to Dashboard →' : 'Start free — no card →';
 
   return (
     <>
-      <Navbar
-        scrolled={navScrolled}
-        mobileMenuOpen={mobileMenuOpen}
-        onToggleMenu={() => setMobileMenuOpen((v) => !v)}
-        onCloseMenu={closeMenu}
-        primaryHref={primaryHref}
-        primaryLabel={primaryLabel}
-        isLoggedIn={isLoggedIn}
-      />
+      <MarketingNav isLoggedIn={isLoggedIn} onHome />
 
       <main>
-      <section className={s.hero} aria-labelledby="hero-heading">
-        <div className={s.heroGrain} />
-        <div className={s.heroGridDecor} />
-        <div className={s.heroInner}>
-          <div className={s.heroContent}>
-            <p className={s.heroKicker}>PG management software · India</p>
-            <h1 id="hero-heading" className={s.heroTitle}>
-              Run your PG<br />
-              <span className={s.heroTitleAccent}>like a business.</span>
-            </h1>
-            <p className={s.heroSubtitle}>
-              Know which beds are empty, who owes rent and which deposits need a refund. Manage your PG from one simple dashboard on the web and Android. Free during beta.
-            </p>
-            <ul className={s.heroCaps}>
-              {MARKETING_CAPABILITIES.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-            <div className={s.heroCtas}>
-              <Link href={primaryHref} className={s.btnHeroPrimary}>
-                {isLoggedIn ? 'Go to Dashboard →' : 'Get started — it\u2019s free'}
-              </Link>
-              <a href="#product" className={s.btnHeroSecondary}>
-                See the product
-              </a>
-            </div>
-            <div style={{ marginTop: '24px' }}>
-              <a href="https://forg.to/projects/runmypg" target="_blank" rel="noopener noreferrer">
-                <img src="https://forg.to/api/badges/featured/runmypg?theme=dark&shape=rounded"
-                     alt="RunMyPG - Featured on Forg on forg." height="48" style={{ display: 'block' }} />
-              </a>
-            </div>
-          </div>
-
-          <div className={s.heroVisual}>
-            <div className={s.heroVisualFrame} />
-            <span className={`${s.heroMark} ${s.heroMarkTL}`} />
-            <span className={`${s.heroMark} ${s.heroMarkBR}`} />
-            <HeroShowcase />
-          </div>
-        </div>
-      </section>
-
-      {/* ── SOCIAL PROOF ── */}
-      <section className={s.socialProof}>
-        <div className={s.socialProofInner}>
-            <p className={s.socialProofLabel}>PG management software for owners across India</p>
-          <span className={s.socialProofDivider} />
-          <div className={s.cityList}>
-            {CITIES.map((name) => {
-              const guide = getCityGuides().find((city) => city.name === name);
-              return guide ? (
-                <Link key={name} href={`/cities/${guide.slug}`} className={s.city}>
-                  {name}
+        <section className={s.hero} aria-labelledby="hero-heading">
+          <div className={s.heroGrain} />
+          <div className={s.heroGridDecor} />
+          <div className={s.heroInner}>
+            <div className={s.heroContent}>
+              <p className={s.heroKicker}>PG &amp; hostel management software · India</p>
+              <h1 id="hero-heading" className={s.heroTitle}>
+                Run your PG
+                <br />
+                <span className={s.heroTitleAccent}>like a business.</span>
+              </h1>
+              <p className={s.heroSubtitle}>
+                Know which beds are empty, who owes rent and which deposits need a refund. One owner account on the web
+                and Android, always in sync. Free during beta.
+              </p>
+              <ul className={s.heroCaps} aria-label="Key features">
+                {MARKETING_CAPABILITIES.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <div className={s.heroCtas}>
+                <Link href={primaryHref} className={s.btnHeroPrimary}>
+                  {primaryLabel}
                 </Link>
-              ) : (
-                <span key={name} className={s.city}>
-                  {name}
-                </span>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className={s.sectionWrap} aria-labelledby="seo-hub-heading">
-        <div className={s.sectionInner}>
-          <Reveal className={s.featuresHeader}>
-            <p className={s.sectionKicker}>For owners who search</p>
-            <h2 id="seo-hub-heading" className={s.sectionTitle}>
-              Occupancy, hostels, and rent — in plain words.
-            </h2>
-            <p className={s.sectionSubtitle}>
-              Same product. Different questions. Start here if you googled software, not “dashboard”.
-            </p>
-          </Reveal>
-          <div className={b.grid} style={{ marginBottom: 0 }}>
-            <Link href="/pg-management-software" className={b.card}>
-              <div className={b.cardMeta}>
-                <span>Software</span>
+                <Link href="/download" prefetch={false} className={s.btnHeroAndroid}>
+                  Get the Android app
+                </Link>
               </div>
-              <h3 className={b.cardTitle}>PG management software</h3>
-              <p className={b.cardDesc}>
-                What Indian PG owners actually need: bed map, tenants, rent, deposits — web and Android.
-              </p>
-              <span className={b.cardMore}>Open page →</span>
-            </Link>
-            <Link href="/hostel-management-software" className={b.card}>
-              <div className={b.cardMeta}>
-                <span>Hostels</span>
-              </div>
-              <h3 className={b.cardTitle}>Hostel management software</h3>
-              <p className={b.cardDesc}>
-                Built for bed-level inventory, not hotel PMS or OTA channel managers.
-              </p>
-              <span className={b.cardMore}>Open page →</span>
-            </Link>
-            <Link href="/pg-rent-collection-software" className={b.card}>
-              <div className={b.cardMeta}>
-                <span>Rent</span>
-              </div>
-              <h3 className={b.cardTitle}>PG rent collection</h3>
-              <p className={b.cardDesc}>
-                Paid vs pending without using WhatsApp as the ledger. You still collect; we keep the record.
-              </p>
-              <span className={b.cardMore}>Open page →</span>
-            </Link>
-            <Link href="/tenant-management-software" className={b.card}>
-              <div className={b.cardMeta}>
-                <span>Tenants</span>
-              </div>
-              <h3 className={b.cardTitle}>Tenant management software</h3>
-              <p className={b.cardDesc}>
-                Keep the tenant, assigned bed, monthly rent and security deposit in one owner record.
-              </p>
-              <span className={b.cardMore}>Open page →</span>
-            </Link>
-            <Link href="/room-and-bed-management" className={b.card}>
-              <div className={b.cardMeta}>
-                <span>Occupancy</span>
-              </div>
-              <h3 className={b.cardTitle}>Room and bed management</h3>
-              <p className={b.cardDesc}>
-                See vacant and occupied beds across sharing rooms and multiple properties.
-              </p>
-              <span className={b.cardMore}>Open page →</span>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── PRODUCT SHOWCASE (Web + Mobile) ── */}
-      <section id="product" className={s.productSection}>
-        <div className={s.sectionInner}>
-          <Reveal className={s.productHeader}>
-            <p className={s.sectionKicker}>Product</p>
-            <h2 className={s.sectionTitle}>Web console and Android app.</h2>
-            <p className={s.sectionSubtitle}>
-              Full owner dashboard in the browser. Android when you are at the property — occupancy, tenants, rent and bills.
-            </p>
-          </Reveal>
-
-          <Reveal delay={80}>
-            <div className={s.productShowcase}>
-              <div className={s.productWebCol}>
-                <div className={s.productLabel}>
-                  <span className={s.productLabelDot} />
-                  Web owner console
-                </div>
-                <WebConsoleMockup large />
-                <p className={s.productCaption}>Dashboard, occupancy, bills and settings — the full owner console.</p>
-              </div>
-
-              <div className={s.productMobileCol}>
-                <div className={s.productLabel}>
-                  <span className={`${s.productLabelDot} ${s.productLabelDotMobile}`} />
-                  Android app
-                </div>
-                <div className={s.phoneRow}>
-                  <MobilePhoneMockup screen="dashboard" tilt="left" />
-                  <MobilePhoneMockup screen="beds" tilt="center" featured />
-                  <MobilePhoneMockup screen="bills" tilt="right" />
-                </div>
-                <p className={s.productCaption}>On site: check occupancy, add a tenant, mark rent paid.</p>
+              <ul className={s.heroTrust}>
+                <li>Free in beta</li>
+                <li>No credit card</li>
+                <li>No transaction fees</li>
+                <li>Web + Android, same data</li>
+              </ul>
+              <Link href="/free-tools" className={s.heroToolsLink}>
+                Not ready to sign up? Try the free PG tools →
+              </Link>
+              <div className={s.heroBadge}>
+                <a href="https://forg.to/projects/runmypg" target="_blank" rel="noopener noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- third-party badge */}
+                  <img
+                    src="https://forg.to/api/badges/featured/runmypg?theme=dark&shape=rounded"
+                    alt="RunMyPG featured on Forg"
+                    height={40}
+                    loading="lazy"
+                    style={{ display: 'block', height: 40, width: 'auto' }}
+                  />
+                </a>
               </div>
             </div>
 
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ── FEATURES ── */}
-      <section id="features" className={s.sectionWrap}>
-        <div className={s.sectionInner}>
-          <Reveal className={s.featuresHeader}>
-            <p className={s.sectionKicker}>Features</p>
-            <h2 className={s.sectionTitle}>From empty bed to paid invoice. One connected workspace.</h2>
-            <p className={s.sectionSubtitle}>
-              Built for Indian PG and hostel owners: occupancy, tenants, rent and deposits — not hotel PMS.
-            </p>
-          </Reveal>
-          <div className={s.bentoGrid}>
-            {/* Large — Bed Occupancy */}
-            <Reveal className={`${s.bentoCard} ${s.bentoLarge}`}>
-              <span className={s.bentoCardKicker}>Primary Feature</span>
-              <h3 className={s.bentoCardTitleLarge}>Bed Occupancy Map</h3>
-              <p className={s.bentoCardDesc}>See every room, every bed, at a glance. Know exactly which beds are vacant, occupied, or reserved — without walking through hallways.</p>
-              <div className={s.featureVisual}>
-                <OccupancyVisual />
-              </div>
-            </Reveal>
-
-            {/* Medium — Rent */}
-            <Reveal className={`${s.bentoCard} ${s.bentoMedium}`} delay={80}>
-              <h3 className={s.bentoCardTitle}>Rent & Bills</h3>
-              <p className={s.bentoCardDesc}>Auto-generate monthly invoices, track pending payments, and get a clear picture of collections.</p>
-              <div className={s.featureVisual}>
-                <RentVisual />
-              </div>
-            </Reveal>
-
-            {/* Medium — Tenant */}
-            <Reveal className={`${s.bentoCard} ${s.bentoMedium}`} delay={160}>
-              <h3 className={s.bentoCardTitle}>Tenant Onboarding</h3>
-              <p className={s.bentoCardDesc}>Add tenants to beds, set rent and security deposit, and keep contact details in one place.</p>
-              <div className={s.featureVisual}>
-                <TenantVisual />
-              </div>
-            </Reveal>
-
-            {/* Small — Security */}
-            <Reveal className={`${s.bentoCard} ${s.bentoSmall}`} delay={60}>
-              <h3 className={s.bentoCardTitle}>Security Deposits</h3>
-              <p className={s.bentoCardDesc}>Track deposits, deductions and refunds without digging through spreadsheets.</p>
-              <div className={s.featureVisual}>
-                <DepositVisual />
-              </div>
-            </Reveal>
-
-            {/* Small — Multi-property */}
-            <Reveal className={`${s.bentoCard} ${s.bentoSmall}`} delay={120}>
-              <h3 className={s.bentoCardTitle}>Multi-property</h3>
-              <p className={s.bentoCardDesc}>Manage multiple PGs from one console and switch properties instantly.</p>
-              <div className={s.featureVisual}>
-                <PropertyVisual />
-              </div>
-            </Reveal>
-
-            {/* Small — Mobile + Web */}
-            <Reveal className={`${s.bentoCard} ${s.bentoSmall}`} delay={180}>
-              <h3 className={s.bentoCardTitle}>Web + Android</h3>
-              <p className={s.bentoCardDesc}>Owner dashboard on the web. Android app for the property. Same login.</p>
-              <div className={s.featureVisual}>
-                <SyncVisual />
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      <section className={s.operationsSection} aria-labelledby="operations-heading">
-        <div className={s.sectionInner}>
-          <Reveal className={s.operationsSuite} delay={120}>
-            <div className={s.operationsIntro}>
-              <p className={s.sectionKicker}>One operating system</p>
-              <h2 id="operations-heading">Every workflow, connected to the same property data.</h2>
-              <p>Start with the essentials already live. The next operations layer is being built around the same rooms, tenants and invoices—so nothing becomes another disconnected sheet.</p>
-              <Link href={primaryHref} className={s.operationsCta}>{isLoggedIn ? 'Open your workspace →' : 'Start managing free →'}</Link>
+            <div className={s.heroVisual}>
+              <div className={s.heroVisualFrame} />
+              <span className={`${s.heroMark} ${s.heroMarkTL}`} />
+              <span className={`${s.heroMark} ${s.heroMarkBR}`} />
+              <HeroShowcase />
             </div>
-            <div className={s.operationsGrid}>
-              {[
-                ['Live now', 'Tenant management', 'Profiles, bed assignment, rent and stay history.'],
-                ['Live now', 'Payment tracking', 'UPI and cash records with pending dues and reminders.'],
-                ['Live now', 'Auto invoicing', 'Generate monthly rent bills for every active tenant.'],
-                ['Live now', 'Financial reports', 'Revenue, collections and occupancy trends with CSV export.'],
-                ['Live now', 'Support tickets', 'Triage maintenance and billing issues by priority and status.'],
-                ['Live now', 'Guest & short stays', 'Use empty beds for date-checked nightly bookings.'],
-                ['Live now', 'Bulk import & export', 'Move tenant data in and out of Excel-compatible CSV.'],
-                ['Live now', 'Manual WhatsApp reminders', 'Review each pending invoice and choose when to send the reminder.'],
-              ].map(([status, title, description]) => (
-                <div className={s.operationCard} key={title}>
-                  <span className={status === 'Live now' ? s.operationLive : s.operationNext}>{status}</span>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                </div>
-              ))}
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ── HOW IT WORKS ── */}
-      <section id="how-it-works" className={s.sectionWrapAlt}>
-        <div className={s.sectionInner}>
-          <Reveal className={s.stepsHeader} style={{ textAlign: 'center' }}>
-            <p className={s.sectionKicker}>How it works</p>
-            <h2 className={s.sectionTitle} style={{ maxWidth: '100%', margin: '0 auto 16px' }}>Up and running in three steps.</h2>
-            <p className={s.sectionSubtitle} style={{ maxWidth: '100%', margin: '0 auto' }}>
-              No training sessions, no onboarding calls. Sign up, add your property, and you&apos;re managing.
-            </p>
-          </Reveal>
-          <div className={s.stepsRow}>
-            <Reveal className={s.step}>
-              <p className={s.stepNum}>
-                01
-                <span className={s.stepDot} />
-              </p>
-              <h3 className={s.stepTitle}>Create your account</h3>
-              <p className={s.stepDesc}>Sign up with your email. Takes 30 seconds — no credit card required.</p>
-            </Reveal>
-            <Reveal className={s.step} delay={120}>
-              <p className={s.stepNum}>
-                02
-                <span className={s.stepDot} />
-              </p>
-              <h3 className={s.stepTitle}>Add your PG</h3>
-              <p className={s.stepDesc}>Enter property name, state, city and address. Define rooms and beds — works in any Indian city.</p>
-            </Reveal>
-            <Reveal className={s.step} delay={240}>
-              <p className={s.stepNum}>
-                03
-                <span className={s.stepDot} />
-              </p>
-              <h3 className={s.stepTitle}>Start managing</h3>
-              <p className={s.stepDesc}>Add tenants, track rent, generate bills, and monitor occupancy — all from one place.</p>
-            </Reveal>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── PRICING ── */}
-      <section id="pricing" className={s.sectionWrap}>
-        <div className={s.sectionInner}>
-          <div className={s.pricingLayout}>
-            <Reveal className={s.pricingContent}>
-              <p className={s.sectionKicker}>Pricing</p>
-              <h2 className={s.sectionTitle}>Simple pricing. No surprises.</h2>
-              <p className={s.sectionSubtitle} style={{ marginTop: 16 }}>
-                RunMyPG is free while we&apos;re in beta. When we launch paid plans, early adopters will get priority access and special rates.
-              </p>
-            </Reveal>
-            <Reveal delay={100}>
-              <div className={s.pricingPanel}>
-                <div className={s.pricingPanelGrain} />
-                <div className={s.pricingPanelInner}>
-                  <span className={s.pricingBadge}>Beta Access</span>
-                  <p className={s.pricingAmount}>₹0</p>
-                  <p className={s.pricingPeriod}>Free while in beta — no credit card required</p>
-                  <ul className={s.pricingList}>
-                    {PRICING_ITEMS.map((item) => (
-                      <li key={item} className={s.pricingListItem}>
-                        <span className={s.pricingCheck}>✓</span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link href={primaryHref} className={s.pricingCta}>
-                    {isLoggedIn ? 'Go to Dashboard →' : 'Start for free →'}
+        {/* ── CITIES ── */}
+        <section className={s.socialProof} aria-label="City guides">
+          <div className={s.socialProofInner}>
+            <p className={s.socialProofLabel}>Works in any Indian city — local guides for</p>
+            <span className={s.socialProofDivider} />
+            <div className={s.cityList}>
+              {CITIES.map((name) => {
+                const guide = cityGuides.find((city) => city.name === name);
+                return guide ? (
+                  <Link key={name} href={`/cities/${guide.slug}`} className={s.city}>
+                    {name}
                   </Link>
+                ) : (
+                  <span key={name} className={s.city}>
+                    {name}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ── PRODUCT SHOWCASE (Web + Mobile) ── */}
+        <section id="product" className={s.productSection} aria-labelledby="product-heading">
+          <div className={s.sectionInner}>
+            <Reveal className={s.productHeader}>
+              <p className={s.sectionKicker}>Product</p>
+              <h2 id="product-heading" className={s.sectionTitle}>
+                Web console and Android app.
+              </h2>
+              <p className={s.sectionSubtitle}>
+                Full owner dashboard in the browser. Android when you are at the property — occupancy, tenants, rent and
+                bills.
+              </p>
+            </Reveal>
+
+            <Reveal delay={80}>
+              <div className={s.productShowcase}>
+                <div className={s.productWebCol}>
+                  <div className={s.productLabel}>
+                    <span className={s.productLabelDot} />
+                    Web owner console
+                  </div>
+                  <WebConsoleMockup large />
+                  <p className={s.productCaption}>Dashboard, occupancy, bills and settings — the full owner console.</p>
+                </div>
+
+                <div className={s.productMobileCol}>
+                  <div className={s.productLabel}>
+                    <span className={`${s.productLabelDot} ${s.productLabelDotMobile}`} />
+                    Android app
+                  </div>
+                  <div className={s.phoneRow}>
+                    <MobilePhoneMockup screen="dashboard" tilt="left" />
+                    <MobilePhoneMockup screen="beds" tilt="center" featured />
+                    <MobilePhoneMockup screen="bills" tilt="right" />
+                  </div>
+                  <p className={s.productCaption}>On site: check occupancy, add a tenant, mark rent paid.</p>
                 </div>
               </div>
             </Reveal>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── FAQ ── */}
-      <section id="faq" className={s.sectionWrapAlt}>
-        <div className={s.sectionInner}>
-          <div className={s.faqLayout}>
-            <Reveal className={s.faqContent}>
-              <p className={s.sectionKicker}>FAQ</p>
-              <h2 className={s.sectionTitle}>Questions?<br />We&apos;ve got answers.</h2>
-              <p className={s.sectionSubtitle} style={{ marginTop: 16 }}>
-                If something isn&apos;t covered here, reach out — we&apos;re always happy to help.
+        <PlatformSync primaryHref={primaryHref} primaryLabel={primaryLabel} />
+
+        {/* ── FEATURES ── */}
+        <section id="features" className={s.sectionWrap} aria-labelledby="features-heading">
+          <div className={s.sectionInner}>
+            <Reveal className={s.featuresHeader}>
+              <p className={s.sectionKicker}>Features</p>
+              <h2 id="features-heading" className={s.sectionTitle}>
+                From empty bed to paid bill. One connected workspace.
+              </h2>
+              <p className={s.sectionSubtitle}>
+                Built for Indian PG and hostel owners: occupancy, tenants, rent and deposits — not hotel PMS.
               </p>
             </Reveal>
-            <div className={s.faqAccordion}>
-              {MARKETING_FAQS.map((faq, i) => (
-                <Reveal key={faq.q} delay={i * 50}>
-                  <div className={s.faqItem}>
-                    <button
-                      type="button"
-                      className={s.faqQuestion}
-                      onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                      aria-expanded={openFaq === i}
-                      aria-controls={`faq-answer-${i}`}
-                      id={`faq-question-${i}`}
-                    >
-                      {faq.q}
-                      <span className={`${s.faqIcon} ${openFaq === i ? s.faqIconOpen : ''}`}>+</span>
-                    </button>
+            <div className={s.bentoGrid}>
+              <Reveal className={`${s.bentoCard} ${s.bentoLarge}`}>
+                <span className={s.bentoCardKicker}>Primary feature</span>
+                <h3 className={s.bentoCardTitleLarge}>Bed occupancy map</h3>
+                <p className={s.bentoCardDesc}>
+                  See every room and every bed at a glance. Know which beds are vacant or occupied without walking the
+                  hallways.
+                </p>
+                <div className={s.featureVisual}>
+                  <OccupancyVisual />
+                </div>
+              </Reveal>
+
+              <Reveal className={`${s.bentoCard} ${s.bentoMedium}`} delay={80}>
+                <h3 className={s.bentoCardTitle}>Rent, bills &amp; electricity</h3>
+                <p className={s.bentoCardDesc}>
+                  Generate monthly bills, add sub-meter electricity charges, and see paid vs pending at a glance.
+                </p>
+                <div className={s.featureVisual}>
+                  <RentVisual />
+                </div>
+              </Reveal>
+
+              <Reveal className={`${s.bentoCard} ${s.bentoMedium}`} delay={160}>
+                <h3 className={s.bentoCardTitle}>Tenant onboarding</h3>
+                <p className={s.bentoCardDesc}>
+                  Add tenants to beds, set rent and security deposit, and keep contact details in one place.
+                </p>
+                <div className={s.featureVisual}>
+                  <TenantVisual />
+                </div>
+              </Reveal>
+
+              <Reveal className={`${s.bentoCard} ${s.bentoSmall}`} delay={60}>
+                <h3 className={s.bentoCardTitle}>Security deposits</h3>
+                <p className={s.bentoCardDesc}>
+                  Keep deposits on the tenant record and mark refunds after vacate — no digging through spreadsheets.
+                </p>
+                <div className={s.featureVisual}>
+                  <DepositVisual />
+                </div>
+              </Reveal>
+
+              <Reveal className={`${s.bentoCard} ${s.bentoSmall}`} delay={120}>
+                <h3 className={s.bentoCardTitle}>Multi-property</h3>
+                <p className={s.bentoCardDesc}>Manage multiple PGs from one account and switch properties instantly.</p>
+                <div className={s.featureVisual}>
+                  <PropertyVisual />
+                </div>
+              </Reveal>
+
+              <Reveal className={`${s.bentoCard} ${s.bentoSmall}`} delay={180}>
+                <h3 className={s.bentoCardTitle}>Web + Android</h3>
+                <p className={s.bentoCardDesc}>
+                  Owner dashboard on the web. Android app at the property. Same login, same data.
+                </p>
+                <div className={s.featureVisual}>
+                  <SyncVisual />
+                </div>
+              </Reveal>
+            </div>
+          </div>
+        </section>
+
+        <section className={s.operationsSection} aria-labelledby="operations-heading">
+          <div className={s.sectionInner}>
+            <Reveal className={s.operationsSuite} delay={120}>
+              <div className={s.operationsIntro}>
+                <p className={s.sectionKicker}>Everything live today</p>
+                <h2 id="operations-heading">Every workflow, connected to the same property data.</h2>
+                <p>
+                  Rooms, tenants and bills sit underneath every tool — so nothing becomes another disconnected sheet.
+                </p>
+                <Link href={primaryHref} className={s.operationsCta}>
+                  {isLoggedIn ? 'Open your workspace →' : 'Start managing free →'}
+                </Link>
+              </div>
+              <div className={s.operationsGrid}>
+                {[
+                  ['Tenant management', 'Profiles, bed assignment, rent and stay history.'],
+                  ['Payment tracking', 'UPI and cash records with pending dues.'],
+                  ['Monthly bills', 'Generate rent bills for every active tenant, plus electricity.'],
+                  ['Financial reports', 'Revenue, collections and occupancy with CSV export (web).'],
+                  ['Support tickets', 'Triage maintenance and billing issues by priority and status.'],
+                  ['Guest & short stays', 'Use empty beds for date-checked nightly bookings.'],
+                  ['Bulk import & export', 'Move tenant data in and out of Excel-compatible CSV (web).'],
+                  ['WhatsApp reminders & notices', 'Pre-filled messages you review and send yourself.'],
+                ].map(([title, description]) => (
+                  <div className={s.operationCard} key={title}>
+                    <span className={s.operationLive}>Live now</span>
+                    <h3>{title}</h3>
+                    <p>{description}</p>
+                  </div>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        <WorkflowSteps primaryHref={primaryHref} primaryLabel={primaryLabel} alt />
+
+        <ExcelComparison
+          primaryHref={primaryHref}
+          primaryLabel={isLoggedIn ? 'Go to Dashboard →' : 'Move off Excel — free →'}
+        />
+
+        {/* ── SOLUTIONS HUB ── */}
+        <section className={s.sectionWrapAlt} aria-labelledby="seo-hub-heading">
+          <div className={s.sectionInner}>
+            <Reveal className={s.featuresHeader}>
+              <p className={s.sectionKicker}>Find your use case</p>
+              <h2 id="seo-hub-heading" className={s.sectionTitle}>
+                Occupancy, hostels, tenants and rent — in plain words.
+              </h2>
+              <p className={s.sectionSubtitle}>
+                Same product, different questions. Start with the page that matches what you searched for.
+              </p>
+            </Reveal>
+            <div className={b.grid} style={{ marginBottom: 0 }}>
+              {solutions.map((page) => (
+                <Link key={page.slug} href={page.path} className={b.card}>
+                  <div className={b.cardMeta}>
+                    <span>{page.kicker}</span>
+                  </div>
+                  <h3 className={b.cardTitle}>{page.h1}</h3>
+                  <p className={b.cardDesc}>{page.description}</p>
+                  <span className={b.cardMore}>Read more →</span>
+                </Link>
+              ))}
+              <Link href="/trackmypg-alternative" className={b.card}>
+                <div className={b.cardMeta}>
+                  <span>Comparing tools</span>
+                </div>
+                <h3 className={b.cardTitle}>Looking for a TrackMyPG alternative?</h3>
+                <p className={b.cardDesc}>
+                  What to compare when you choose PG software, and how RunMyPG handles beds, rent and deposits.
+                </p>
+                <span className={b.cardMore}>Compare →</span>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <FreeToolsStrip />
+
+        {/* ── PRICING ── */}
+        <section id="pricing" className={s.sectionWrapAlt} aria-labelledby="pricing-heading">
+          <div className={s.sectionInner}>
+            <div className={s.pricingLayout}>
+              <Reveal className={s.pricingContent}>
+                <p className={s.sectionKicker}>Pricing</p>
+                <h2 id="pricing-heading" className={s.sectionTitle}>
+                  How much does RunMyPG cost?
+                </h2>
+                <p className={s.sectionSubtitle} style={{ marginTop: 16 }}>
+                  RunMyPG is free while in beta, with every feature included and no credit card. If paid plans start
+                  later, price and cancellation terms will be published here before any charge.
+                </p>
+              </Reveal>
+              <Reveal delay={100}>
+                <div className={s.pricingPanel}>
+                  <div className={s.pricingPanelGrain} />
+                  <div className={s.pricingPanelInner}>
+                    <span className={s.pricingBadge}>Beta access</span>
+                    <p className={s.pricingAmount}>₹0</p>
+                    <p className={s.pricingPeriod}>Free while in beta — no credit card required</p>
+                    <ul className={s.pricingList}>
+                      {PRICING_ITEMS.map((item) => (
+                        <li key={item} className={s.pricingListItem}>
+                          <span className={s.pricingCheck}>✓</span>
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                    <Link href={primaryHref} className={s.pricingCta}>
+                      {isLoggedIn ? 'Go to Dashboard →' : 'Start for free →'}
+                    </Link>
+                  </div>
+                </div>
+              </Reveal>
+            </div>
+          </div>
+        </section>
+
+        {/* ── FAQ ── */}
+        <section id="faq" className={s.sectionWrap} aria-labelledby="faq-heading">
+          <div className={s.sectionInner}>
+            <div className={s.faqLayout}>
+              <Reveal className={s.faqContent}>
+                <p className={s.sectionKicker}>FAQ</p>
+                <h2 id="faq-heading" className={s.sectionTitle}>
+                  Questions owners ask before switching.
+                </h2>
+                <p className={s.sectionSubtitle} style={{ marginTop: 16 }}>
+                  Pricing, Android, Excel, payments and reminders. Anything else? <Link href="/contact">Contact us</Link>{' '}
+                  or read the <Link href="/help">Help Center</Link>.
+                </p>
+              </Reveal>
+              <div className={s.faqAccordion}>
+                {MARKETING_FAQS.map((faq, i) => (
+                  <div key={faq.q} className={s.faqItem}>
+                    <h3 style={{ margin: 0, font: 'inherit' }}>
+                      <button
+                        type="button"
+                        className={s.faqQuestion}
+                        onClick={() => setOpenFaq(openFaq === i ? null : i)}
+                        aria-expanded={openFaq === i}
+                        aria-controls={`faq-answer-${i}`}
+                        id={`faq-question-${i}`}
+                      >
+                        {faq.q}
+                        <span className={`${s.faqIcon} ${openFaq === i ? s.faqIconOpen : ''}`} aria-hidden="true">
+                          +
+                        </span>
+                      </button>
+                    </h3>
                     <div
                       id={`faq-answer-${i}`}
                       role="region"
@@ -429,165 +404,60 @@ export function MarketingHome() {
                       <p className={s.faqAnswerText}>{faq.a}</p>
                     </div>
                   </div>
-                </Reveal>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── ABOUT ── */}
-      <section id="about" className={s.sectionWrapAlt}>
-        <div className={s.sectionInner}>
-          <Reveal className={s.featuresHeader}>
-            <p className={s.sectionKicker}>Our story</p>
-            <h2 className={s.sectionTitle}>Built for Indian PG &amp; hostel operators.</h2>
-            <p className={s.sectionSubtitle}>
-              RunMyPG exists so owners can run occupancy, rent and deposits from one desk — not from Excel, WhatsApp and a walk through every floor.
-            </p>
-          </Reveal>
-          <p style={{ textAlign: 'center', margin: 0 }}>
-            <Link href="/about" className={s.footerLink} style={{ fontWeight: 600 }}>
-              Read about RunMyPG →
-            </Link>
-          </p>
-        </div>
-      </section>
-
-      {/* ── BLOG ── */}
-      <section id="blog" className={s.sectionWrap}>
-        <div className={s.sectionInner}>
-          <Reveal className={s.featuresHeader}>
-            <p className={s.sectionKicker}>Blog</p>
-            <h2 className={s.sectionTitle}>Guides for PG owners.</h2>
-            <p className={s.sectionSubtitle}>
-              Occupancy, rent, deposits and software — written for Indian PG operators, not hotel chains.
-            </p>
-          </Reveal>
-          <div className={b.grid} style={{ marginBottom: 28 }}>
-            {latestPosts.map((post) => (
-              <Link key={post.slug} href={`/blog/${post.slug}`} className={b.card}>
-                <div className={b.cardMeta}>
-                  <span>{post.category}</span>
-                  <span>{post.readMins} min</span>
-                </div>
-                <h3 className={b.cardTitle}>{post.title}</h3>
-                <p className={b.cardDesc}>{post.description}</p>
-                <span className={b.cardMore}>Read guide →</span>
+        {/* ── BLOG ── */}
+        <section id="blog" className={s.sectionWrapAlt} aria-labelledby="blog-heading">
+          <div className={s.sectionInner}>
+            <Reveal className={s.featuresHeader}>
+              <p className={s.sectionKicker}>Blog</p>
+              <h2 id="blog-heading" className={s.sectionTitle}>
+                Guides for PG owners.
+              </h2>
+              <p className={s.sectionSubtitle}>
+                Occupancy, rent, deposits and software — written for Indian PG operators, not hotel chains.
+              </p>
+            </Reveal>
+            <div className={b.grid} style={{ marginBottom: 28 }}>
+              {latestPosts.map((post) => (
+                <Link key={post.slug} href={`/blog/${post.slug}`} className={b.card}>
+                  <div className={b.cardMeta}>
+                    <span>{post.category}</span>
+                    <span>{post.readMins} min</span>
+                  </div>
+                  <h3 className={b.cardTitle}>{post.title}</h3>
+                  <p className={b.cardDesc}>{post.description}</p>
+                  <span className={b.cardMore}>Read guide →</span>
+                </Link>
+              ))}
+            </div>
+            <p style={{ textAlign: 'center', margin: 0 }}>
+              <Link href="/blog" className={s.footerLink} style={{ fontWeight: 600 }}>
+                View all guides →
               </Link>
-            ))}
-          </div>
-          <p style={{ textAlign: 'center', margin: 0 }}>
-            <Link href="/blog" className={s.footerLink} style={{ fontWeight: 600 }}>
-              View all guides →
-            </Link>
-          </p>
-        </div>
-      </section>
-
-      {/* ── FINAL CTA ── */}
-      <section className={s.finalCta}>
-        <div className={s.finalCtaGrain} />
-        <div className={s.finalCtaDecor} />
-        <Reveal>
-          <div className={s.finalCtaInner}>
-            <h2 className={s.finalCtaTitle}>Start managing your PG today.</h2>
-            <p className={s.finalCtaSubtitle}>
-              Put occupancy, tenants and rent on one dashboard. Free while we are in beta.
+              {' · '}
+              <Link href="/about" className={s.footerLink} style={{ fontWeight: 600 }}>
+                About RunMyPG →
+              </Link>
             </p>
-            <Link href={primaryHref} className={s.finalCtaBtn}>
-              {isLoggedIn ? 'Go to Dashboard →' : 'Create free account →'}
-            </Link>
           </div>
-        </Reveal>
-      </section>
+        </section>
+
+        <CtaBand
+          title="Start managing your PG today."
+          body="Put occupancy, tenants, rent and deposits on one dashboard, on web and Android. Free while we are in beta."
+          primaryHref={primaryHref}
+          primaryLabel={isLoggedIn ? 'Go to Dashboard →' : 'Create free account →'}
+        />
       </main>
 
       <GeoEntitySection />
       <MarketingFooter />
-    </>
-  );
-}
-
-/* ══════════════════════════════════════════════════
-   NAVBAR
-   ══════════════════════════════════════════════════ */
-
-function Navbar({
-  scrolled,
-  mobileMenuOpen,
-  onToggleMenu,
-  onCloseMenu,
-  primaryHref,
-  primaryLabel,
-  isLoggedIn,
-}: {
-  scrolled: boolean;
-  mobileMenuOpen: boolean;
-  onToggleMenu: () => void;
-  onCloseMenu: () => void;
-  primaryHref: string;
-  primaryLabel: string;
-  isLoggedIn: boolean;
-}) {
-  return (
-    <>
-      <header>
-      <nav className={`${s.navbar} ${scrolled ? s.navbarScrolled : ''}`} aria-label="Primary">
-        <div className={s.navLeft}>
-          <Link href="/" className={s.navBrand}>
-            <span className={s.navBrandMark}>R</span>
-            <span className={s.navBrandName}>RunMyPG</span>
-          </Link>
-          <ul className={s.navLinks}>
-            <li><a href="#product" className={s.navLink}>Product</a></li>
-            <li><a href="#features" className={s.navLink}>Features</a></li>
-            <li><a href="#pricing" className={s.navLink}>Pricing</a></li>
-            <li><Link href="/cities" className={s.navLink}>Cities</Link></li>
-            <li><Link href="/about" className={s.navLink}>About</Link></li>
-            <li><Link href="/blog" className={s.navLink}>Blog</Link></li>
-            <li><Link href="/contact" className={s.navLink}>Contact</Link></li>
-          </ul>
-        </div>
-        <div className={s.navRight}>
-          {!isLoggedIn && <Link href="/login" className={s.navBtnLogin}>Log in</Link>}
-          <Link href={primaryHref} className={s.navBtnPrimary}>
-            <span className={s.navCtaLong}>
-              {primaryLabel}
-              {!isLoggedIn ? ' →' : ''}
-            </span>
-            <span className={s.navCtaShort}>{isLoggedIn ? 'Open' : 'Start'}</span>
-          </Link>
-          <button
-            type="button"
-            className={s.mobileMenuBtn}
-            onClick={onToggleMenu}
-            aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}
-            aria-expanded={mobileMenuOpen}
-          >
-            {mobileMenuOpen ? '✕' : '☰'}
-          </button>
-        </div>
-      </nav>
-      </header>
-
-      {mobileMenuOpen && (
-        <div className={s.mobileMenu}>
-          <a href="#product" className={s.mobileMenuLink} onClick={onCloseMenu}>Product</a>
-          <a href="#features" className={s.mobileMenuLink} onClick={onCloseMenu}>Features</a>
-          <a href="#pricing" className={s.mobileMenuLink} onClick={onCloseMenu}>Pricing</a>
-          <Link href="/cities" className={s.mobileMenuLink} onClick={onCloseMenu}>Cities</Link>
-          <Link href="/about" className={s.mobileMenuLink} onClick={onCloseMenu}>About</Link>
-          <Link href="/blog" className={s.mobileMenuLink} onClick={onCloseMenu}>Blog</Link>
-          <Link href="/contact" className={s.mobileMenuLink} onClick={onCloseMenu}>Contact</Link>
-          <a href="#faq" className={s.mobileMenuLink} onClick={onCloseMenu}>FAQ</a>
-          <div className={s.mobileMenuDivider} />
-          {!isLoggedIn && <Link href="/login" className={s.mobileMenuLink} onClick={onCloseMenu}>Log in</Link>}
-          <Link href={primaryHref} className={s.mobileMenuLink} onClick={onCloseMenu}>
-            {primaryLabel} →
-          </Link>
-        </div>
-      )}
+      {!isLoggedIn ? <StickyMobileCta /> : null}
     </>
   );
 }
@@ -809,78 +679,6 @@ function MobileBillsScreen() {
         <span className={s.mNavOn}>Bills</span>
         <span>More</span>
       </div>
-    </div>
-  );
-}
-
-/* ══════════════════════════════════════════════════
-   DASHBOARD MOCKUP (legacy — used in bento if needed)
-   ══════════════════════════════════════════════════ */
-
-function DashboardMockup() {
-  return (
-    <div className={s.mockup}>
-      <div className={s.mockupChrome}>
-        <span className={`${s.mockupDot} ${s.mockupDotRed}`} />
-        <span className={`${s.mockupDot} ${s.mockupDotYellow}`} />
-        <span className={`${s.mockupDot} ${s.mockupDotGreen}`} />
-        <span className={s.mockupLabel}>RunMyPG — Dashboard</span>
-      </div>
-      <div className={s.mockupBody}>
-        <div className={s.mockupHeader}>
-          <span className={s.mockupHeaderTitle}>Sunrise PG</span>
-          <span className={s.mockupHeaderBadge}>This month</span>
-        </div>
-
-        <div className={s.mockupStats}>
-          <div className={s.mockupStat}>
-            <p className={s.mockupStatLabel}>Total Beds</p>
-            <p className={s.mockupStatValue}>48</p>
-          </div>
-          <div className={s.mockupStat}>
-            <p className={s.mockupStatLabel}>Occupied</p>
-            <p className={s.mockupStatValue} style={{ color: 'var(--green)' }}>42</p>
-          </div>
-          <div className={s.mockupStat}>
-            <p className={s.mockupStatLabel}>Pending</p>
-            <p className={s.mockupStatValue} style={{ color: 'var(--ochre)' }}>₹1.2L</p>
-          </div>
-        </div>
-
-        <div className={s.mockupRooms}>
-          <MockupRoom name="Room 101" beds={[1, 1, 1]} amount="₹8,500" status="paid" />
-          <MockupRoom name="Room 102" beds={[1, 1, 2]} amount="₹6,000" status="pending" />
-          <MockupRoom name="Room 103" beds={[1, 0, 0]} amount="₹3,500" status="due" />
-          <MockupRoom name="Room 104" beds={[1, 1, 1, 1]} amount="₹12,000" status="paid" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** bed: 0 = vacant, 1 = occupied, 2 = pending */
-function MockupRoom({ name, beds, amount, status }: {
-  name: string;
-  beds: number[];
-  amount: string;
-  status: 'paid' | 'pending' | 'due';
-}) {
-  const statusCls = status === 'paid' ? s.mockupStatusPaid : status === 'pending' ? s.mockupStatusPending : s.mockupStatusDue;
-  const statusLabel = status === 'paid' ? 'Paid' : status === 'pending' ? 'Pending' : 'Due';
-
-  return (
-    <div className={s.mockupRoom}>
-      <span className={s.mockupRoomName}>{name}</span>
-      <div className={s.mockupRoomBeds}>
-        {beds.map((b, i) => (
-          <span
-            key={i}
-            className={`${s.mockupBed} ${b === 1 ? s.mockupBedOccupied : b === 2 ? s.mockupBedPending : s.mockupBedVacant}`}
-          />
-        ))}
-      </div>
-      <span className={s.mockupRoomAmount}>{amount}</span>
-      <span className={`${s.mockupRoomStatus} ${statusCls}`}>{statusLabel}</span>
     </div>
   );
 }

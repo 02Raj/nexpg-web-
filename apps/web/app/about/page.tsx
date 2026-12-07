@@ -2,14 +2,14 @@ import Link from 'next/link';
 import { JsonLd } from '@/components/JsonLd';
 import { MarketingFrame } from '@/components/marketing/MarketingFrame';
 import { ABOUT_REASONS, ABOUT_VALUES } from '@/content/about';
-import { pageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
+import { breadcrumbJsonLd, pageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
 import a from './about.module.css';
 
 const DESCRIPTION =
   'About RunMyPG — PG management software for Indian paying guest and hostel owners. Occupancy, rent, tenants and deposits from web and Android.';
 
 export const metadata = pageMetadata({
-  title: 'About RunMyPG',
+  title: 'About RunMyPG: PG Software Built for India',
   description: DESCRIPTION,
   path: '/about',
 });
@@ -17,11 +17,16 @@ export const metadata = pageMetadata({
 export default function AboutPage() {
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'AboutPage',
-    name: `About ${SITE_NAME}`,
-    url: `${SITE_URL}/about`,
-    description: DESCRIPTION,
-    mainEntity: { '@id': `${SITE_URL}/#organization` },
+    '@graph': [
+      breadcrumbJsonLd([{ name: "About", path: "/about" }]),
+      {
+      '@type': 'AboutPage',
+      name: `About ${SITE_NAME}`,
+      url: `${SITE_URL}/about`,
+      description: DESCRIPTION,
+      mainEntity: { '@id': `${SITE_URL}/#organization` },
+      },
+    ],
   };
 
   return (

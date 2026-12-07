@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { JsonLd } from '@/components/JsonLd';
 import { MarketingFrame } from '@/components/marketing/MarketingFrame';
+import { breadcrumbJsonLd, jsonLdGraph } from '@/lib/seo';
 import { LEGAL_UPDATED, type LegalSection } from '@/content/legal';
 import l from './legal.module.css';
 
@@ -15,13 +17,16 @@ export function LegalDoc({
   title,
   kicker,
   sections,
+  path,
 }: {
   title: string;
   kicker: string;
   sections: LegalSection[];
+  path: string;
 }) {
   return (
-    <MarketingFrame navScrolled>
+    <MarketingFrame navScrolled stickyCta={false}>
+      <JsonLd data={jsonLdGraph(breadcrumbJsonLd([{ name: title, path }]))} />
       <div className={l.page}>
         <div className={l.wrap}>
           <p className={l.crumb}>

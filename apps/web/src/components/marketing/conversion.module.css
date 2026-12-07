@@ -1,0 +1,596 @@
+/* Shared conversion blocks — RunMyPG brand: paper #F7F5F1, white #FFFCF7, deep #EFEBE3,
+   ink #16302B, ochre #A8621F, green #3C7A5E. */
+
+.section {
+  padding: 72px 24px;
+  background: var(--paper);
+}
+
+.sectionAlt {
+  padding: 72px 24px;
+  background: var(--paper-deep);
+}
+
+.inner {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.innerNarrow {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ochre-deep);
+  margin: 0 0 10px;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.6vw, 2.35rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--ink);
+  margin: 0 0 12px;
+}
+
+.lead {
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--ink-muted);
+  margin: 0 0 28px;
+  max-width: 640px;
+}
+
+/* ── Buttons ── */
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.btnPrimary,
+.btnSecondary,
+.btnGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.btnPrimary {
+  background: var(--ochre-deep);
+  color: var(--white);
+  border: 1px solid var(--ochre-deep);
+}
+
+.btnPrimary:hover {
+  background: #8f521a;
+  transform: translateY(-1px);
+}
+
+.btnSecondary {
+  background: var(--ink);
+  color: var(--white);
+  border: 1px solid var(--ink);
+}
+
+.btnSecondary:hover {
+  background: #0f231f;
+  transform: translateY(-1px);
+}
+
+.btnGhost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid rgba(22, 48, 43, 0.22);
+}
+
+.btnGhost:hover {
+  border-color: var(--ink);
+}
+
+.btnPrimary:focus-visible,
+.btnSecondary:focus-visible,
+.btnGhost:focus-visible,
+.toolCard:focus-visible {
+  outline: 2px solid var(--ochre-deep);
+  outline-offset: 3px;
+}
+
+.ctaNote {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+/* ── Platform sync ── */
+.syncGrid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 18px;
+  align-items: stretch;
+  margin-bottom: 24px;
+}
+
+.syncCard {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+}
+
+.syncCard h3 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  margin: 6px 0 10px;
+  color: var(--ink);
+}
+
+.syncCard ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink-muted);
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+.syncTag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.syncTagWeb {
+  background: var(--ochre-soft);
+  color: var(--ochre-deep);
+}
+
+.syncBridge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 4px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.syncBridgeIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--green);
+  color: var(--white);
+  font-size: 20px;
+}
+
+.syncFoot {
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  margin: 0 0 22px;
+}
+
+/* ── Workflow steps ── */
+.steps {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  counter-reset: step;
+}
+
+.step {
+  position: relative;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 22px 22px 20px;
+  counter-increment: step;
+}
+
+.step::before {
+  content: counter(step, decimal-leading-zero);
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ochre-deep);
+  margin-bottom: 10px;
+}
+
+.step h3 {
+  font-family: var(--font-display);
+  font-size: 19px;
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+
+.step p {
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.stepWhere {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+/* ── Comparison table ── */
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  margin-bottom: 24px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  min-width: 560px;
+}
+
+.table caption {
+  text-align: left;
+  padding: 14px 16px 0;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+.table thead th {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  background: var(--paper);
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody th {
+  font-weight: 600;
+  color: var(--ink);
+  width: 26%;
+}
+
+.colExcel {
+  color: var(--ink-muted);
+}
+
+.colUs {
+  color: var(--ink);
+  background: rgba(60, 122, 94, 0.06);
+}
+
+.check {
+  color: var(--green);
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+/* ── Free tools strip ── */
+.toolGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.toolCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--white);
+  text-decoration: none;
+  color: var(--ink);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.toolCard:hover {
+  border-color: var(--ochre-deep);
+  transform: translateY(-2px);
+}
+
+.toolTag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.toolName {
+  font-weight: 600;
+  font-size: 16px;
+  margin: 0;
+}
+
+.toolDesc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.toolMore {
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ochre-deep);
+}
+
+/* ── CTA band ── */
+.band {
+  padding: 56px 24px;
+  background: var(--ink);
+  color: var(--white);
+}
+
+.bandInner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 28px;
+  align-items: center;
+}
+
+.bandTitle {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.2vw, 2.1rem);
+  line-height: 1.2;
+  margin: 0 0 10px;
+  color: var(--white);
+}
+
+.bandBody {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: rgba(255, 252, 247, 0.78);
+}
+
+.band .ctaRow {
+  justify-content: flex-end;
+}
+
+.band .btnGhost {
+  color: var(--white);
+  border-color: rgba(255, 252, 247, 0.35);
+}
+
+.band .btnGhost:hover {
+  border-color: var(--white);
+}
+
+.band .btnSecondary {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.band .btnSecondary:hover {
+  background: #336a51;
+}
+
+/* ── Inline CTA (inside articles) ── */
+.inlineCta {
+  margin: 36px 0;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--ochre-deep);
+}
+
+.inlineCta h2,
+.inlineCta p.inlineTitle {
+  font-family: var(--font-display);
+  font-size: 20px;
+  margin: 0 0 6px;
+  color: var(--ink);
+}
+
+.inlineCta p {
+  margin: 0 0 14px;
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* ── FAQ list ── */
+.faqList {
+  display: grid;
+  gap: 12px;
+}
+
+.faqItem {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+}
+
+.faqItem h3 {
+  font-size: 16.5px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.faqItem p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-muted);
+}
+
+/* ── Link cluster ── */
+.linkCluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linkCluster a {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 13.5px;
+  text-decoration: none;
+}
+
+.linkCluster a:hover {
+  border-color: var(--ochre-deep);
+  color: var(--ochre-deep);
+}
+
+/* ── Sticky mobile CTA ── */
+.stickyBar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .syncGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .syncBridge {
+    flex-direction: row;
+  }
+
+  .steps,
+  .toolGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .bandInner {
+    grid-template-columns: 1fr;
+  }
+
+  .band .ctaRow {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .section,
+  .sectionAlt {
+    padding: 52px 18px;
+  }
+
+  .steps,
+  .toolGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .ctaRow > a {
+    flex: 1 1 100%;
+  }
+
+  .stickyBar {
+    display: flex;
+    gap: 8px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255, 252, 247, 0.96);
+    border-top: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+
+  .stickyBar a {
+    flex: 1;
+    min-height: 44px;
+    font-size: 14px;
+    padding: 0 12px;
+  }
+
+  .stickySpacer {
+    height: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btnPrimary,
+  .btnSecondary,
+  .toolCard {
+    transition: none;
+  }
+  .btnPrimary:hover,
+  .btnSecondary:hover,
+  .toolCard:hover {
+    transform: none;
+  }
+}
+
+@media print {
+  .stickyBar,
+  .stickySpacer,
+  .band,
+  .inlineCta {
+    display: none !important;
+  }
+}

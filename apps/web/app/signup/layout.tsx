@@ -1,4 +1,5 @@
-import { pageMetadata } from '@/lib/seo';
+import { JsonLd } from '@/components/JsonLd';
+import { breadcrumbJsonLd, jsonLdGraph, pageMetadata } from '@/lib/seo';
 
 export const metadata = pageMetadata({
   title: 'Create a free PG owner account',
@@ -7,6 +8,13 @@ export const metadata = pageMetadata({
   path: '/signup',
 });
 
+const jsonLd = jsonLdGraph(breadcrumbJsonLd([{ name: 'Sign up', path: '/signup' }]));
+
 export default function SignupLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      <JsonLd data={jsonLd} />
+      {children}
+    </>
+  );
 }

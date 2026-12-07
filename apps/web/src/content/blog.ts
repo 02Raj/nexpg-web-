@@ -518,3 +518,202 @@ export function getRelatedPosts(slug: string, count = 3): BlogPost[] {
   const rest = others.filter((p) => p.category !== current.category);
   return [...same, ...rest].slice(0, count);
 }
+
+/**
+ * Search-snippet overrides. The on-page H1 and lead keep the full editorial wording;
+ * <title> must be ≤50 chars (so " | RunMyPG" fits in 60) and descriptions 120–158 chars.
+ */
+const BLOG_SEO: Record<string, { title?: string; description?: string }> = {
+  'how-to-manage-pg-tenants-collect-rent-india-2026': {
+    title: 'Manage PG Tenants & Collect Rent on Time (2026)',
+    description:
+      'A 2026 playbook for Indian PG owners: tenant check-in, bed occupancy, sub-meter electricity, UPI tracking and polite WhatsApp rent reminders.',
+  },
+  'pg-tenant-support-ticket-management': {
+    title: 'PG Tenant Complaints & Maintenance Tickets',
+    description:
+      'How Indian PG and hostel owners track plumbing, Wi-Fi, electrical and housekeeping complaints per room without losing them in WhatsApp groups.',
+  },
+  'pg-security-deposit-move-out-management-2026': {
+    title: 'PG Security Deposit & Move-Out Guide (2026)',
+    description:
+      'A 2026 guide for Indian PG owners on security deposit rules, notice period deductions, move-out inspection and clear settlement slips.',
+  },
+  'how-to-manage-pg-hostel-india-guide': {
+    title: 'How to Manage a PG Hostel in India: Owner Guide',
+    description:
+      'A ground-level playbook for Indian PG owners: bed occupancy tracking, on-time rent collection, sub-meter electricity billing and fair deposit refunds.',
+  },
+  'pg-owner-android-app': { title: 'PG Owner App for Android: Beds & Rent On Site' },
+  'empty-pg-beds-nightly-stays': {
+    title: 'Empty PG Beds: Fill the Month Before Nightly Stays',
+    description:
+      'Nightly stays look like free money on an empty bed, but they add ID checks, linen and neighbour complaints. How Indian PG owners should decide.',
+  },
+  'pg-tenant-notices-whatsapp-email': {
+    title: 'How to Send Notices to Every PG Tenant',
+    description:
+      'Water cut, Wi-Fi down, rent due: a practical way Indian PG owners announce to every occupant from a tenant list, then send on WhatsApp or email.',
+  },
+  'pg-rent-reminders-india': { title: 'PG Rent Reminders in India: Chase from a List' },
+  'pg-move-out-notice-period-india': { title: 'PG Move-Out in India: Notice, Checkout, Deposit' },
+  'pg-tenant-portal-do-you-need-one': {
+    title: 'Does Your PG Need a Tenant Portal?',
+    description:
+      'Self-service sounds modern, but for many Indian PGs a tenant portal is one more login nobody opens. What owners actually need, and why.',
+  },
+  'pg-tenant-complaints-without-tickets': {
+    title: 'PG Tenant Complaints: Close the Loop Simply',
+    description:
+      'Wi-Fi, water, a broken lock: how Indian PG owners log and close tenant complaints with a simple record tied to the room, not a muted group chat.',
+  },
+  'choose-pg-management-software-india-2026': {
+    title: 'How to Choose PG Management Software (2026)',
+    description:
+      'What to look for in PG software in India: bed-level occupancy, monthly rent, deposits, phone plus desk, and what most “best software” lists skip.',
+  },
+  'excel-to-pg-software-without-bulk-import': {
+    title: 'Move Your PG from Excel to Software Safely',
+    description:
+      'One wrong Excel column and two tenants share a bed. A safer order for Indian PG owners moving to software: property, rooms, beds, then a clean import.',
+  },
+  'pg-monthly-rent-without-spreadsheet-stress': { title: 'PG Tenants & Rent Through the Month, Minus Excel' },
+  'pg-tenant-verification-india': {
+    title: 'PG Tenant Verification in India: Owner Checklist',
+    description:
+      'Aadhaar, police verification and rent agreements: what Indian PG owners usually do, what is local practice, and how a tenant record helps.',
+  },
+  'how-to-fill-pg-vacant-rooms': { title: 'How to Fill Vacant PG Rooms Fast (7 Fixes)' },
+  'pg-management-software-india': { title: 'PG Management Software India: What Owners Need' },
+  'track-pg-occupancy': {
+    title: 'Track PG Occupancy Without Walking Every Floor',
+    description:
+      'Stop guessing empty beds. Build a simple occupancy map for your PG or hostel with rooms, beds and status in one view, on web and Android.',
+  },
+  'pg-rent-collection': {
+    title: 'PG Rent Collection Without WhatsApp Chaos',
+    description:
+      'How PG owners in India track monthly rent, paid vs pending bills and UPI or cash payments without using a messy WhatsApp trail as the ledger.',
+  },
+  'pg-security-deposit': {
+    title: 'Track PG Security Deposits & Refunds Cleanly',
+    description:
+      'Record PG security deposits, deductions and checkout refunds on each tenant record so move-out ends with a clear number instead of an argument.',
+  },
+  'excel-vs-pg-software': { title: 'Excel vs PG Management Software: Which Wins?' },
+  'manage-multiple-pgs': {
+    description:
+      'How multi-PG owners keep separate occupancy, tenants and billing for every building with one login and a property switcher on web and Android.',
+  },
+};
+
+export function getPostSeoTitle(post: BlogPost): string {
+  return BLOG_SEO[post.slug]?.title ?? post.title;
+}
+
+export function getPostSeoDescription(post: BlogPost): string {
+  return BLOG_SEO[post.slug]?.description ?? post.description;
+}
+
+type PostLinks = { solution: { href: string; label: string }; tool: string };
+
+/** Every post routes readers to one money page and one free tool (slug from free-tools.ts). */
+const BLOG_LINKS: Record<string, PostLinks> = {
+  'how-to-manage-pg-tenants-collect-rent-india-2026': {
+    solution: { href: '/pg-rent-collection-software', label: 'PG rent collection software' },
+    tool: 'pg-whatsapp-message-generator',
+  },
+  'pg-tenant-support-ticket-management': {
+    solution: { href: '/pg-management-software', label: 'PG management software' },
+    tool: 'pg-whatsapp-message-generator',
+  },
+  'pg-security-deposit-move-out-management-2026': {
+    solution: { href: '/tenant-management-software', label: 'Tenant and deposit records' },
+    tool: 'pg-deposit-settlement-calculator',
+  },
+  'how-to-manage-pg-hostel-india-guide': {
+    solution: { href: '/hostel-management-software', label: 'Hostel management software' },
+    tool: 'pg-electricity-bill-calculator',
+  },
+  'pg-owner-android-app': {
+    solution: { href: '/pg-management-software', label: 'PG management software' },
+    tool: 'pg-rent-receipt-generator',
+  },
+  'empty-pg-beds-nightly-stays': {
+    solution: { href: '/room-and-bed-management', label: 'Room and bed management' },
+    tool: 'pg-profit-calculator',
+  },
+  'pg-tenant-notices-whatsapp-email': {
+    solution: { href: '/tenant-management-software', label: 'Tenant management software' },
+    tool: 'pg-whatsapp-message-generator',
+  },
+  'pg-rent-reminders-india': {
+    solution: { href: '/pg-rent-collection-software', label: 'PG rent collection software' },
+    tool: 'pg-whatsapp-message-generator',
+  },
+  'pg-move-out-notice-period-india': {
+    solution: { href: '/tenant-management-software', label: 'Keep tenant, bed, rent and deposit together' },
+    tool: 'pg-deposit-settlement-calculator',
+  },
+  'pg-tenant-portal-do-you-need-one': {
+    solution: { href: '/tenant-management-software', label: 'Owner-side tenant management' },
+    tool: 'pg-admission-form-generator',
+  },
+  'pg-tenant-complaints-without-tickets': {
+    solution: { href: '/pg-management-software', label: 'PG management software' },
+    tool: 'pg-whatsapp-message-generator',
+  },
+  'choose-pg-management-software-india-2026': {
+    solution: { href: '/pg-management-software', label: 'PG management software in India' },
+    tool: 'pg-profit-calculator',
+  },
+  'excel-to-pg-software-without-bulk-import': {
+    solution: { href: '/tenant-management-software', label: 'See the tenant management workflow' },
+    tool: 'pg-admission-form-generator',
+  },
+  'pg-monthly-rent-without-spreadsheet-stress': {
+    solution: { href: '/pg-rent-collection-software', label: 'Paid vs pending rent tracking' },
+    tool: 'pg-rent-receipt-generator',
+  },
+  'pg-tenant-verification-india': {
+    solution: { href: '/tenant-management-software', label: 'Tenant management software for PG owners' },
+    tool: 'pg-admission-form-generator',
+  },
+  'how-to-fill-pg-vacant-rooms': {
+    solution: { href: '/room-and-bed-management', label: 'See vacant beds at a glance' },
+    tool: 'pg-profit-calculator',
+  },
+  'pg-management-software-india': {
+    solution: { href: '/pg-management-software', label: 'PG management software' },
+    tool: 'pg-profit-calculator',
+  },
+  'track-pg-occupancy': {
+    solution: { href: '/room-and-bed-management', label: 'Room and bed management for PGs and hostels' },
+    tool: 'pg-profit-calculator',
+  },
+  'pg-rent-collection': {
+    solution: { href: '/pg-rent-collection-software', label: 'PG rent collection software' },
+    tool: 'pg-rent-receipt-generator',
+  },
+  'pg-security-deposit': {
+    solution: { href: '/tenant-management-software', label: 'Deposits on the tenant record' },
+    tool: 'pg-deposit-settlement-calculator',
+  },
+  'excel-vs-pg-software': {
+    solution: { href: '/pg-management-software', label: 'PG management software' },
+    tool: 'pg-electricity-bill-calculator',
+  },
+  'manage-multiple-pgs': {
+    solution: { href: '/room-and-bed-management', label: 'Bed occupancy across multiple properties' },
+    tool: 'pg-profit-calculator',
+  },
+};
+
+const DEFAULT_LINKS: PostLinks = {
+  solution: { href: '/pg-management-software', label: 'PG management software' },
+  tool: 'pg-rent-receipt-generator',
+};
+
+export function getPostLinks(slug: string): PostLinks {
+  return BLOG_LINKS[slug] ?? DEFAULT_LINKS;
+}

@@ -156,7 +156,7 @@ export const INTENT_POSTS: BlogPost[] = [
     slug: 'pg-tenant-notices-whatsapp-email',
     title: 'How PG owners send notices to every tenant (without a group nobody reads)',
     description:
-      'Water cut, Wi-Fi down, visiting hours, rent due — a practical way Indian PG owners announce to every occupant using a tenant list, then WhatsApp or email. No fake “broadcast from the app”.',
+      'Water cut, Wi-Fi down, visiting hours, rent due — a practical way Indian PG owners announce to every occupant using a tenant list, then WhatsApp or email — with the owner still pressing send.',
     category: 'Guides',
     date: '2026-09-30',
     readMins: 8,
@@ -195,7 +195,7 @@ export const INTENT_POSTS: BlogPost[] = [
       },
       {
         type: 'p',
-        text: 'RunMyPG stores the occupant against the bed so you know who should receive a notice. It does not send WhatsApp or email blasts, and it is not a tenant inbox. You still message people the way you already do — with a list that matches the building.',
+        text: 'RunMyPG stores the occupant against the bed so you know who should receive a notice. On the web console, the Tools page has notice templates (water, power, Wi-Fi, gate timings, rent due), copies every active occupant’s phone number, and opens the message in WhatsApp. You still press send yourself — RunMyPG does not auto-blast tenants and is not a tenant inbox.',
       },
     ],
   },
@@ -326,7 +326,7 @@ export const INTENT_POSTS: BlogPost[] = [
       },
       {
         type: 'p',
-        text: 'Bills show paid vs pending for the month. You mark paid on web or Android when money has landed. RunMyPG does not send WhatsApp or email rent reminders and is not a payment gateway. The pending list is what you chase from.',
+        text: 'Bills show paid vs pending for the month. You mark paid on web or Android when money has landed. Each pending bill has a WhatsApp reminder button that opens a pre-filled message to that tenant; you review it and send it yourself. RunMyPG does not send automatic reminders and is not a payment gateway. The pending list is what you chase from.',
       },
     ],
   },
@@ -334,7 +334,7 @@ export const INTENT_POSTS: BlogPost[] = [
     slug: 'pg-tenant-complaints-without-tickets',
     title: 'PG tenant complaints: close the loop without a “ticket system”',
     description:
-      'Wi-Fi, water, a broken lock — how Indian PG owners log and finish complaints when the product is a bed map, not a helpdesk. A notebook that matches the tenant beats a muted group.',
+      'Wi-Fi, water, a broken lock — how Indian PG owners log and finish complaints with a simple owner-side record tied to the room, instead of a muted WhatsApp group.',
     category: 'Operations',
     date: '2026-09-28',
     readMins: 7,
@@ -369,7 +369,7 @@ export const INTENT_POSTS: BlogPost[] = [
       },
       {
         type: 'p',
-        text: 'RunMyPG does not include a tenant ticket portal. You still see who lives on which bed when a complaint comes in. Close the issue in your own log; keep occupancy and rent in the console.',
+        text: 'RunMyPG does not include a tenant-facing ticket portal. On the web console, owners can log an owner-side support ticket (maintenance, billing or other), set priority, and move it from open to in progress to resolved. You still see who lives on which bed when a complaint comes in.',
       },
     ],
   },
@@ -412,7 +412,7 @@ export const INTENT_POSTS: BlogPost[] = [
     slug: 'excel-to-pg-software-without-bulk-import',
     title: 'Moving a PG from Excel to software without a risky bulk import',
     description:
-      'Bulk Excel import sounds fast. One wrong column and two tenants sit on the same bed. A safer order for Indian owners: property, rooms, beds, then people — the way RunMyPG is set up today.',
+      'Bulk Excel import sounds fast. One wrong column and two tenants sit on the same bed. A safer order for Indian owners: property, rooms, beds, then people — and only then a clean CSV import.',
     category: 'Guides',
     date: '2026-09-27',
     readMins: 8,
@@ -448,7 +448,7 @@ export const INTENT_POSTS: BlogPost[] = [
       },
       {
         type: 'p',
-        text: 'Setup is property → rooms and beds (up to eight beds per room in setup) → add tenants from empty beds. There is no Excel bulk import in the product. That is slower on day one and harder to silently corrupt. Extra rooms can be added later from Settings.',
+        text: 'Setup is property → rooms and beds (up to eight beds per room in setup) → add tenants from empty beds. Once rooms and beds exist, the web console’s Tools page offers a CSV template for bulk tenant import and an export back to Excel-compatible CSV. Build the structure first, clean the sheet against it, then import — that order is much harder to silently corrupt. Extra rooms can be added later from Settings.',
       },
     ],
   },
@@ -485,7 +485,7 @@ export const INTENT_POSTS: BlogPost[] = [
       },
       {
         type: 'p',
-        text: 'Payment gateway, tenant portal, ticket inbox, OTA/nightly, Aadhaar KYC, bulk import, staff roles — some owners will want these later. They are not the same as occupancy and rent. If a demo leads with hotel features, ask how a 24-bed sharing PG actually uses it on a Sunday.',
+        text: 'Payment gateway, tenant portal, OTA channel sync, Aadhaar KYC, staff roles — some owners will want these later. They are not the same as occupancy and rent. If a demo leads with hotel features, ask how a 24-bed sharing PG actually uses it on a Sunday.',
       },
       {
         type: 'h2',
