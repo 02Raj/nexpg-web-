@@ -14,6 +14,15 @@ type SendResendEmailResult =
 
 const RESEND_API_URL = 'https://api.resend.com/emails';
 const DEFAULT_FROM_EMAIL = 'Divyansh | RunMyPG <hello@runmypg.in>';
+const PRODUCTION_SITE_URL = 'https://www.runmypg.in';
+
+function getPublicSiteUrl(): string {
+  const configured = env.siteUrl.replace(/\/+$/, '');
+  if (!configured || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured)) {
+    return PRODUCTION_SITE_URL;
+  }
+  return configured;
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -64,7 +73,7 @@ export async function sendWelcomeEmail(params: {
   email: string;
   fullName?: string | null;
 }): Promise<SendResendEmailResult> {
-  const siteUrl = env.siteUrl.replace(/\/+$/, '');
+  const siteUrl = getPublicSiteUrl();
   const dashboardUrl = `${siteUrl}/dashboard`;
   const rawName = (params.fullName ?? '').trim();
   const firstName = rawName ? rawName.split(/\s+/)[0] : 'there';
@@ -222,7 +231,7 @@ export async function sendLeadOutreachEmail(params: {
   headline?: string;
   body: string;
 }): Promise<SendResendEmailResult> {
-  const siteUrl = env.siteUrl.replace(/\/+$/, '');
+  const siteUrl = getPublicSiteUrl();
   const trimmedHeadline = (params.headline ?? '').trim();
   const paragraphs = params.body
     .split(/\r?\n\r?\n+/)
