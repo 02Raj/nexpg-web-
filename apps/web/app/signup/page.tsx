@@ -34,8 +34,19 @@ function GoogleIcon() {
   );
 }
 
+/** Webmail shortcut for the "check your email" screen — saves owners hunting for the inbox. */
+function inboxLinkFor(email: string): { label: string; href: string } | null {
+  const domain = email.trim().toLowerCase().split('@')[1] ?? '';
+  if (domain === 'gmail.com' || domain === 'googlemail.com') return { label: 'Gmail', href: 'https://mail.google.com/mail/u/0/#inbox' };
+  if (/^(outlook|hotmail|live|msn)\./.test(domain)) return { label: 'Outlook', href: 'https://outlook.live.com/mail/0/' };
+  if (/^(yahoo|ymail)\./.test(domain)) return { label: 'Yahoo Mail', href: 'https://mail.yahoo.com/' };
+  if (domain === 'icloud.com' || domain === 'me.com') return { label: 'iCloud Mail', href: 'https://www.icloud.com/mail' };
+  if (domain === 'rediffmail.com') return { label: 'Rediffmail', href: 'https://mail.rediff.com/' };
+  return null;
+}
+
 export default function SignupPage() {
-  const { signUp, signInWithGoogle } = useAuth();
+  const { signUp, signInWithGoogle, resendConfirmation } = useAuth();
   const router = useRouter();
   // Read ?next= after mount instead of useSearchParams() so the page prerenders
   // (useSearchParams without Suspense forces a client-only bailout and drops the H1 from HTML).
@@ -53,7 +64,15 @@ export default function SignupPage() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<'confirm' | 'exists' | null>(null);
+  const [resendIn, setResendIn] = useState(0);
+  const [resending, setResending] = useState(false);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = window.setTimeout(() => setResendIn((v) => v - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [resendIn]);
 
   const onGoogleSignUp = async () => {
     setBusy(true);
@@ -87,11 +106,20 @@ export default function SignupPage() {
     if (hasErrors) return;
     setBusy(true);
     try {
-      await signUp(email, password, fullName, phoneDigits || undefined, pgName);
+      const result = await signUp(email, password, fullName, phoneDigits || undefined, pgName);
+      if (result === 'exists') {
+        setDone('exists');
+        return;
+      }
       trackMetaPixelEvent('CompleteRegistration', { content_name: pgName });
-      void fetch('/api/auth/welcome', { method: 'POST', keepalive: true }).catch(() => {});
-      toast.success('Account created — check your email to confirm.');
-      setDone(true);
+      if (result === 'signed_in') {
+        // Email confirmation is off: there is a session, so the welcome email can go now.
+        void fetch('/api/auth/welcome', { method: 'POST', keepalive: true }).catch(() => {});
+        router.replace(returnTo);
+        return;
+      }
+      setResendIn(45);
+      setDone('confirm');
     } catch (err) {
       toast.error(rpcMessage(err, 'Could not create account'));
     } finally {
@@ -99,22 +127,100 @@ export default function SignupPage() {
     }
   };
 
-  if (done) {
+  const onResend = async () => {
+    setResending(true);
+    try {
+      await resendConfirmation(email);
+      toast.success('Sent again. It can take a minute to arrive.');
+      setResendIn(60);
+    } catch (err) {
+      toast.error(rpcMessage(err, 'Could not resend the email'));
+    } finally {
+      setResending(false);
+    }
+  };
+
+  const inbox = inboxLinkFor(email);
+
+  if (done === 'exists') {
     return (
       <div className={styles.layout}>
         <div className={styles.formPanel} style={{ gridColumn: '1 / -1' }}>
           <div className={styles.formCard} style={{ textAlign: 'center' }}>
-            <h1 className={styles.formTitle}>Check your email</h1>
-            <p className="bodyMuted" style={{ marginBottom: 12 }}>
-              We sent a confirmation link to <strong>{email.trim()}</strong>. Open it, then sign in on web or Android.
+            <div className={styles.statusIcon} aria-hidden="true">@</div>
+            <p className={styles.kicker}>ALREADY REGISTERED</p>
+            <h1 className={styles.formTitle}>You already have an account</h1>
+            <p className="bodyMuted" style={{ marginBottom: 24, lineHeight: 1.6 }}>
+              <strong>{email.trim()}</strong> is already registered with RunMyPG. Log in instead — or reset your
+              password if you don&apos;t remember it. If you first signed up with Google, use Continue with Google.
             </p>
-            <p className="bodyMuted" style={{ marginBottom: 24 }}>
-              Next, we’ll set up {pgName.trim() || 'your PG'} with you in two quick steps: location, then rooms and beds.
-              Can’t find the email? Check spam or Promotions.
+            <Link href={loginHref} className={styles.submitBtn} style={{ display: 'block', textDecoration: 'none', lineHeight: '50px' }}>
+              Log in →
+            </Link>
+            <Link href="/forgot-password" className={styles.secondaryBtn}>
+              Reset password
+            </Link>
+            <p className={styles.formFooter}>
+              Not you?{' '}
+              <button type="button" className={styles.textBtn} onClick={() => setDone(null)}>
+                Use a different email
+              </button>
             </p>
-            <button type="button" className={styles.submitBtn} onClick={() => router.push(loginHref)} style={{ width: '100%' }}>
-              Go to sign in →
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (done === 'confirm') {
+    return (
+      <div className={styles.layout}>
+        <div className={styles.formPanel} style={{ gridColumn: '1 / -1' }}>
+          <div className={styles.formCard} style={{ textAlign: 'center' }}>
+            <div className={styles.statusIcon} data-tone="ok" aria-hidden="true">✉</div>
+            <p className={styles.kicker}>ONE LAST STEP</p>
+            <h1 className={styles.formTitle}>Confirm your email</h1>
+            <p className="bodyMuted" style={{ marginBottom: 20, lineHeight: 1.6 }}>
+              We sent a link to <strong>{email.trim()}</strong>. Tap <strong>Confirm my email</strong> in it and
+              you&apos;ll be signed in automatically — no need to log in again.
+            </p>
+            <ol className={styles.steps}>
+              <li>
+                <span className={`${styles.stepNum} ${styles.stepDone}`}>✓</span>
+                <span>Account created</span>
+              </li>
+              <li>
+                <span className={styles.stepNum}>2</span>
+                <span>
+                  Open the email on <strong>this device</strong> and tap the link (check Spam or Promotions)
+                </span>
+              </li>
+              <li>
+                <span className={styles.stepNum}>3</span>
+                <span>Add {pgName.trim() || 'your PG'}&apos;s city, then rooms and beds — about 2 minutes</span>
+              </li>
+            </ol>
+            {inbox ? (
+              <a href={inbox.href} target="_blank" rel="noopener noreferrer" className={styles.submitBtn} style={{ display: 'block', textDecoration: 'none', lineHeight: '50px' }}>
+                Open {inbox.label} →
+              </a>
+            ) : null}
+            <button
+              type="button"
+              className={styles.secondaryBtn}
+              onClick={onResend}
+              disabled={resending || resendIn > 0}
+            >
+              {resending ? 'Sending…' : resendIn > 0 ? `Resend email in ${resendIn}s` : 'Resend email'}
             </button>
+            <p className={styles.formFooter}>
+              Wrong email?{' '}
+              <button type="button" className={styles.textBtn} onClick={() => setDone(null)}>
+                Change it
+              </button>
+              {' · '}
+              <Link href={loginHref}>Already confirmed? Log in</Link>
+            </p>
           </div>
         </div>
       </div>

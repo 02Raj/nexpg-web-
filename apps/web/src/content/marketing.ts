@@ -133,18 +133,23 @@ export const EXCEL_COMPARISON: { task: string; excel: string; runmypg: string }[
 
 export const WORKFLOW_STEPS: { title: string; body: string; where: string }[] = [
   {
-    title: 'Create your free account',
-    body: 'Sign up with your email. No credit card, no sales call.',
-    where: 'Web',
+    title: 'Sign up in one tap',
+    body: 'Continue with Google, or use your email and a password. No credit card, no sales call.',
+    where: '~30 seconds',
+  },
+  {
+    title: 'Confirm your email',
+    body: 'Signed up with email? Tap the link we send — it signs you straight in. Google sign-up skips this step.',
+    where: 'One click',
   },
   {
     title: 'Add your PG, rooms and beds',
-    body: 'Enter the property and its rooms with each bed — single, double or triple sharing. Already on Excel? Import tenants by CSV.',
-    where: 'Web or Android',
+    body: 'A short guided setup asks for your PG’s city, then rooms with single, double or triple sharing. Already on Excel? Import tenants by CSV.',
+    where: '~2 minutes · web or Android',
   },
   {
     title: 'Run the month from one list',
-    body: 'Generate bills, add electricity, send WhatsApp reminders and mark rent paid — at the desk or at the gate.',
+    body: 'Check tenants in, generate bills, add electricity, send WhatsApp reminders and mark rent paid — at the desk or at the gate.',
     where: 'Web + Android, same data',
   },
 ];

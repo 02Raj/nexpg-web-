@@ -15,6 +15,7 @@ const PUBLIC_PREFIXES = [
   '/refund',
   '/cookies',
   '/download',
+  '/demo',
   '/pricing',
   '/features',
 ];

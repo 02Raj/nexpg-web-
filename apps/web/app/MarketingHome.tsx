@@ -17,6 +17,7 @@ import {
   StickyMobileCta,
   WorkflowSteps,
 } from '@/components/marketing/ConversionBlocks';
+import { DemoSection } from '@/components/marketing/InteractiveDemo';
 import { useAuth } from '@/providers/AuthProvider';
 import s from '@/components/marketing/marketing.module.css';
 import b from './blog/blog.module.css';
@@ -75,9 +76,9 @@ export function MarketingHome() {
                 <li>No transaction fees</li>
                 <li>Web + Android, same data</li>
               </ul>
-              <Link href="/free-tools" className={s.heroToolsLink}>
-                Not ready to sign up? Try the free PG tools →
-              </Link>
+              <a href="#demo" className={s.heroToolsLink}>
+                ▶ Not ready to sign up? Try the interactive demo — no account needed →
+              </a>
               <div className={s.heroBadge}>
                 <a href="https://forg.to/projects/runmypg" target="_blank" rel="noopener noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element -- third-party badge */}
@@ -122,6 +123,8 @@ export function MarketingHome() {
             </div>
           </div>
         </section>
+
+        <DemoSection signupHref={primaryHref} />
 
         {/* ── PRODUCT SHOWCASE (Web + Mobile) ── */}
         <section id="product" className={s.productSection} aria-labelledby="product-heading">
@@ -266,6 +269,10 @@ export function MarketingHome() {
                   ['Guest & short stays', 'Use empty beds for date-checked nightly bookings.'],
                   ['Bulk import & export', 'Move tenant data in and out of Excel-compatible CSV (web).'],
                   ['WhatsApp reminders & notices', 'Pre-filled messages you review and send yourself.'],
+                  ['Expenses & monthly profit', 'Owner-only expense log; profit after expenses on the dashboard.'],
+                  ['Caretaker login', 'Staff handle beds, check-ins and tickets — never see rent or expenses.'],
+                  ['Automatic late fees', 'One-time or per-day fee with grace days, a cap and one-tap Waive.'],
+                  ['Security deposits', 'Held on the tenant record, refunded with deductions at move-out.'],
                 ].map(([title, description]) => (
                   <div className={s.operationCard} key={title}>
                     <span className={s.operationLive}>Live now</span>

@@ -47,13 +47,17 @@ function friendlySignInError(err: unknown): string {
 }
 
 export default function LoginPage() {
-  const { signIn, signInWithGoogle, session, loading } = useAuth();
+  const { signIn, signInWithGoogle, resendConfirmation, session, loading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = sanitizeAuthNext(searchParams.get('next'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  /** Set when sign-in fails because the email was never confirmed — shows an inline resend. */
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [resent, setResent] = useState(false);
+  const justConfirmed = searchParams.get('confirmed') === '1';
 
   useEffect(() => {
     if (!loading && session) router.replace(next);
@@ -78,9 +82,28 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await signIn(email, password);
+      // Covers owners whose confirmation link opened on another device: the welcome email
+      // was never triggered there. The route is idempotent and only fires for new accounts.
+      void fetch('/api/auth/welcome', { method: 'POST', keepalive: true }).catch(() => {});
       router.replace(next);
     } catch (err) {
+      const notConfirmed = rpcMessage(err, '').toLowerCase().includes('email not confirmed');
+      setUnconfirmed(notConfirmed);
+      setResent(false);
       toast.error(friendlySignInError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onResendConfirmation = async () => {
+    setBusy(true);
+    try {
+      await resendConfirmation(email);
+      setResent(true);
+      toast.success('Confirmation link sent again.');
+    } catch (err) {
+      toast.error(rpcMessage(err, 'Could not resend the email'));
     } finally {
       setBusy(false);
     }
@@ -140,6 +163,26 @@ export default function LoginPage() {
         <div className={styles.formCard}>
           <p className={styles.kicker}>SIGN IN</p>
           <h2 className={styles.formTitle}>Welcome back</h2>
+
+          {justConfirmed ? (
+            <p className={styles.notice} data-tone="ok">
+              ✓ Email confirmed. Log in once to finish setting up your PG.
+            </p>
+          ) : null}
+          {unconfirmed ? (
+            <p className={styles.notice}>
+              {resent ? (
+                <>New confirmation link sent to <strong>{email.trim()}</strong>. Open it on this device.</>
+              ) : (
+                <>
+                  Your email isn&apos;t confirmed yet.{' '}
+                  <button type="button" className={styles.textBtn} onClick={onResendConfirmation} disabled={busy}>
+                    Send the link again
+                  </button>
+                </>
+              )}
+            </p>
+          ) : null}
 
           <button
             type="button"

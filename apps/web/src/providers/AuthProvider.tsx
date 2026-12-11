@@ -12,11 +12,25 @@ type AuthContextValue = {
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: (redirectTo?: string) => Promise<void>;
-  signUp: (email: string, password: string, fullName: string, phone?: string, pgName?: string) => Promise<void>;
+  signUp: (email: string, password: string, fullName: string, phone?: string, pgName?: string) => Promise<SignUpResult>;
+  resendConfirmation: (email: string) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
+
+/**
+ * - `confirm`: account created, the owner must click the link in their inbox.
+ * - `signed_in`: email confirmation is off in Supabase, a session already exists.
+ * - `exists`: the email is already registered. Supabase hides this (no error, no email sent),
+ *   so without this check the owner would wait for an email that never arrives.
+ */
+export type SignUpResult = 'confirm' | 'signed_in' | 'exists';
+
+/** Email links must land on the same origin the owner signed up on (PKCE verifier lives in its cookies). */
+function authCallbackUrl() {
+  return typeof window !== 'undefined' ? `${window.location.origin}/auth/callback` : `${env.siteUrl}/auth/callback`;
+}
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -69,11 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw error;
       },
       signInWithGoogle: async (redirectTo) => {
-        const target =
-          redirectTo ||
-          (typeof window !== 'undefined'
-            ? `${window.location.origin}/auth/callback`
-            : `${env.siteUrl}/auth/callback`);
+        const target = redirectTo || authCallbackUrl();
         const { error } = await getSupabase().auth.signInWithOAuth({
           provider: 'google',
           options: {
@@ -89,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp: async (email, password, fullName, phone, pgName) => {
         const digits = (phone ?? '').replace(/\D/g, '').slice(-10);
         const attribution = getAttribution();
-        const { error } = await getSupabase().auth.signUp({
+        const { data, error } = await getSupabase().auth.signUp({
           email: email.trim(),
           password,
           options: {
@@ -105,14 +115,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 signup_fbclid: attribution.fbclid,
               } : {}),
             },
-            emailRedirectTo: `${env.siteUrl}/auth/callback`,
+            emailRedirectTo: authCallbackUrl(),
           },
+        });
+        if (error) throw error;
+        if (data.session) return 'signed_in';
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return 'exists';
+        return 'confirm';
+      },
+      resendConfirmation: async (email) => {
+        const { error } = await getSupabase().auth.resend({
+          type: 'signup',
+          email: email.trim(),
+          options: { emailRedirectTo: authCallbackUrl() },
         });
         if (error) throw error;
       },
       requestPasswordReset: async (email) => {
         const { error } = await getSupabase().auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${env.siteUrl}/auth/reset-password`,
+          redirectTo:
+            typeof window !== 'undefined'
+              ? `${window.location.origin}/auth/reset-password`
+              : `${env.siteUrl}/auth/reset-password`,
         });
         if (error) throw error;
       },

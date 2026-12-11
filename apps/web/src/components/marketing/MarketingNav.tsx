@@ -5,6 +5,7 @@ import { Fragment, useEffect, useState } from 'react';
 import s from './marketing.module.css';
 
 const NAV_LINKS: { label: string; hash?: string; href?: string }[] = [
+  { label: 'Live demo', hash: '#demo' },
   { label: 'Product', hash: '#product' },
   { label: 'Pricing', hash: '#pricing' },
   { label: 'Free tools', href: '/free-tools' },

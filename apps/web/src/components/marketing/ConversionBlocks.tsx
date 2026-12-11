@@ -102,8 +102,8 @@ export function WorkflowSteps({
           How do I start managing my PG on RunMyPG?
         </h2>
         <p className={c.lead}>
-          Create a free account, add your rooms and beds, then run the month from one list. Most owners can do the
-          first two steps in a single sitting.
+          From signup to your first tenant in about three minutes. Sign up, confirm your email with one tap, and a
+          guided setup walks you through your PG, rooms and beds — then you run the month from one list.
         </p>
         <ol className={c.steps}>
           {WORKFLOW_STEPS.map((step) => (
