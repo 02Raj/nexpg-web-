@@ -94,6 +94,10 @@ export default function PlatformOwnersPage() {
         Phone shows only if the owner entered it at signup (this user may only have email).
       </p>
 
+      <p className={layout.hint}>
+        Logged in as <strong>{currentUser?.email ?? 'unknown'}</strong>
+      </p>
+
       <div className={layout.filterRow}>
         {(
           [
