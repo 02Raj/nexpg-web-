@@ -38,6 +38,7 @@ export const keys = {
   userFeedback: ['user-feedback'] as const,
   platformDashboard: ['platform-dashboard'] as const,
   platformActivity: ['platform-activity'] as const,
+  platformMarketing: ['platform-marketing'] as const,
   platformOwners: ['platform-owners'] as const,
   ownerProfile: ['owner-profile'] as const,
 };

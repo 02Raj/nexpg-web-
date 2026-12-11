@@ -224,6 +224,25 @@ export type GrowthLead = {
   updated_at: string;
 };
 
+export type PlatformMetaLead = {
+  id: string;
+  external_id: string;
+  source: 'csv' | 'manual' | 'api';
+  full_name: string;
+  email: string;
+  phone: string;
+  campaign: string;
+  submitted_at: string;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type PlatformMarketingSettings = {
+  id: boolean;
+  ad_spend_inr: number;
+  updated_at: string;
+};
+
 export type OccupancyCell = Bed & {
   room_name: string;
   tenant?: Pick<Tenant, 'id' | 'full_name' | 'monthly_rent'> | null;
@@ -255,6 +274,8 @@ export type Database = {
       contact_inquiries: Table<ContactInquiry>;
       user_feedback: Table<UserFeedback, UserFeedbackInsert>;
       growth_leads: Table<GrowthLead>;
+      platform_meta_leads: Table<PlatformMetaLead>;
+      platform_marketing_settings: Table<PlatformMarketingSettings>;
     };
     Views: Record<string, never>;
     Functions: {
@@ -286,6 +307,9 @@ export type Database = {
       rpc_add_invoice_charge: { Args: { p_invoice_id: string; p_label: string; p_amount: number }; Returns: undefined };
       rpc_platform_dashboard: { Args: Record<string, never>; Returns: Json };
       rpc_platform_activity: { Args: Record<string, never>; Returns: Json };
+      rpc_platform_marketing_funnel: { Args: Record<string, never>; Returns: Json };
+      rpc_record_marketing_touch: { Args: { p_visitor_id: string; p_source: string; p_medium: string; p_campaign: string; p_fbclid: string }; Returns: undefined };
+      rpc_claim_signup_attribution: { Args: { p_source: string; p_medium: string; p_campaign: string; p_fbclid: string; p_landed_at: string }; Returns: undefined };
       rpc_track_platform_visit: { Args: { p_visitor_id: string; p_session_id: string; p_path: string }; Returns: undefined };
       rpc_platform_list_owners: { Args: Record<string, never>; Returns: Json };
       rpc_platform_set_owner_active: { Args: { p_owner_id: string; p_active: boolean }; Returns: undefined };

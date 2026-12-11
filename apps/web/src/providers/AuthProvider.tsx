@@ -1,6 +1,7 @@
 'use client';
 
 import { env } from '@/lib/env';
+import { getAttribution } from '@/lib/attribution';
 import { getSupabase } from '@/lib/supabase/client';
 import type { Session, User } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -87,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       signUp: async (email, password, fullName, phone, pgName) => {
         const digits = (phone ?? '').replace(/\D/g, '').slice(-10);
+        const attribution = getAttribution();
         const { error } = await getSupabase().auth.signUp({
           email: email.trim(),
           password,
@@ -96,6 +98,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               ...(digits.length === 10 ? { phone: digits } : {}),
               // Prefills the first-property dialog after email confirmation.
               ...(pgName?.trim() ? { pg_name: pgName.trim() } : {}),
+              ...(attribution ? {
+                signup_utm_source: attribution.utm_source,
+                signup_utm_medium: attribution.utm_medium,
+                signup_utm_campaign: attribution.utm_campaign,
+                signup_fbclid: attribution.fbclid,
+              } : {}),
             },
             emailRedirectTo: `${env.siteUrl}/auth/callback`,
           },

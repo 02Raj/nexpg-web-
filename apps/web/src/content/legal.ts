@@ -17,6 +17,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Property and operations data you enter: building name, address, city, state, rooms, beds, tenant names and contacts, rent amounts, bill status, and security deposits. That data belongs to your account. Other owners cannot see it.',
       'If you email or WhatsApp us, we receive whatever you send (for example a screenshot of an error). We use that only to reply and fix the issue.',
       'Technical logs: browser type, approximate time of requests, and crash or error messages needed to keep the service up. We do not sell this.',
+      'If you submit a Meta lead form or allow optional analytics, we may store the contact details you submitted, ad source and campaign tags, click ID, page path, and visit times to understand whether a lead created an account. Platform admins can review these records.',
     ],
   },
   {
@@ -38,7 +39,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     heading: 'Cookies',
     paragraphs: [
       'We use strictly necessary cookies or similar storage so you stay signed in and so the site remembers cookie choices you make. We do not run advertising pixels on the marketing site today.',
-      'If you allow optional analytics, we store a browser ID, visited page path and visit times. The platform admin can see this activity and your account name when you are signed in. We do not store IP addresses in the analytics tables.',
+      'If you allow optional analytics, we store a browser ID, visited page path, visit times, and ad tags such as UTM parameters or fbclid. The platform admin can see this activity and your account name when you are signed in. We do not store IP addresses in the analytics tables.',
       'You can review choices on the Cookie preferences page. Turning off necessary storage will stop login from working.',
     ],
   },
@@ -169,7 +170,7 @@ export const COOKIE_SECTIONS: LegalSection[] = [
   {
     heading: 'Optional',
     paragraphs: [
-      'With Optional on, our first-party analytics records a browser ID, page path and visit times for admin activity reports. Signed-in visits can be linked to your owner account. Tracking stops when you turn Optional off. We do not load third-party analytics or ads on the marketing site.',
+      'With Optional on, our first-party analytics records a browser ID, page path, visit times, and any ad tags in the URL for admin activity reports. Signed-in visits can be linked to your owner account. Tracking stops when you turn Optional off. We do not load third-party analytics or ads on the marketing site.',
     ],
   },
   {
