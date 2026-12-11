@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { MAILTO, SHOW_PUBLIC_SUPPORT_PHONE, WHATSAPP_URL } from '@/content/contact';
-import { CookieBanner } from '@/components/marketing/CookieBanner';
 import { WhatsAppFab } from '@/components/marketing/WhatsAppFab';
 import s from './marketing.module.css';
 
@@ -175,7 +174,6 @@ export function MarketingFooter() {
           </p>
         </div>
       </footer>
-      <CookieBanner />
       {SHOW_PUBLIC_SUPPORT_PHONE ? <WhatsAppFab /> : null}
     </>
   );

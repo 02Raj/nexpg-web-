@@ -37,6 +37,7 @@ export const keys = {
   contactInquiries: ['contact-inquiries'] as const,
   userFeedback: ['user-feedback'] as const,
   platformDashboard: ['platform-dashboard'] as const,
+  platformActivity: ['platform-activity'] as const,
   platformOwners: ['platform-owners'] as const,
   ownerProfile: ['owner-profile'] as const,
 };

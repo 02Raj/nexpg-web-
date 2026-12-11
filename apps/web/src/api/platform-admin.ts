@@ -48,6 +48,38 @@ export type PlatformDashboard = {
   signups_by_day: { day: string; count: number }[];
 };
 
+export type PlatformVisitSession = {
+  id: string;
+  visitor_id: string;
+  owner_id: string | null;
+  full_name: string | null;
+  email: string | null;
+  started_at: string;
+  last_seen_at: string;
+  last_path: string;
+  page_views: number;
+  returning: boolean;
+};
+
+export type PlatformActivity = {
+  as_of: string;
+  live_visitors: number;
+  live_owners: number;
+  visitors_today: number;
+  new_visitors_today: number;
+  returning_visitors_today: number;
+  visitors_yesterday: number;
+  active_owners_today: number;
+  sessions: PlatformVisitSession[];
+  visitors_by_day: { day: string; count: number }[];
+};
+
+export async function fetchPlatformActivity(): Promise<PlatformActivity> {
+  const { data, error } = await getSupabase().rpc('rpc_platform_activity');
+  if (error) throw error;
+  return data as PlatformActivity;
+}
+
 export async function fetchMyOwnerProfile(): Promise<OwnerProfile | null> {
   const supabase = getSupabase();
   const { data, error } = await supabase.from('owner_profiles').select('*').maybeSingle();

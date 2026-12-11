@@ -1,4 +1,4 @@
-export const LEGAL_UPDATED = '11 September 2026';
+export const LEGAL_UPDATED = '11 December 2026';
 
 export type LegalSection = { heading: string; paragraphs: string[] };
 
@@ -38,6 +38,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     heading: 'Cookies',
     paragraphs: [
       'We use strictly necessary cookies or similar storage so you stay signed in and so the site remembers cookie choices you make. We do not run advertising pixels on the marketing site today.',
+      'If you allow optional analytics, we store a browser ID, visited page path and visit times. The platform admin can see this activity and your account name when you are signed in. We do not store IP addresses in the analytics tables.',
       'You can review choices on the Cookie preferences page. Turning off necessary storage will stop login from working.',
     ],
   },
@@ -168,7 +169,7 @@ export const COOKIE_SECTIONS: LegalSection[] = [
   {
     heading: 'Optional',
     paragraphs: [
-      'We do not currently load third-party analytics or ads on the marketing site. If we add a privacy-respecting analytics tool later, it will only run if you switch Optional on in Cookie preferences.',
+      'With Optional on, our first-party analytics records a browser ID, page path and visit times for admin activity reports. Signed-in visits can be linked to your owner account. Tracking stops when you turn Optional off. We do not load third-party analytics or ads on the marketing site.',
     ],
   },
   {

@@ -25,7 +25,7 @@ export function CookiePreferences() {
         <input type="checkbox" checked={optional} onChange={(e) => { setOptional(e.target.checked); setSaved(false); }} />
         <span>
           <strong>Optional analytics</strong>
-          <span className={p.hint}>Off by default. We do not load analytics today; this switch is ready if we add a privacy-respecting tool later.</span>
+          <span className={p.hint}>Off by default. When enabled, we record a browser ID, page path, and visit times for the admin portal. Signed-in visits can show your owner account. We do not store IP addresses in analytics.</span>
         </span>
       </label>
       <button

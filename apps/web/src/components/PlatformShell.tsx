@@ -2,13 +2,16 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Mail, MessageSquare, Send, Smartphone, Users, Video } from 'lucide-react';
+import { Activity, LayoutDashboard, Mail, MessageSquare, Send, Smartphone, Users, Video } from 'lucide-react';
 import styles from './platform-shell.module.css';
+import { Megaphone } from 'lucide-react';
 
 const NAV = [
   { href: '/platform/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/platform/activity', label: 'Live activity', icon: Activity },
   { href: '/platform/owners', label: 'PG owners', icon: Users },
   { href: '/platform/leads', label: 'Growth & Leads', icon: Send },
+  { href: '/platform/marketing', label: 'Marketing & Ads', icon: Megaphone },
   { href: '/platform/contact', label: 'Contact inbox', icon: Mail },
   { href: '/platform/feedback', label: 'Owner feedback', icon: MessageSquare },
   { href: '/platform/apk-requests', label: 'Android APK', icon: Smartphone },

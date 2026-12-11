@@ -285,6 +285,8 @@ export type Database = {
       rpc_waive_late_fee: { Args: { p_invoice_id: string }; Returns: undefined };
       rpc_add_invoice_charge: { Args: { p_invoice_id: string; p_label: string; p_amount: number }; Returns: undefined };
       rpc_platform_dashboard: { Args: Record<string, never>; Returns: Json };
+      rpc_platform_activity: { Args: Record<string, never>; Returns: Json };
+      rpc_track_platform_visit: { Args: { p_visitor_id: string; p_session_id: string; p_path: string }; Returns: undefined };
       rpc_platform_list_owners: { Args: Record<string, never>; Returns: Json };
       rpc_platform_set_owner_active: { Args: { p_owner_id: string; p_active: boolean }; Returns: undefined };
       rpc_platform_delete_owner: { Args: { p_owner_id: string }; Returns: undefined };

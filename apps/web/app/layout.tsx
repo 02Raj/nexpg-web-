@@ -3,6 +3,8 @@ import { fontClassNames } from './fonts';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { ToastViewport } from '@/components/ToastViewport';
+import { VisitTracker } from '@/components/VisitTracker';
+import { CookieBanner } from '@/components/marketing/CookieBanner';
 import type { Metadata, Viewport } from 'next';
 import {
   DEFAULT_DESCRIPTION,
@@ -98,7 +100,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <QueryProvider>
           <AuthProvider>
+            <VisitTracker />
             {children}
+            <CookieBanner />
             <ToastViewport />
           </AuthProvider>
         </QueryProvider>

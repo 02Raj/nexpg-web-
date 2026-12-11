@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { sanitizeAuthNext } from '@/lib/auth-redirect';
+import { captureAttribution, trackMetaPixelEvent } from '@/lib/attribution';
 import styles from '../auth.module.css';
 
 function GoogleIcon() {
@@ -41,6 +42,7 @@ export default function SignupPage() {
   const [nextParam, setNextParam] = useState<string | null>(null);
   useEffect(() => {
     setNextParam(new URLSearchParams(window.location.search).get('next'));
+    captureAttribution();
   }, []);
   const returnTo = sanitizeAuthNext(nextParam);
   const loginHref = `/login?next=${encodeURIComponent(returnTo)}`;
@@ -86,6 +88,7 @@ export default function SignupPage() {
     setBusy(true);
     try {
       await signUp(email, password, fullName, phoneDigits || undefined, pgName);
+      trackMetaPixelEvent('CompleteRegistration', { content_name: pgName });
       void fetch('/api/auth/welcome', { method: 'POST', keepalive: true }).catch(() => {});
       toast.success('Account created — check your email to confirm.');
       setDone(true);

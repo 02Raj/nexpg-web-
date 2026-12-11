@@ -1,6 +1,7 @@
 'use client';
 
-import { fetchPlatformDashboard } from '@/api/platform-admin';
+import { fetchPlatformActivity, fetchPlatformDashboard } from '@/api/platform-admin';
+import Link from 'next/link';
 import { PageSkeleton } from '@/components/Loading';
 import { keys } from '@/lib/query';
 import { useToastOnError } from '@/hooks/useToastOnError';
@@ -22,6 +23,7 @@ export default function PlatformDashboardPage() {
     queryKey: keys.platformDashboard,
     queryFn: fetchPlatformDashboard,
   });
+  const activity = useQuery({ queryKey: keys.platformActivity, queryFn: fetchPlatformActivity, refetchInterval: 30_000 });
 
   useToastOnError(q.error, 'Could not load dashboard');
 
@@ -35,6 +37,17 @@ export default function PlatformDashboardPage() {
 
   return (
     <div className={layout.dashboard}>
+      <section className={layout.panel}>
+        <h2 className="section">Visitor activity <Link href="/platform/activity" style={{ float: 'right', fontSize: 14 }}>View details →</Link></h2>
+        {activity.data ? <div className={layout.statGrid}>
+          <StatCard label="Live visitors" value={activity.data.live_visitors} hint="Last 2 minutes" />
+          <StatCard label="Live web owners" value={activity.data.live_owners} />
+          <StatCard label="Visitors today" value={activity.data.visitors_today} />
+          <StatCard label="New today" value={activity.data.new_visitors_today} />
+          <StatCard label="Returning today" value={activity.data.returning_visitors_today} />
+          <StatCard label="Yesterday" value={activity.data.visitors_yesterday} />
+        </div> : <p className="bodyMuted">Activity data will appear after the database migration is applied and visitors opt in.</p>}
+      </section>
       <div className={layout.statGrid}>
         <StatCard label="Total PG owners" value={d.total_owners} />
         <StatCard label="Active owners" value={d.active_owners} hint="Can use web & app" />

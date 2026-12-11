@@ -8,8 +8,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 
 function pageTitle(pathname: string) {
+  if (pathname.startsWith('/platform/activity')) return 'Live activity';
   if (pathname.startsWith('/platform/owners')) return 'PG owners';
   if (pathname.startsWith('/platform/leads')) return 'Growth & Leads';
+  if (pathname.startsWith('/platform/marketing')) return 'Marketing & Meta Ads';
   if (pathname.startsWith('/platform/contact')) return 'Contact inbox';
   if (pathname.startsWith('/platform/feedback')) return 'Owner feedback';
   if (pathname.startsWith('/platform/apk-requests')) return 'Android APK requests';
