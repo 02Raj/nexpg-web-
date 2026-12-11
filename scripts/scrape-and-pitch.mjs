@@ -11,7 +11,11 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const RAPIDROUTER_API_KEY = process.env.RAPIDROUTER_API_KEY || 'sk-rr-v1-eIDjjYBIT7yvqYoa1SJt8YCqwCEETISN';
+const RAPIDROUTER_API_KEY = process.env.RAPIDROUTER_API_KEY?.trim();
+if (!RAPIDROUTER_API_KEY) {
+  console.error('RAPIDROUTER_API_KEY is required. Set it in your environment before running this script.');
+  process.exit(1);
+}
 const RAPIDROUTER_BASE_URL = 'https://rapidrouter.ai/api/v1';
 const RAPIDROUTER_MODEL = 'google/gemma-4-31b-it:free';
 

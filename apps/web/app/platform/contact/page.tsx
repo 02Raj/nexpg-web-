@@ -211,7 +211,7 @@ export default function PlatformContactPage() {
             </div>
           ) : (
             <p className="small" style={{ margin: 0, color: 'var(--ink-muted)' }}>
-              Uses Sarvam only when you click Draft — keeps credits low. Set SARVAM_API_KEY on Vercel.
+              AI drafting is temporarily unavailable. Please try again later.
             </p>
           )}
         </div>

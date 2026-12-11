@@ -1,3 +1,5 @@
+import 'server-only';
+
 const SARVAM_CHAT_URL = 'https://api.sarvam.ai/v1/chat/completions';
 
 export type SarvamChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };

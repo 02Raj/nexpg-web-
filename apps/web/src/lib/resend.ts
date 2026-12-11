@@ -58,11 +58,10 @@ export async function sendResendEmail(input: SendResendEmailInput): Promise<Send
   });
 
   if (!response.ok) {
+    // Upstream body may echo recipient addresses or key metadata: log only.
     const errorBody = await response.text().catch(() => '');
-    return {
-      ok: false,
-      error: `Resend API error (${response.status}): ${errorBody || response.statusText}`,
-    };
+    console.error(`[resend] send failed (${response.status}):`, errorBody || response.statusText);
+    return { ok: false, error: `Resend API error (${response.status})` };
   }
 
   const payload = (await response.json().catch(() => ({}))) as { id?: string };

@@ -59,7 +59,11 @@ export async function POST(req: Request) {
 
     return NextResponse.json(result);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'ImageKit upload failed';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[api/upload] ImageKit upload failed:', err);
+    const notConfigured = err instanceof Error && err.message.includes('not configured');
+    return NextResponse.json(
+      { error: notConfigured ? 'Image service unavailable' : 'Upload failed' },
+      { status: 503 }
+    );
   }
 }

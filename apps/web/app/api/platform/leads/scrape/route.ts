@@ -226,6 +226,7 @@ export async function POST(req: Request) {
 
   if (error) {
     // If Supabase table isn't migrated, return the generated leads directly for local display
+    console.error('[api/platform/leads/scrape] insert failed:', error);
     return NextResponse.json({
       message: successMessage,
       count: leadsToInsert.length,

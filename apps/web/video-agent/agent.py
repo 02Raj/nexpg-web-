@@ -104,8 +104,18 @@ def probe_size(path: Path) -> tuple[int, int]:
     return int(w), int(h)
 
 
+_SAFE_LABEL = re.compile(r"[^A-Za-z0-9 .,!?&()\-]")
+
+
 def _drawtext_escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'").replace("%", "\\%")
+    """Make LLM text inert inside an ffmpeg filtergraph string.
+
+    Anything that can terminate the filter, open an option or start a second
+    filter (, ; [ ] = " ' \\ : %) is stripped before escaping the rest, so a
+    crafted model reply cannot inject filter arguments.
+    """
+    cleaned = _SAFE_LABEL.sub(" ", text)
+    return re.sub(r" +", " ", cleaned).strip().replace(":", "\\:").replace("%", "\\%")
 
 
 def duration(path: Path) -> float:
@@ -129,13 +139,22 @@ def duration(path: Path) -> float:
 
 def concat_av(parts: list[Path], dest: Path, audio: bool = False) -> None:
     listfile = dest.with_suffix(".txt")
+    resolved = [p.resolve() for p in parts]
+    # Only files already inside the video-agent tree may enter the concat list,
+    # so -safe 1 keeps working without trusting model- or env-supplied paths.
+    root = CLIPS.parent.resolve()
+    for p in resolved:
+        if root not in p.parents:
+            raise RuntimeError(f"Refusing to concatenate file outside {root}: {p.name}")
+        if "'" in p.as_posix() or "\n" in p.as_posix():
+            raise RuntimeError(f"Refusing to concatenate file with unsafe name: {p.name}")
     listfile.write_text(
-        "".join(f"file '{p.resolve().as_posix()}'\n" for p in parts),
+        "".join(f"file '{p.as_posix()}'\n" for p in resolved),
         encoding="utf-8",
     )
     codec = ["-c", "copy"] if not audio else ["-c:a", "pcm_s16le"]
     run(
-        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", listfile.name, *codec, dest.name],
+        ["ffmpeg", "-y", "-f", "concat", "-safe", "1", "-i", listfile.name, *codec, dest.name],
         cwd=dest.parent,
     )
 

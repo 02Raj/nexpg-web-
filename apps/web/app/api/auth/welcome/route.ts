@@ -42,7 +42,7 @@ export async function POST() {
         return NextResponse.json({ sent: false, reason: 'not_configured' });
       }
       console.error('Failed to send welcome email:', result.error);
-      return NextResponse.json({ sent: false, error: result.error }, { status: 502 });
+      return NextResponse.json({ sent: false, error: 'Failed to send welcome email' }, { status: 502 });
     }
 
     await supabase.auth.updateUser({

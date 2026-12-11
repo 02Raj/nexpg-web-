@@ -16,6 +16,7 @@
   "dependencies": {
     "@nexpg/shared": "*",
     "@supabase/ssr": "^0.8.0",
+    "server-only": "^0.0.1",
     "@supabase/supabase-js": "^2.109.0",
     "@tanstack/react-query": "^5.102.8",
     "lucide-react": "^1.39.0",

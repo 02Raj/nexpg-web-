@@ -1,6 +1,6 @@
-import crypto from 'node:crypto';
+import 'server-only';
 
-export type ImageKitUploadResult = {
+type ImageKitUploadResult = {
   fileId: string;
   name: string;
   url: string;
@@ -10,15 +10,21 @@ export type ImageKitUploadResult = {
   size: number;
 };
 
+function imageKitPrivateKey(): string {
+  const key = process.env.IMAGEKIT_PRIVATE_KEY?.trim();
+  if (!key) throw new Error('IMAGEKIT_PRIVATE_KEY is not configured');
+  return key;
+}
+
+export type { ImageKitUploadResult };
+
 export async function uploadToImageKit(options: {
   file: string; // base64 string or data URI
   fileName: string;
   folder?: string;
   useUniqueFileName?: boolean;
 }): Promise<ImageKitUploadResult> {
-  const privateKey =
-    process.env.IMAGEKIT_PRIVATE_KEY?.trim() ||
-    'private_PkrMol0KgxOnMemwf5oyb2DwMSY=';
+  const privateKey = imageKitPrivateKey();
 
   const authHeader = `Basic ${Buffer.from(privateKey + ':').toString('base64')}`;
 
@@ -64,23 +70,4 @@ export async function uploadToImageKit(options: {
   };
 }
 
-/**
- * Generates ImageKit client-side auth parameters if using ImageKit client SDK
- */
-export function getImageKitAuthParams(): {
-  token: string;
-  expire: number;
-  signature: string;
-} {
-  const privateKey =
-    process.env.IMAGEKIT_PRIVATE_KEY?.trim() ||
-    'private_PkrMol0KgxOnMemwf5oyb2DwMSY=';
-  const token = crypto.randomUUID();
-  const expire = Math.floor(Date.now() / 1000) + 1800; // 30 minutes
-  const signature = crypto
-    .createHmac('sha1', privateKey)
-    .update(token + expire)
-    .digest('hex');
 
-  return { token, expire, signature };
-}

@@ -46,8 +46,12 @@ export async function POST(req: Request) {
     });
 
     if (!result.ok) {
-      const status = result.skipped ? 500 : 502;
-      return NextResponse.json({ error: result.error }, { status });
+      console.error('[api/platform/leads/send-email] provider failed:', result.error);
+      const status = result.skipped ? 503 : 502;
+      return NextResponse.json(
+        { error: result.skipped ? 'Email service unavailable' : 'Failed to send outreach email' },
+        { status }
+      );
     }
 
     let updatedLead = null;

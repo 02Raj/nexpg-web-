@@ -1,8 +1,14 @@
-﻿import requests
+﻿import os
+import sys
+import requests
 
 url = 'https://api.sarvam.ai/text-to-speech'
+api_key = os.environ["SARVAM_API_KEY"].strip() if os.environ.get("SARVAM_API_KEY") else ""
+if not api_key:
+    print("SARVAM_API_KEY is required. Set it in your environment (or video-agent/.env) before running.", file=sys.stderr)
+    raise SystemExit(1)
 headers = {
-    'api-subscription-key': 'sk_ernivt1p_T9igElZrIrHxZ1zxpu77PPza',
+    'api-subscription-key': api_key,
     'Content-Type': 'application/json'
 }
 payload = {

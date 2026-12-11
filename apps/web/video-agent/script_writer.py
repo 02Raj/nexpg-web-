@@ -48,7 +48,9 @@ def _parse_json(text: str) -> dict[str, Any]:
 
 def _fix_clips(data: dict, tags: list[str]) -> dict:
     for s in data.get("scenes", []):
-        if s.get("clip") not in tags:
+        clip = s.get("clip")
+        # Model output is untrusted: never carry a path separator or traversal.
+        if not isinstance(clip, str) or clip not in tags or "/" in clip or "\\" in clip or clip.startswith("."):
             s["clip"] = tags[0]
     if not data.get("hashtags"):
         data["hashtags"] = load_brand()["default_hashtags"]

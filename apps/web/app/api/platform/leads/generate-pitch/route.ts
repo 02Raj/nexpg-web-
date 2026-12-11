@@ -96,7 +96,11 @@ export async function POST(req: Request) {
       email_body: updates.email_body,
     });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Error generating pitch';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    console.error('[api/platform/leads/generate-pitch] failed:', err);
+    const notConfigured = err instanceof Error && err.message.includes('not configured');
+    return NextResponse.json(
+      { error: notConfigured ? 'AI service unavailable' : 'Error generating pitch' },
+      { status: 503 }
+    );
   }
 }

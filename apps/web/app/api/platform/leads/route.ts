@@ -153,7 +153,8 @@ export async function POST(req: Request) {
     .select('*');
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('[api/platform/leads] insert failed:', error);
+    return NextResponse.json({ error: 'Could not save leads' }, { status: 500 });
   }
 
   return NextResponse.json({ inserted: data?.length ?? 0, leads: data ?? [] });
@@ -205,7 +206,8 @@ export async function PATCH(req: Request) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('[api/platform/leads] update failed:', error);
+    return NextResponse.json({ error: 'Could not update lead' }, { status: 500 });
   }
 
   return NextResponse.json({ lead: data });

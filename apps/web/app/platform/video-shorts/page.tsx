@@ -12,14 +12,14 @@ export default function PlatformVideoShortsPage() {
       <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '24px 0' }} />
 
       <h2 className="section" style={{ fontSize: '1.1rem', marginTop: 24, marginBottom: 12 }}>
-        Step 1 — Sarvam key (ek baar)
+        Step 1 — API key (ek baar)
       </h2>
       <p className="bodyMuted">
-        <code>P:\nexpg-web-\.env.local</code> mein pehle se ho to theek. Nahi to <code>P:\nexpg-web-\video-agent\.env</code> banao:
+        Pehle se configured ho to theek. Nahi to <code>video-agent</code> folder mein local env file banao (format <code>video-agent/.env.example</code> mein dekho):
       </p>
       <pre style={{ background: 'var(--surface-elevated, #111)', padding: 16, borderRadius: 8, overflow: 'auto', fontSize: 13, marginTop: 12, marginBottom: 24 }}>
-{`SARVAM_API_KEY=sk_...   # same key jo Vercel / app mein hai
-BRAND=runmypg`}
+{`# video-agent/.env  — variables ke naam .env.example se copy karo
+# values kisi ke saath share na karo`}
       </pre>
 
       <h2 className="section" style={{ fontSize: '1.1rem', marginTop: 24, marginBottom: 12 }}>

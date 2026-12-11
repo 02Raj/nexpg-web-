@@ -1,3 +1,5 @@
+import 'server-only';
+
 export type SerperPlace = {
   position?: number;
   title: string;
@@ -31,9 +33,8 @@ export async function searchSerperPlaces(
   query: string,
   options?: { gl?: string; hl?: string }
 ): Promise<SerperPlace[]> {
-  const apiKey =
-    process.env.SERPER_API_KEY?.trim() ||
-    '248c8d8f6be2de2ba7c1b09680a094da3ef20048';
+  const apiKey = process.env.SERPER_API_KEY?.trim();
+  if (!apiKey) throw new Error('SERPER_API_KEY is not configured');
 
   const res = await fetch('https://google.serper.dev/places', {
     method: 'POST',
@@ -52,7 +53,6 @@ export async function searchSerperPlaces(
     const errorText = await res.text();
     throw new Error(`Serper API error: ${res.status} - ${errorText}`);
   }
-
   const json = (await res.json()) as { places?: SerperPlace[] };
   return json.places ?? [];
 }

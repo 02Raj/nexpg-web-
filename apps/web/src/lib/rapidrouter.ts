@@ -1,3 +1,5 @@
+import 'server-only';
+
 export type RapidRouterChatMessage = {
   role: 'system' | 'user' | 'assistant';
   content: string;
@@ -9,9 +11,8 @@ export async function rapidrouterChatCompletion(options: {
   maxTokens?: number;
   temperature?: number;
 }): Promise<string> {
-  const apiKey =
-    process.env.RAPIDROUTER_API_KEY?.trim() ||
-    'sk-rr-v1-eIDjjYBIT7yvqYoa1SJt8YCqwCEETISN';
+  const apiKey = process.env.RAPIDROUTER_API_KEY?.trim();
+  if (!apiKey) throw new Error('RAPIDROUTER_API_KEY is not configured');
   const baseUrl =
     process.env.RAPIDROUTER_BASE_URL?.trim() || 'https://rapidrouter.ai/api/v1';
   const model =
