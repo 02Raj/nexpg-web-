@@ -15,8 +15,22 @@ type GraphLead = {
 type GraphPage = {
   data?: GraphLead[];
   paging?: { cursors?: { after?: string }; next?: string };
-  error?: { message?: string };
+  error?: { message?: string; code?: number; type?: string };
 };
+
+/**
+ * Never answer 502/504 here: Cloudflare in front of www.runmypg.in swaps those for its own
+ * "Bad gateway" page, so the admin would never see why the sync failed.
+ * 424 = an upstream (Meta) dependency refused; 500 = our side failed.
+ */
+const UPSTREAM_FAILED = 424;
+
+function metaHint(code?: number): string {
+  if (code === 190) return 'The access token is expired or invalid — generate a long-lived Page access token.';
+  if (code === 10 || code === 200) return 'The token lacks the leads_retrieval permission or is not a Page token for the page that owns the form.';
+  if (code === 100) return 'A form ID in META_LEAD_FORM_IDS is wrong or not visible to this token.';
+  return 'Check the Page token, form IDs and leads_retrieval permission.';
+}
 
 function config() {
   const formIds = (process.env.META_LEAD_FORM_IDS ?? '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -65,9 +79,14 @@ export async function POST() {
           cache: 'no-store',
           signal: AbortSignal.timeout(12_000),
         });
-        const page = await response.json() as GraphPage;
+        const page = (await response.json().catch(() => ({}))) as GraphPage;
         if (!response.ok || page.error) {
-          return NextResponse.json({ error: `Meta API rejected the request (${response.status}). Check Page token, form ID, and leads_retrieval permission.` }, { status: 502 });
+          const metaMessage = page.error?.message ? ` Meta says: “${page.error.message}”.` : '';
+          console.error(`[meta-sync] form ${formId} rejected (${response.status}):`, page.error ?? response.statusText);
+          return NextResponse.json(
+            { error: `Meta API rejected form ${formId} (${response.status}).${metaMessage} ${metaHint(page.error?.code)}` },
+            { status: UPSTREAM_FAILED },
+          );
         }
         const leads: MetaLeadInput[] = (page.data ?? []).map((lead) => {
           const fields = new Map((lead.field_data ?? []).map((f) => [f.name.toLowerCase(), f.values?.[0] ?? '']));
@@ -93,7 +112,14 @@ export async function POST() {
       if (pages >= 10) break;
     }
     return NextResponse.json({ processed, pages, hasMore });
-  } catch {
-    return NextResponse.json({ error: 'Meta sync failed. Check database migration, credentials, and network access.' }, { status: 502 });
+  } catch (err) {
+    console.error('[meta-sync] failed:', err);
+    const raw = err && typeof err === 'object' && 'message' in err ? String((err as { message: unknown }).message) : '';
+    const detail = /relation .* does not exist|platform_meta_leads/i.test(raw)
+      ? 'The platform_meta_leads table is missing — apply migration 20261211100000_marketing_attribution.sql.'
+      : /timeout|aborted/i.test(raw)
+        ? 'Meta did not respond in time. Try again.'
+        : raw || 'Check database migration, credentials and network access.';
+    return NextResponse.json({ error: `Meta sync failed. ${detail}` }, { status: 500 });
   }
 }

@@ -59,6 +59,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ draft });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Draft failed';
-    return NextResponse.json({ error: message }, { status: 502 });
+    return NextResponse.json({ error: message }, { status: 424 });
   }
 }
