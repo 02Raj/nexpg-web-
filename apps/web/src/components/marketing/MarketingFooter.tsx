@@ -16,6 +16,16 @@ export function MarketingFooter() {
             <p className={s.footerDesc}>
               Owner software for Indian PGs and hostels. Tenants, rooms, occupancy, rent and deposits — on the web and on Android.
             </p>
+            <div style={{ marginTop: 14 }}>
+              <a href="https://indieship.app/products/runmypg" target="_blank" rel="noopener noreferrer">
+                <img
+                  src="https://indieship.app/badges/runmypg.svg?theme=light"
+                  alt="Featured on IndieShip"
+                  width={260}
+                  height={54}
+                />
+              </a>
+            </div>
           </div>
           <div>
             <p className={s.footerColTitle}>Product</p>
