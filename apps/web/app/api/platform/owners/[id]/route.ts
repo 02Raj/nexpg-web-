@@ -31,6 +31,22 @@ export async function DELETE(
       );
     }
 
+    // Delete only from Trash: an owner must be moved to trash (deactivated) first.
+    const { data: target, error: targetErr } = await supabase
+      .from('owner_profiles')
+      .select('is_active')
+      .eq('id', ownerId)
+      .maybeSingle();
+    if (targetErr) {
+      return NextResponse.json({ error: targetErr.message }, { status: 400 });
+    }
+    if (target?.is_active) {
+      return NextResponse.json(
+        { error: 'Move this owner to trash first. Only owners in Trash can be deleted forever.' },
+        { status: 409 }
+      );
+    }
+
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
     if (serviceRoleKey && env.supabaseUrl) {
       const admin = createAdminClient(env.supabaseUrl, serviceRoleKey, {

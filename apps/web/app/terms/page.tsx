@@ -5,7 +5,7 @@ import { pageMetadata } from '@/lib/seo';
 export const metadata = pageMetadata({
   title: 'Terms of Service',
   description:
-    'Terms for using RunMyPG’s PG owner console and Android app in India. Free in beta. Not a payment gateway, room-listing site or tenant portal.',
+    'Terms for using RunMyPG’s PG owner console and Android app in India. Free to use. Not a payment gateway, room-listing site or tenant portal.',
   path: '/terms',
 });
 

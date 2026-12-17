@@ -68,7 +68,7 @@ export default function AboutPage() {
               <p>
                 We started RunMyPG to replace that mess with one owner console: rooms and beds, tenants,
                 monthly bills, security deposits. There is a web dashboard and an Android app. It is
-                free while we are in beta.
+                free to use.
               </p>
             </div>
           </div>

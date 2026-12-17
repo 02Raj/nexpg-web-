@@ -14,17 +14,15 @@ export default function AppleIcon() {
           alignItems: 'center',
           justifyContent: 'center',
           background: '#16302B',
-          borderRadius: 36,
         }}
       >
-        <svg width="180" height="180" viewBox="0 0 32 32">
-          <rect x="7.2" y="5" width="17.6" height="2.2" rx="0.4" fill="#F7F5F1" />
-          <rect x="8" y="6.4" width="16" height="20.2" rx="1.1" fill="#F7F5F1" />
-          <rect x="10.2" y="8.6" width="4" height="3.1" rx="0.35" fill="#16302B" />
-          <rect x="17.8" y="8.6" width="4" height="3.1" rx="0.35" fill="#16302B" />
-          <rect x="10.2" y="13.4" width="4" height="3.1" rx="0.35" fill="#16302B" />
-          <rect x="17.8" y="13.4" width="4" height="3.1" rx="0.35" fill="#16302B" />
-          <rect x="13.6" y="21.2" width="4.8" height="5.4" rx="0.45" fill="#C97A2B" />
+        <svg width="180" height="180" viewBox="0.65 0 32 32">
+          <path
+            fill="#F7F5F1"
+            fillRule="evenodd"
+            d="M9.4 6.6h7.6a5.8 5.8 0 0 1 0 11.6h-3.3v6.1a1 1 0 0 1-1 1H10.4a1 1 0 0 1-1-1V6.6Zm4.3 3.8v4h3.2a2 2 0 0 0 0-4h-3.2Z"
+          />
+          <path fill="#C97A2B" d="M15.2 17.6h4.6l4.1 6.6a.8.8 0 0 1-.7 1.2h-3.5a1 1 0 0 1-.85-.47L15.2 17.6Z" />
         </svg>
       </div>
     ),

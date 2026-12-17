@@ -300,7 +300,7 @@ export async function sendLeadOutreachEmail(params: {
               <td style="padding:14px 32px;background-color:#efebe3;border-top:1px solid #e6e2da;font-size:12px;color:#5f716d;">
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                   <tr>
-                    <td>RunMyPG &middot; PG Management Software</td>
+                    <td>RunMyPG &middot; PG Management Software<br/><span style="font-size:11px;">Not useful for you? Reply &ldquo;unsubscribe&rdquo; and we won&rsquo;t email you again.</span></td>
                     <td align="right"><a href="${escapeHtml(siteUrl)}" style="color:#16302b;text-decoration:none;font-weight:600;">runmypg.in</a></td>
                   </tr>
                 </table>
@@ -313,7 +313,7 @@ export async function sendLeadOutreachEmail(params: {
   </body>
 </html>`;
 
-  const text = [trimmedHeadline, '', params.body.trim(), '', `— Divyansh Raj, Founder, RunMyPG (${siteUrl})`]
+  const text = [trimmedHeadline, '', params.body.trim(), '', `— Divyansh Raj, Founder, RunMyPG (${siteUrl})`, '', 'Not useful for you? Reply "unsubscribe" and we will not email you again.']
     .filter((line, idx, arr) => !(line === '' && (idx === 0 || arr[idx - 1] === '')))
     .join('\n');
 

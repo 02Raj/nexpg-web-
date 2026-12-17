@@ -324,12 +324,25 @@ export type UserFeedbackInsert = {
   app_version?: string | null;
 };
 
+export type GrowthLeadEmailSource = 'website' | 'search' | 'manual' | 'maps';
+
 export type GrowthLead = {
   id: string;
   name: string;
   owner_name: string | null;
-  phone: string;
+  phone: string | null;
+  /** Generated in the DB: last 10 digits of phone. Read-only. */
+  phone_key?: string | null;
   email?: string | null;
+  email_source?: GrowthLeadEmailSource | null;
+  email_checked_at?: string | null;
+  place_cid?: string | null;
+  website?: string | null;
+  do_not_contact?: boolean;
+  /** Messages sent so far (WhatsApp clicks + emails). */
+  touch_count?: number;
+  /** IST date the next follow-up is due; null = no more follow-ups. */
+  next_follow_up_on?: string | null;
   city: string;
   area: string | null;
   source: string;
@@ -339,6 +352,17 @@ export type GrowthLead = {
   notes: string | null;
   last_contacted_at: string | null;
   created_at: string;
+  updated_at: string;
+};
+
+export type GrowthLeadCityCursor = {
+  city_key: string;
+  city: string;
+  localities: string[];
+  step: number;
+  exhausted: boolean;
+  runs: number;
+  last_run_at: string | null;
   updated_at: string;
 };
 
@@ -398,6 +422,7 @@ export type Database = {
       contact_inquiries: Table<ContactInquiry>;
       user_feedback: Table<UserFeedback, UserFeedbackInsert>;
       growth_leads: Table<GrowthLead>;
+      growth_lead_city_cursor: Table<GrowthLeadCityCursor>;
       platform_meta_leads: Table<PlatformMetaLead>;
       platform_marketing_settings: Table<PlatformMarketingSettings>;
     };

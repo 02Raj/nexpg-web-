@@ -170,7 +170,7 @@ export const BLOG_POSTS: BlogPost[] = [
       },
       {
         type: 'p',
-        text: 'No app replaces good food, fair rent, or a honest caretaker. Software helps you stop flying blind: see which beds are empty, who has not paid, and how long a room has been vacant so you act this week — not at month end. RunMyPG keeps occupancy, tenants, bills and deposits in one place on web and Android, free while we are in beta — so your energy goes to filling beds, not reconciling Excel and WhatsApp at night.',
+        text: 'No app replaces good food, fair rent, or a honest caretaker. Software helps you stop flying blind: see which beds are empty, who has not paid, and how long a room has been vacant so you act this week — not at month end. RunMyPG keeps occupancy, tenants, bills and deposits in one place on web and Android, free to use — so your energy goes to filling beds, not reconciling Excel and WhatsApp at night.',
       },
     ],
   },
@@ -220,7 +220,7 @@ export const BLOG_POSTS: BlogPost[] = [
       },
       {
         type: 'p',
-        text: 'RunMyPG is built only for this workflow. The web console is the owner dashboard. The Android app uses the same login for work at the property. It is free while we are in beta.',
+        text: 'RunMyPG is built only for this workflow. The web console is the owner dashboard. The Android app uses the same login for work at the property. It is free to use.',
       },
     ],
   },
@@ -424,7 +424,7 @@ export const BLOG_POSTS: BlogPost[] = [
       },
       {
         type: 'p',
-        text: 'Add as many properties as you run. The dashboard, beds and bills follow the property you selected. Free during beta — built for owners who already outgrew one address.',
+        text: 'Add as many properties as you run. The dashboard, beds and bills follow the property you selected. Free to use — built for owners who already outgrew one address.',
       },
     ],
   },

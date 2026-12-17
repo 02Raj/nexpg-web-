@@ -41,7 +41,7 @@ export const MARKETING_FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Is RunMyPG really free?',
-    a: 'Yes. RunMyPG is free while in beta, with no credit card required. If paid plans start later, price, billing period and how to cancel will be published on the pricing page before any charge.',
+    a: 'Yes. RunMyPG is free, with no credit card required. If paid plans start later, price, billing period and how to cancel will be published on the pricing page before any charge.',
   },
   {
     q: 'Do the web console and Android app stay in sync?',

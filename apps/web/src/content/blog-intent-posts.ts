@@ -493,7 +493,7 @@ export const INTENT_POSTS: BlogPost[] = [
       },
       {
         type: 'p',
-        text: 'RunMyPG is built for the must-haves above. It is free while in beta. It is not a payment gateway, tenant portal, or hotel channel manager. Compare it to Excel and WhatsApp first; compare it to a 40-feature suite only if you will use those 40 features.',
+        text: 'RunMyPG is built for the must-haves above. It is free to use. It is not a payment gateway, tenant portal, or hotel channel manager. Compare it to Excel and WhatsApp first; compare it to a 40-feature suite only if you will use those 40 features.',
       },
     ],
   },
@@ -581,7 +581,7 @@ export const INTENT_POSTS: BlogPost[] = [
       },
       {
         type: 'p',
-        text: 'Add tenants to beds, see occupancy, generate the month on your billing day, mark paid, keep deposits separate. Web at the desk, Android on site, free in beta. No gateway, no tenant login — the monthly picture, not a hotel suite.',
+        text: 'Add tenants to beds, see occupancy, generate the month on your billing day, mark paid, keep deposits separate. Web at the desk, Android on site, free to use. No gateway, no tenant login — the monthly picture, not a hotel suite.',
       },
     ],
   },

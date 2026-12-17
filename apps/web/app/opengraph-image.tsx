@@ -73,7 +73,7 @@ export default function OpenGraphImage() {
           }}
         >
           <span>www.runmypg.in</span>
-          <span>Free while in beta</span>
+          <span>Free to use</span>
         </div>
       </div>
     ),

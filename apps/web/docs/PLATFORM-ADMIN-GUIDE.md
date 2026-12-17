@@ -101,7 +101,7 @@ Website par [Contact](https://www.runmypg.in/contact) form bharne wale yahan aat
    - **Copy draft** ya **Reply by email** (mailto) ya WhatsApp pe paste.
 4. Ho gaya → **Archive**.
 
-**Agent kyun?** Har lead ko same cheezein (beta free, signup link, help) explain karni padti hai — draft time bachata hai. **Tum hamesha final reply bhejte ho**; auto-send nahi hota.
+**Agent kyun?** Har lead ko same cheezein (free, signup link, help) explain karni padti hai — draft time bachata hai. **Tum hamesha final reply bhejte ho**; auto-send nahi hota.
 
 ### Owner feedback (`/platform/feedback`)
 

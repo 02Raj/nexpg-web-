@@ -3,7 +3,7 @@
 **Purpose:** Help you decide whether to build (or buy) an AI agent that brings PG owners to RunMyPG — without copying competitors, spamming owners, or breaking Indian law.
 
 **Last updated:** September 2026  
-**Product context:** RunMyPG (`www.runmypg.in`) — PG/hostel owner console (web + Android), free in beta, India-first.
+**Product context:** RunMyPG (`www.runmypg.in`) — PG/hostel owner console (web + Android), free to use, India-first.
 
 ---
 
@@ -127,7 +127,7 @@ RunMyPG’s buyer is **not** primarily a developer wiring APIs. MCP is a **Phase
 
 | Channel | Agent role | Notes |
 |---------|------------|-------|
-| **Google / AI answers** | GEO content agent | Blog + city pages + FAQ; honest “free in beta” |
+| **Google / AI answers** | GEO content agent | Blog + city pages + FAQ; honest “free to use” |
 | **WhatsApp** | Inbound only at first | Use existing `+91 87070 54586`; agent drafts, **you send** until Business API |
 | **Contact form** | Notify + draft reply | Data → `/platform/contact` (already in app) |
 | **YouTube / Instagram** | Script + caption agent | Short “bed map vs Excel” demos — you on camera builds trust |
@@ -142,7 +142,7 @@ Ground every reply in **your** docs, not competitor copy:
 - `src/content/help.ts` — setup order, Android APK flow
 - `src/content/blog.ts` + `/cities/*` — SEO/GEO
 - `src/content/marketing.ts` — FAQs (no Supabase/RLS on public site)
-- Pricing: **free in beta**, no ₹1 Razorpay trial fiction
+- Pricing: **free**, no ₹1 Razorpay trial fiction
 
 Refresh the KB when product changes. Stale agents lie worse than no agent.
 
@@ -288,14 +288,14 @@ Tenant data in the console is sensitive — marketing agents should **never** ac
 **System prompt principles**
 
 - You represent RunMyPG only.
-- Free in beta; web + Android owner app; no payment collection in product today.
+- Free to use; web + Android owner app; no payment collection in product today.
 - Never mention Supabase, RLS, or internal stack on public marketing.
 - Never promise features from TrackMyPG/competitors (2FA, Razorpay ₹1 trial, invoice PDFs, staff roles) unless shipped.
 - If unsure, say: “Email support@runmypg.in or WhatsApp +91 87070 54586.”
 
 **Example owner-facing opener (human or agent draft)**
 
-> Namaste — RunMyPG helps PG owners track beds, tenants, monthly rent and deposits from one dashboard (website + Android). It’s free while we’re in beta. If you tell me your city and roughly how many beds you run, I can point you to the right setup guide.
+> Namaste — RunMyPG helps PG owners track beds, tenants, monthly rent and deposits from one dashboard (website + Android). It’s free to use. If you tell me your city and roughly how many beds you run, I can point you to the right setup guide.
 
 ---
 

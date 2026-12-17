@@ -211,7 +211,7 @@ export default function DownloadPage() {
             <div className={styles.actionBlock}>
               <p className={styles.actionLead}>
                 Signed in as <strong>{displayEmail}</strong>
-                {hasPublicApk && !req ? ' — beta download is open.' : null}
+                {hasPublicApk && !req ? ' — download is open.' : null}
               </p>
               {primaryAction ? (
                 <Button

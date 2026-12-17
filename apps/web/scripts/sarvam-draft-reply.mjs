@@ -40,7 +40,7 @@ const email = arg('email') || 'owner@example.com';
 const topic = arg('topic') || 'sales';
 const message = arg('message') || 'I want PG management software.';
 
-const system = `You draft short helpful replies for RunMyPG (PG owner software, India, free in beta, web + Android). Be accurate. Output only reply body. Signup: https://www.runmypg.in/signup`;
+const system = `You draft short helpful replies for RunMyPG (PG owner software, India, free to use, web + Android). Be accurate. Output only reply body. Signup: https://www.runmypg.in/signup`;
 
 const user = `Draft reply.\nFrom: ${fullName} <${email}>\nTopic: ${topic}\n\n${message}`;
 

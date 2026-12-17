@@ -26,13 +26,13 @@ export const SOLUTION_PAGES: SolutionPage[] = [
     kicker: 'For PG owners in India',
     title: 'PG Management Software in India (Free)',
     description:
-      'PG management software for Indian paying guest owners. Track beds, tenants, monthly rent, electricity and deposits on web and Android. Free while in beta.',
+      'PG management software for Indian paying guest owners. Track beds, tenants, monthly rent, electricity and deposits on web and Android. Free to use.',
     h1: 'PG management software for Indian owners',
     lead:
       'RunMyPG is owner software for paying guest homes — not a tenant marketplace, not hotel PMS. You get a bed map, tenant records, monthly rent bills and deposits on one login: website at the desk, Android at the gate.',
     question: "What is PG management software?",
     answer:
-      "PG management software is an owner tool to track beds, tenants, monthly rent, electricity and security deposits for a paying guest building. RunMyPG does this on one account across a web console and an Android app, free while in beta.",
+      "PG management software is an owner tool to track beds, tenants, monthly rent, electricity and security deposits for a paying guest building. RunMyPG does this on one account across a web console and an Android app, free to use.",
     sections: [
       {
         heading: 'What PG management software should do',
@@ -51,7 +51,7 @@ export const SOLUTION_PAGES: SolutionPage[] = [
       },
       {
         heading: 'How RunMyPG is different from Excel and WhatsApp',
-        body: 'Excel only updates when someone types. WhatsApp is a reminder, not a ledger. RunMyPG keeps the same beds and bills on web and Android so the corridor and the desk cannot drift. Pricing is ₹0 while we are in beta — no credit card, no fake ₹1 trial.',
+        body: 'Excel only updates when someone types. WhatsApp is a reminder, not a ledger. RunMyPG keeps the same beds and bills on web and Android so the corridor and the desk cannot drift. Pricing is ₹0 — no credit card, no fake ₹1 trial.',
       },
     ],
     faqs: [
@@ -78,7 +78,7 @@ export const SOLUTION_PAGES: SolutionPage[] = [
     kicker: 'Hostels & sharing PGs',
     title: 'Hostel Management Software India: Beds & Rent',
     description:
-      'Hostel management software for Indian operators who rent by the bed. Occupancy map, tenants, monthly rent and deposits on web and Android, free in beta.',
+      'Hostel management software for Indian operators who rent by the bed. Occupancy map, tenants, monthly rent and deposits on web and Android, free to use.',
     h1: 'Hostel management software for bed-level inventory',
     lead:
       'Most Indian hostels and sharing PGs do not rent “rooms” the way a hotel does. They rent beds. RunMyPG is built for that: rooms with named beds, occupancy you can check on site, and monthly rent that is not buried in WhatsApp.',

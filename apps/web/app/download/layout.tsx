@@ -2,7 +2,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { SITE_URL, breadcrumbJsonLd, jsonLdGraph, pageMetadata } from '@/lib/seo';
 
 const DESCRIPTION =
-  'Get the RunMyPG Android app for Indian PG and hostel owners. Check bed occupancy, mark rent paid and send reminders from your phone. Free in beta.';
+  'Get the RunMyPG Android app for Indian PG and hostel owners. Check bed occupancy, mark rent paid and send reminders from your phone. Free to use.';
 
 export const metadata = pageMetadata({
   title: 'PG Owner App India (Android) | Free APK Download',

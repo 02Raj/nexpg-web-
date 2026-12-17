@@ -1,20 +1,11 @@
-export type GrowthLead = {
-  id: string;
-  name: string;
-  owner_name: string | null;
-  phone: string;
-  email?: string | null;
-  city: string;
-  area: string | null;
-  source: string;
-  status: 'new' | 'contacted' | 'interested' | 'converted' | 'rejected';
-  ai_pitch: string | null;
-  email_body?: string | null;
-  notes: string | null;
-  last_contacted_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
+import type { GrowthLead } from '@nexpg/shared';
+
+export type { GrowthLead };
+
+async function errorFrom(res: Response, fallback: string): Promise<Error> {
+  const json = (await res.json().catch(() => ({}))) as { error?: string };
+  return new Error(json.error || fallback);
+}
 
 export async function fetchGrowthLeads(filters?: {
   city?: string;
@@ -36,7 +27,7 @@ export async function addGrowthLead(
   lead: {
     name: string;
     owner_name?: string;
-    phone: string;
+    phone?: string;
     email?: string;
     city: string;
     area?: string;
@@ -50,7 +41,7 @@ export async function addGrowthLead(
     credentials: 'include',
     body: JSON.stringify({ leads: [lead], generateAiPitch }),
   });
-  if (!res.ok) throw new Error('Could not add lead');
+  if (!res.ok) throw await errorFrom(res, 'Could not add lead');
   const json = (await res.json()) as { leads?: GrowthLead[] };
   if (!json.leads?.[0]) throw new Error('No lead returned');
   return json.leads[0];
@@ -66,7 +57,7 @@ export async function updateGrowthLead(
     credentials: 'include',
     body: JSON.stringify({ id, ...updates }),
   });
-  if (!res.ok) throw new Error('Could not update lead');
+  if (!res.ok) throw await errorFrom(res, 'Could not update lead');
   const json = (await res.json()) as { lead?: GrowthLead };
   if (!json.lead) throw new Error('No lead returned');
   return json.lead;
@@ -122,16 +113,56 @@ export async function sendLeadEmail(params: {
   return { id: json.id ?? '', lead: json.lead ?? null };
 }
 
+export type ScrapeResult = {
+  message: string;
+  count: number;
+  inserted: number;
+  duplicates: number;
+  noContact: number;
+  withEmail: number;
+  withPhone: number;
+  listingsSeen: number;
+  searchesUsed: number;
+  exhausted: boolean;
+  progress: { step: number; total: number };
+  leads: GrowthLead[];
+};
+
 export async function scrapeHubLeads(
   city: string,
-  generatePitches = true
-): Promise<{ count: number; message: string; leads?: GrowthLead[] }> {
+  options: { generatePitches?: boolean; findEmails?: boolean; restart?: boolean } = {}
+): Promise<ScrapeResult> {
   const res = await fetch('/api/platform/leads/scrape', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
-    body: JSON.stringify({ city, generatePitches }),
+    body: JSON.stringify({
+      city,
+      generatePitches: options.generatePitches ?? true,
+      findEmails: options.findEmails ?? true,
+      restart: options.restart ?? false,
+    }),
   });
-  if (!res.ok) throw new Error('Could not scrape leads');
-  return (await res.json()) as { count: number; message: string; leads?: GrowthLead[] };
+  if (!res.ok) throw await errorFrom(res, 'Could not fetch leads');
+  return (await res.json()) as ScrapeResult;
+}
+
+export type FindEmailResult = {
+  found: boolean;
+  email: string | null;
+  source: GrowthLead['email_source'];
+  evidenceUrl: string | null;
+  candidates: string[];
+  lead: GrowthLead;
+};
+
+export async function findLeadEmail(leadId: string): Promise<FindEmailResult> {
+  const res = await fetch('/api/platform/leads/find-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ leadId }),
+  });
+  if (!res.ok) throw await errorFrom(res, 'Could not search for an email');
+  return (await res.json()) as FindEmailResult;
 }

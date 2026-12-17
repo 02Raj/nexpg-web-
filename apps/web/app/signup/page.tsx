@@ -374,7 +374,7 @@ export default function SignupPage() {
               {busy ? 'Creating account…' : 'Create free account →'}
             </button>
             <p className={styles.finePrint}>
-              Free during beta · No credit card. By signing up you agree to the <Link href="/terms">Terms</Link> and{' '}
+              Free · No credit card. By signing up you agree to the <Link href="/terms">Terms</Link> and{' '}
               <Link href="/privacy">Privacy Policy</Link>.
             </p>
 

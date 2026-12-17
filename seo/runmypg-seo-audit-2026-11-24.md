@@ -40,7 +40,7 @@ The supplied three-month baseline is 3 clicks, 190 total impressions, 1.6% CTR a
 - **Pass:** homepage uses Organization, WebSite, SoftwareApplication and FAQPage data based on visible product facts.
 - **Pass:** solution pages use BreadcrumbList, WebPage and FAQPage.
 - **Pass:** articles use BlogPosting and breadcrumbs; one true step-by-step guide also uses HowTo.
-- **Pass:** no fake ratings, reviews or paid pricing are declared. The INR 0 offer matches the visible “free while in beta” statement.
+- **Pass:** no fake ratings, reviews or paid pricing are declared. The INR 0 offer matches the visible “free, no credit card” statement.
 
 ### Performance and mobile
 
@@ -54,7 +54,7 @@ Live search results on 24 November 2026 show a crowded and increasingly specific
 
 | Competitor | Observed positioning | What their search pages do well | RunMyPG response |
 |---|---|---|---|
-| [TrackMyPG](https://trackmypg.com/) | Single-PG through operational management | Clear category relevance around tenants, rent, rooms and operations | Keep the honest comparison page and emphasize owner simplicity/free beta |
+| [TrackMyPG](https://trackmypg.com/) | Single-PG through operational management | Clear category relevance around tenants, rent, rooms and operations | Keep the honest comparison page and emphasize owner simplicity/free plan |
 | [RentTick](https://www.renttick.com/rent-collection-software) | Rent collection plus tenant payments and WhatsApp | A dedicated rent-collection page directly answers payment questions | State clearly that RunMyPG records UPI/cash; it is not a gateway |
 | [EasyAavaas](https://easyaavaas.com/tenant-management-software) | Free PG/hostel software with tenant documents | Separate tenant-management and rent-management intent pages | New tenant page competes on the actual current workflow, without claiming KYC/documents |
 | [HostelCare](https://www.hostelcare.co.in/features/room-bed-management/) | Hostel room and bed allocation | Visual, workflow-led room/bed feature page | New room-and-bed page targets bed-level vacancy and links it to tenants/rent |
@@ -76,7 +76,7 @@ Priority is based on product fit, commercial intent, observed SERP specializatio
 | P1 | tenant management software for PG; PG tenant records app | Commercial feature | Medium-high | Distinct intent, but must avoid claiming KYC/document functions |
 | P2 | hostel management software India; hostel fee management software | Commercial category | High and mixed | Relevant, but SERPs include institutions/hotel-like systems with broader requirements |
 | P2 | PG owner app India; PG management Android app | App/download | Medium | Existing web + Android capability and conversion path |
-| P2 | free PG management software | Price-led commercial | High/ambiguous | Valid only while beta is genuinely free; use the main product page rather than a thin duplicate |
+| P2 | free PG management software | Price-led commercial | High/ambiguous | Valid only while the product is genuinely free; use the main product page rather than a thin duplicate |
 | P3 | manage multiple PG properties; track PG occupancy; PG security deposit records | Problem-aware | Medium | Useful guides that can route qualified visitors into solution pages |
 | Avoid | tenant room listings, hotel PMS, OTA channel manager, Aadhaar eKYC, automatic payment gateway | Wrong product intent | N/A | Ranking would attract poor-fit visitors or require misleading claims |
 

@@ -65,7 +65,7 @@ export default async function CityGuidePage({ params }: { params: Promise<Params
         mainEntity: [
           {
             q: `Is there free PG management software for ${city.name} owners?`,
-            a: `Yes. RunMyPG is free PG and hostel management software that ${city.name} owners use to track beds, tenants, monthly rent, electricity and security deposits on web and Android, with no credit card during beta.`,
+            a: `Yes. RunMyPG is free PG and hostel management software that ${city.name} owners use to track beds, tenants, monthly rent, electricity and security deposits on web and Android, with no credit card.`,
           },
           ...faqs,
         ].map((faq) => ({
@@ -111,8 +111,7 @@ export default async function CityGuidePage({ params }: { params: Promise<Params
               <h2 id="city-answer">Is there free PG management software for {city.name} owners?</h2>
               <p>
                 Yes. RunMyPG is free PG and hostel management software that {city.name} owners use to track beds,
-                tenants, monthly rent, electricity and security deposits on web and Android, with no credit card during
-                beta.
+                tenants, monthly rent, electricity and security deposits on web and Android, with no credit card.
               </p>
             </section>
 
@@ -149,7 +148,7 @@ export default async function CityGuidePage({ params }: { params: Promise<Params
 
             <p>
               RunMyPG is the same product in every city: bed occupancy, tenants, monthly rent, deposits,
-              web plus Android, free in beta. {city.name} is how owners here actually move — not a hotel
+              web plus Android, free to use. {city.name} is how owners here actually move — not a hotel
               checklist pasted onto a map.
             </p>
 

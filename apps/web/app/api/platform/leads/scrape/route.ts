@@ -1,96 +1,54 @@
+import {
+  buildScrapePlan,
+  cityKey,
+  cleanPgTitle,
+  extractArea,
+  extractEmails,
+  isLikelyMobile,
+  nameCityKey,
+  phoneKey,
+  titleCaseCity,
+} from '@/lib/lead-contacts';
+import { findLeadEmail, suggestPgLocalities } from '@/lib/lead-enrich';
 import { isPlatformAdminEmail } from '@/lib/platform-admin';
 import {
-  generatePersonalizedLeadPitch,
   generatePersonalizedLeadEmail,
+  generatePersonalizedLeadPitch,
 } from '@/lib/rapidrouter';
-import { scrapePgLeadsFromGoogle } from '@/lib/serper';
+import { hasSerperKey, searchSerperPlaces, type SerperPlace } from '@/lib/serper';
 import { createClient } from '@/lib/supabase/server';
+import type { GrowthLead } from '@nexpg/shared';
 import { NextResponse } from 'next/server';
 
-// Curated high-potential PG hub datasets across major educational and IT cities in India
-const CURATED_PG_HUBS: Record<
-  string,
-  Array<{ name: string; owner: string; phone: string; area: string; city: string }>
-> = {
-  kota: [
-    { name: 'Shree Krishna Residency PG', owner: 'Mishra', phone: '9829012345', area: 'Landmark City, Kunhari', city: 'Kota' },
-    { name: 'Radha Rani Boys Hostel', owner: 'Sharma', phone: '9414123456', area: 'Rajiv Gandhi Nagar', city: 'Kota' },
-    { name: 'Balaji Executive Girls PG', owner: 'Gupta', phone: '9828234567', area: 'Mahaveer Nagar 2', city: 'Kota' },
-    { name: 'Allenite Comfort Stay PG', owner: 'Verma', phone: '9460345678', area: 'Talwandi', city: 'Kota' },
-    { name: 'Saraswati Girls Hostel', owner: 'Agarwal', phone: '9829456789', area: 'Indra Vihar', city: 'Kota' },
-    { name: 'Apex Premier Boys PG', owner: 'Choudhary', phone: '9414567890', area: 'Coral Park', city: 'Kota' },
-  ],
-  bangalore: [
-    { name: 'Sri Sai Balaji Luxury PG', owner: 'Reddy', phone: '9845112233', area: 'Koramangala 4th Block', city: 'Bangalore' },
-    { name: 'Green View Gents & Ladies PG', owner: 'Gowda', phone: '9980223344', area: 'HSR Layout Sector 2', city: 'Bangalore' },
-    { name: 'Venkateshwara Elite PG', owner: 'Rao', phone: '9741334455', area: 'BTM 2nd Stage', city: 'Bangalore' },
-    { name: 'Silicon Valley Executive PG', owner: 'Kumar', phone: '9632445566', area: 'Electronic City Phase 1', city: 'Bangalore' },
-    { name: 'Mayura Residency PG for Men', owner: 'Shetty', phone: '9448556677', area: 'Marathahalli Bridge', city: 'Bangalore' },
-    { name: 'Royal Orchid Coliving PG', owner: 'Patel', phone: '9845667788', area: 'Whitefield ITPL', city: 'Bangalore' },
-  ],
-  delhi: [
-    { name: 'Aggarwal Boys PG', owner: 'Aggarwal', phone: '9811012345', area: 'Mukherjee Nagar', city: 'Delhi' },
-    { name: 'Delhi Heights Girls PG', owner: 'Bhatia', phone: '9899123456', area: 'Laxmi Nagar Metro', city: 'Delhi' },
-    { name: 'Saraswati Student Stay', owner: 'Kapoor', phone: '9873234567', area: 'Hudson Lane, GTB Nagar', city: 'Delhi' },
-    { name: 'IAS Aspirants Elite PG', owner: 'Tyagi', phone: '9810345678', area: 'Old Rajinder Nagar', city: 'Delhi' },
-    { name: 'North Campus Scholar PG', owner: 'Singh', phone: '9871456789', area: 'Kamla Nagar', city: 'Delhi' },
-  ],
-  pune: [
-    { name: 'Sai Shradha Coliving & PG', owner: 'Patil', phone: '9822012345', area: 'Hinjewadi Phase 1', city: 'Pune' },
-    { name: 'Phoenix IT Professionals PG', owner: 'Deshmukh', phone: '9890123456', area: 'Wakad Bridge', city: 'Pune' },
-    { name: 'Viman Nagar Luxury Stay PG', owner: 'Joshi', phone: '9765234567', area: 'Viman Nagar', city: 'Pune' },
-    { name: 'Sinhgad Student PG', owner: 'Shinde', phone: '9823345678', area: 'Kothrud Paud Road', city: 'Pune' },
-    { name: 'Symbiosis Girls Stay PG', owner: 'Kulkarni', phone: '9422456789', area: 'Senapati Bapat Road', city: 'Pune' },
-  ],
-  noida: [
-    { name: 'Shri Ram Luxury PG for Men', owner: 'Yadav', phone: '9818012345', area: 'Sector 62 Institutional Area', city: 'Noida' },
-    { name: 'Metro View Co-ed PG', owner: 'Chauhan', phone: '9873123456', area: 'Sector 15 Metro', city: 'Noida' },
-    { name: 'Amity Hub Girls & Boys PG', owner: 'Sharma', phone: '9810234567', area: 'Sector 125 near Amity', city: 'Noida' },
-    { name: 'TechZone Executive PG', owner: 'Singh', phone: '9899345678', area: 'Greater Noida Knowledge Park', city: 'Noida' },
-  ],
-  hyderabad: [
-    { name: 'Hitec City Elite Executive PG', owner: 'Reddy', phone: '9849012345', area: 'Madhapur near Cyber Towers', city: 'Hyderabad' },
-    { name: 'Sai Balaji Luxury Gents PG', owner: 'Rao', phone: '9949123456', area: 'Gachibowli Stadium Road', city: 'Hyderabad' },
-    { name: 'Ameerpet Student Hub PG', owner: 'Prasad', phone: '9866234567', area: 'Ameerpet Metro', city: 'Hyderabad' },
-    { name: 'Silicon Comfort Stay PG', owner: 'Naidu', phone: '9989345678', area: 'Kondapur Main Road', city: 'Hyderabad' },
-  ],
-  indore: [
-    { name: 'Bhawarkua Student Nest PG', owner: 'Jain', phone: '9826012345', area: 'Bhawarkua Square', city: 'Indore' },
-    { name: 'Vijay Nagar Executive PG', owner: 'Patel', phone: '9893123456', area: 'Vijay Nagar Scheme 54', city: 'Indore' },
-    { name: 'Holkar Student Coliving', owner: 'Sharma', phone: '9827234567', area: 'Geeta Bhawan', city: 'Indore' },
-    { name: 'Crown Comfort Boys PG', owner: 'Verma', phone: '9977345678', area: 'LIG Colony', city: 'Indore' },
-  ],
-  jaipur: [
-    { name: 'Gopalpura Coaching Hub PG', owner: 'Meena', phone: '9829112345', area: 'Gopalpura Bypass', city: 'Jaipur' },
-    { name: 'Pink City Executive Stay', owner: 'Rathore', phone: '9414223456', area: 'Malviya Nagar', city: 'Jaipur' },
-    { name: 'Mansarovar Scholar PG', owner: 'Sharma', phone: '9828334567', area: 'Mansarovar Metro', city: 'Jaipur' },
-    { name: 'Lal Kothi Premier PG', owner: 'Singh', phone: '9460445566', area: 'Lal Kothi', city: 'Jaipur' },
-  ],
-  patna: [
-    { name: 'Kankarbagh Aspirants PG', owner: 'Kumar', phone: '9835012345', area: 'Kankarbagh Colony', city: 'Patna' },
-    { name: 'Boring Road Elite Girls PG', owner: 'Sinha', phone: '9934123456', area: 'Boring Canal Road', city: 'Patna' },
-    { name: 'Chanakya Student Stay', owner: 'Pandey', phone: '9801234567', area: 'Bazar Samiti', city: 'Patna' },
-    { name: 'Rajendra Nagar Coliving PG', owner: 'Thakur', phone: '9431345678', area: 'Rajendra Nagar', city: 'Patna' },
-  ],
+export const maxDuration = 60;
+
+/** Serper /places calls per click. ~10 listings each. */
+const MAX_PLACE_CALLS = 5;
+/** Serper /search calls per click for finding emails. */
+const MAX_EMAIL_SEARCHES = 8;
+const ENRICH_BUDGET_MS = 28_000;
+
+type Candidate = {
+  name: string;
+  phone: string | null;
+  website: string | null;
+  place_cid: string | null;
+  city: string;
+  area: string | null;
+  notes: string | null;
+  email: string | null;
+  email_source: GrowthLead['email_source'];
 };
 
-function generateDynamicCityHub(cityName: string) {
-  const formattedCity = cityName.charAt(0).toUpperCase() + cityName.slice(1).toLowerCase();
-  const prefixes = [
-    { name: `Shree Balaji Luxury PG`, owner: 'Sharma', area: `Central ${formattedCity}` },
-    { name: `${formattedCity} Executive Stay`, owner: 'Gupta', area: `Commercial Hub` },
-    { name: `Sai Comfort Coliving PG`, owner: 'Patel', area: `Station Road` },
-    { name: `Premier Student Nest PG`, owner: 'Singh', area: `College Road` },
-    { name: `Royal Palms Residency PG`, owner: 'Verma', area: `Civil Lines` },
-  ];
-
-  return prefixes.map((item, idx) => ({
-    name: item.name,
-    owner: item.owner,
-    phone: `98${Math.floor(10000000 + Math.random() * 89999999).toString().slice(0, 8)}`,
-    area: item.area,
-    city: formattedCity,
-  }));
+async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>) {
+  let i = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (i < items.length) {
+      const item = items[i++];
+      await fn(item);
+    }
+  });
+  await Promise.all(workers);
 }
 
 export async function POST(req: Request) {
@@ -103,148 +61,255 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Not authorized' }, { status: 401 });
   }
 
-  let body: { city?: string; generatePitches?: boolean };
-  try {
-    body = await req.json();
-  } catch {
-    body = { city: 'kota', generatePitches: true };
+  const body = (await req.json().catch(() => ({}))) as {
+    city?: string;
+    generatePitches?: boolean;
+    findEmails?: boolean;
+    target?: number;
+    restart?: boolean;
+  };
+
+  const rawCity = (body.city ?? '').trim().replace(/\s+/g, ' ');
+  if (rawCity.length < 2 || rawCity.length > 60) {
+    return NextResponse.json({ error: 'Enter a city name' }, { status: 400 });
+  }
+  if (!hasSerperKey()) {
+    return NextResponse.json(
+      { error: 'SERPER_API_KEY is not set, so live Google listings cannot be fetched.' },
+      { status: 424 }
+    );
   }
 
-  const rawCity = (body.city ?? 'Kota').trim();
-  const selectedKey = rawCity.toLowerCase();
-  
-  // 1. First, attempt to scrape REAL live PG listings directly from Google Maps using Serper.dev
-  let leadsToProcess: Array<{
-    name: string;
-    owner_name?: string | null;
-    phone: string;
-    email?: string | null;
-    city: string;
-    area: string;
-    source: string;
-    notes?: string | null;
-  }> = [];
+  const city = titleCaseCity(rawCity);
+  const key = cityKey(rawCity);
+  const target = Math.min(Math.max(Number(body.target) || 10, 1), 25);
 
-  let sourceUsed = 'google_maps_serper';
+  // ── 1. Where did the last scrape of this city stop? ──
+  const { data: cursorRow, error: cursorError } = await supabase
+    .from('growth_lead_city_cursor')
+    .select('*')
+    .eq('city_key', key)
+    .maybeSingle();
 
-  try {
-    const realLeads = await scrapePgLeadsFromGoogle(rawCity);
-    if (realLeads.length > 0) {
-      leadsToProcess = realLeads.map((l) => ({
-        name: l.name,
-        owner_name: l.ownerName,
-        phone: l.phone,
-        email: l.email,
-        city: l.city,
-        area: l.area,
-        source: 'google_maps_serper',
-        notes: l.notes,
-      }));
+  if (cursorError) {
+    console.error('[api/platform/leads/scrape] cursor read failed:', cursorError);
+    return NextResponse.json(
+      { error: 'Lead tables are not up to date. Apply migration 20261220100000_growth_leads_dedupe_email.sql.' },
+      { status: 500 }
+    );
+  }
+
+  let localities = cursorRow?.localities ?? [];
+  if (!cursorRow || localities.length === 0) {
+    localities = await suggestPgLocalities(city);
+  }
+  const plan = buildScrapePlan(city, localities);
+  let step = body.restart ? 0 : Math.min(cursorRow?.step ?? 0, plan.length);
+
+  // ── 2. What we already have, so nothing is inserted twice ──
+  const { data: cityRows } = await supabase
+    .from('growth_leads')
+    .select('name, city, phone_key, place_cid')
+    .ilike('city', city);
+
+  const seenPhones = new Set<string>();
+  const seenCids = new Set<string>();
+  const seenNames = new Set<string>();
+  for (const r of cityRows ?? []) {
+    if (r.phone_key) seenPhones.add(r.phone_key);
+    if (r.place_cid) seenCids.add(r.place_cid);
+    seenNames.add(nameCityKey(r.name, r.city));
+  }
+
+  const fresh: Candidate[] = [];
+  let duplicates = 0;
+  let noContact = 0;
+  let placeCalls = 0;
+  let listingsSeen = 0;
+
+  while (fresh.length < target && step < plan.length && placeCalls < MAX_PLACE_CALLS) {
+    const { query, page } = plan[step];
+    step += 1;
+    placeCalls += 1;
+    let places: SerperPlace[] = [];
+    try {
+      places = await searchSerperPlaces(query, page);
+    } catch (err) {
+      console.error('[api/platform/leads/scrape] serper places failed:', err);
+      if (placeCalls === 1) {
+        return NextResponse.json({ error: 'Google listings could not be fetched (Serper). Try again in a minute.' }, { status: 424 });
+      }
+      break;
     }
-  } catch (err) {
-    console.error('Serper live scraper failed, falling back to curated hub:', err);
+    listingsSeen += places.length;
+
+    // A phone/cid may already exist under another city spelling: check those globally.
+    const pagePhones = places.map((p) => phoneKey(p.phoneNumber)).filter((p): p is string => !!p && !seenPhones.has(p));
+    const pageCids = places.map((p) => p.cid).filter((c): c is string => !!c && /^\d+$/.test(c) && !seenCids.has(c));
+    if (pagePhones.length > 0 || pageCids.length > 0) {
+      const filters = [
+        pagePhones.length ? `phone_key.in.(${pagePhones.join(',')})` : null,
+        pageCids.length ? `place_cid.in.(${pageCids.join(',')})` : null,
+      ].filter(Boolean);
+      const { data: existing } = await supabase
+        .from('growth_leads')
+        .select('phone_key, place_cid')
+        .or(filters.join(','));
+      for (const r of existing ?? []) {
+        if (r.phone_key) seenPhones.add(r.phone_key);
+        if (r.place_cid) seenCids.add(r.place_cid);
+      }
+    }
+
+    for (const place of places) {
+      const name = cleanPgTitle(place.title);
+      const phone = phoneKey(place.phoneNumber);
+      const cid = place.cid && /^\d+$/.test(place.cid) ? place.cid : null;
+      const nk = nameCityKey(name, city);
+      if ((phone && seenPhones.has(phone)) || (cid && seenCids.has(cid)) || seenNames.has(nk)) {
+        duplicates += 1;
+        continue;
+      }
+      if (!phone && !place.website) {
+        noContact += 1;
+        continue;
+      }
+      if (phone) seenPhones.add(phone);
+      if (cid) seenCids.add(cid);
+      seenNames.add(nk);
+
+      const notesParts: string[] = [];
+      if (place.rating) notesParts.push(`⭐ ${place.rating} (${place.ratingCount ?? 0} reviews)`);
+      if (place.category) notesParts.push(place.category);
+      if (place.address) notesParts.push(place.address);
+
+      fresh.push({
+        name,
+        phone,
+        website: place.website ?? null,
+        place_cid: cid,
+        city,
+        area: extractArea(place.address, city),
+        notes: notesParts.join(' | ') || null,
+        // Rare, but some listings show the email right in the title/address.
+        email: extractEmails(`${place.title} ${place.address ?? ''}`)[0] ?? null,
+        email_source: null,
+      });
+    }
   }
 
-  // 2. Fallback to curated dataset if Serper returned 0 results or had an error
-  if (leadsToProcess.length === 0) {
-    sourceUsed = 'google_maps_hub';
-    const matchedHub = CURATED_PG_HUBS[selectedKey] || generateDynamicCityHub(rawCity);
-    leadsToProcess = matchedHub.map((item) => {
-      const cleanSlug = item.name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 15);
-      const email = `${item.owner.toLowerCase().replace(/[^a-z]/g, '') || 'stay'}.${cleanSlug}@gmail.com`;
-      return {
-        name: item.name,
-        owner_name: item.owner,
-        phone: item.phone,
-        email,
-        city: item.city,
-        area: item.area,
-        source: 'google_maps_hub',
-        notes: null,
-      };
-    });
-  }
+  const exhausted = step >= plan.length;
+  await supabase.from('growth_lead_city_cursor').upsert(
+    {
+      city_key: key,
+      city,
+      localities,
+      step,
+      exhausted,
+      runs: (cursorRow?.runs ?? 0) + 1,
+      last_run_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'city_key' }
+  );
 
-  const displayCity = leadsToProcess[0]?.city || rawCity;
-
-  // 3. Process items and optionally generate AI WhatsApp Hook & Email Pitch via RapidRouter
-  const leadsToInsert = await Promise.all(
-    leadsToProcess.map(async (item) => {
-      let pitch: string | null = null;
-      let emailBody: string | null = null;
-
-      if (body.generatePitches !== false) {
-        try {
-          pitch = await generatePersonalizedLeadPitch({
-            name: item.name,
-            ownerName: item.owner_name,
-            city: item.city,
-            area: item.area,
-          });
-        } catch {
-          pitch = null;
-        }
-
-        try {
-          const emailRes = await generatePersonalizedLeadEmail({
-            name: item.name,
-            ownerName: item.owner_name,
-            city: item.city,
-            area: item.area,
-          });
-          emailBody = `Subject: ${emailRes.subject}\n\n${emailRes.body}`;
-        } catch {
-          emailBody = null;
+  // ── 3. Find real emails: website first, then a Google search (budgeted) ──
+  for (const c of fresh) if (c.email) c.email_source = 'maps';
+  let searchesLeft = body.findEmails === false ? 0 : MAX_EMAIL_SEARCHES;
+  const enrichDeadline = Date.now() + ENRICH_BUDGET_MS;
+  if (body.findEmails !== false) {
+    await mapLimit(
+      fresh.filter((c) => !c.email),
+      5,
+      async (c) => {
+        if (Date.now() > enrichDeadline) return;
+        const allowSearch = searchesLeft > 0;
+        if (allowSearch) searchesLeft -= 1;
+        const found = await findLeadEmail(c, { allowSearch });
+        if (found.email) {
+          c.email = found.email;
+          c.email_source = found.source;
         }
       }
+    );
+  }
 
+  const usable = fresh.filter((c) => c.phone || c.email);
+  noContact += fresh.length - usable.length;
+
+  // ── 4. Draft messages only for the channels the lead actually has ──
+  const rows = await Promise.all(
+    usable.map(async (c) => {
+      let aiPitch: string | null = null;
+      let emailBody: string | null = null;
+      if (body.generatePitches !== false) {
+        const info = { name: c.name, ownerName: null, city: c.city, area: c.area ?? undefined };
+        const [pitch, mail] = await Promise.all([
+          isLikelyMobile(c.phone) ? generatePersonalizedLeadPitch(info).catch(() => null) : Promise.resolve(null),
+          c.email ? generatePersonalizedLeadEmail(info).catch(() => null) : Promise.resolve(null),
+        ]);
+        aiPitch = pitch;
+        emailBody = mail ? `Subject: ${mail.subject}\n\n${mail.body}` : null;
+      }
       return {
-        name: item.name,
-        owner_name: item.owner_name || null,
-        phone: item.phone,
-        email: item.email || null,
-        city: item.city,
-        area: item.area,
-        source: item.source || sourceUsed,
+        name: c.name,
+        owner_name: null,
+        phone: c.phone,
+        email: c.email,
+        email_source: c.email_source,
+        email_checked_at: body.findEmails === false ? null : new Date().toISOString(),
+        website: c.website,
+        place_cid: c.place_cid,
+        city: c.city,
+        area: c.area,
+        source: 'google_maps_serper',
         status: 'new' as const,
-        ai_pitch: pitch,
+        ai_pitch: aiPitch,
         email_body: emailBody,
-        notes: item.notes || null,
+        notes: c.notes,
       };
     })
   );
 
-  const { data, error } = await supabase
-    .from('growth_leads')
-    .insert(leadsToInsert)
-    .select('*');
-
-  const isRealGoogleData = sourceUsed === 'google_maps_serper';
-  const successMessage = isRealGoogleData
-    ? `Scraped ${leadsToInsert.length} REAL live PG leads from Google Maps (Serper) for ${displayCity.toUpperCase()}!`
-    : `Imported ${leadsToInsert.length} PG leads for ${displayCity.toUpperCase()}!`;
-
-  if (error) {
-    // If Supabase table isn't migrated, return the generated leads directly for local display
-    console.error('[api/platform/leads/scrape] insert failed:', error);
-    return NextResponse.json({
-      message: successMessage,
-      count: leadsToInsert.length,
-      source: sourceUsed,
-      leads: leadsToInsert.map((l, idx) => ({
-        ...l,
-        id: `local_${Date.now()}_${idx}`,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        last_contacted_at: null,
-      })),
-    });
+  // ── 5. Insert one by one: a unique-index clash (race / other spelling) is just a duplicate ──
+  const inserted: GrowthLead[] = [];
+  for (const row of rows) {
+    const { data, error } = await supabase.from('growth_leads').insert(row).select('*').single();
+    if (error) {
+      if (error.code === '23505') {
+        duplicates += 1;
+        continue;
+      }
+      console.error('[api/platform/leads/scrape] insert failed:', error);
+      if (inserted.length === 0) {
+        return NextResponse.json({ error: 'Could not save leads' }, { status: 500 });
+      }
+      break;
+    }
+    inserted.push(data as GrowthLead);
   }
 
+  const withEmail = inserted.filter((l) => l.email).length;
+  const withPhone = inserted.filter((l) => l.phone).length;
+  const message =
+    inserted.length > 0
+      ? `${inserted.length} new leads for ${city}: ${withPhone} with phone, ${withEmail} with email. ${duplicates} duplicates skipped.`
+      : exhausted
+        ? `No new PGs left in the searches for ${city} (${duplicates} duplicates skipped). Use "Search again from start" to re-check.`
+        : `No new leads this time for ${city} (${duplicates} duplicates skipped). Click again to search the next areas.`;
+
   return NextResponse.json({
-    message: successMessage,
-    count: data?.length ?? 0,
-    source: sourceUsed,
-    leads: data ?? [],
+    message,
+    count: inserted.length,
+    inserted: inserted.length,
+    duplicates,
+    noContact,
+    withEmail,
+    withPhone,
+    listingsSeen,
+    searchesUsed: placeCalls,
+    exhausted,
+    progress: { step, total: plan.length },
+    leads: inserted,
   });
 }

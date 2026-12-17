@@ -1,3 +1,4 @@
+import { phoneKey } from '@/lib/lead-contacts';
 import { isPlatformAdminEmail } from '@/lib/platform-admin';
 import { generatePersonalizedLeadPitch } from '@/lib/rapidrouter';
 import { createClient } from '@/lib/supabase/server';
@@ -42,19 +43,22 @@ export async function GET(req: Request) {
   try {
     const { data: owners } = await supabase
       .from('owner_profiles')
-      .select('phone, email')
-      .not('phone', 'is', null);
+      .select('phone, email');
 
     const registeredPhones = new Set(
       (owners ?? [])
         .map((o) => (o.phone ? o.phone.replace(/\D/g, '').slice(-10) : ''))
         .filter((p) => p.length === 10)
     );
+    const registeredEmails = new Set(
+      (owners ?? []).map((o) => (o.email ?? '').trim().toLowerCase()).filter(Boolean)
+    );
 
     const leadsToConvert = rawLeads.filter(
       (l) =>
         l.status !== 'converted' &&
-        registeredPhones.has(l.phone.replace(/\D/g, '').slice(-10))
+        ((l.phone && registeredPhones.has(l.phone.replace(/\D/g, '').slice(-10))) ||
+          (l.email && registeredEmails.has(l.email.trim().toLowerCase())))
     );
 
     if (leadsToConvert.length > 0) {
@@ -94,7 +98,7 @@ export async function POST(req: Request) {
     leads?: Array<{
       name: string;
       owner_name?: string;
-      phone: string;
+      phone?: string;
       email?: string;
       city: string;
       area?: string;
@@ -116,12 +120,48 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'No leads provided' }, { status: 400 });
   }
 
+  for (const l of incoming) {
+    const key = phoneKey(l.phone);
+    const email = l.email?.trim().toLowerCase() || '';
+    if (!l.name?.trim() || !l.city?.trim()) {
+      return NextResponse.json({ error: 'PG name and city are required' }, { status: 400 });
+    }
+    if (!key && !email) {
+      return NextResponse.json({ error: 'Add a 10-digit phone number or an email' }, { status: 400 });
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: 'That email does not look right' }, { status: 400 });
+    }
+  }
+
+  // Duplicate check: same phone (last 10 digits) or same email already in the list.
+  const keys = incoming.map((l) => phoneKey(l.phone)).filter((k): k is string => !!k);
+  const emails = incoming.map((l) => l.email?.trim().toLowerCase()).filter((e): e is string => !!e);
+  if (keys.length > 0 || emails.length > 0) {
+    const filters = [
+      keys.length ? `phone_key.in.(${keys.join(',')})` : null,
+      ...emails.map((e) => `email.ilike.${e.replace(/[,()*%_\\]/g, '')}`),
+    ].filter(Boolean);
+    const { data: existing } = await supabase
+      .from('growth_leads')
+      .select('id, name, city, phone_key, email')
+      .or(filters.join(','))
+      .limit(1);
+    if (existing && existing.length > 0) {
+      const dup = existing[0];
+      return NextResponse.json(
+        { error: `Already in your list: ${dup.name} (${dup.city})`, duplicateId: dup.id },
+        { status: 409 }
+      );
+    }
+  }
+
   const processed = await Promise.all(
     incoming.map(async (l) => {
       let pitch: string | null = null;
       if (body.generateAiPitch) {
         try {
-          pitch = await generatePersonalizedLeadPitch({
+          pitch = !phoneKey(l.phone) ? null : await generatePersonalizedLeadPitch({
             name: l.name,
             ownerName: l.owner_name,
             city: l.city,
@@ -134,8 +174,9 @@ export async function POST(req: Request) {
       return {
         name: l.name.trim(),
         owner_name: l.owner_name?.trim() || null,
-        phone: l.phone.replace(/\D/g, '').slice(-10),
-        email: l.email?.trim() || null,
+        phone: phoneKey(l.phone),
+        email: l.email?.trim().toLowerCase() || null,
+        email_source: l.email?.trim() ? ('manual' as const) : null,
         city: l.city.trim(),
         area: l.area?.trim() || null,
         source: l.source || 'manual',
@@ -154,6 +195,9 @@ export async function POST(req: Request) {
 
   if (error) {
     console.error('[api/platform/leads] insert failed:', error);
+    if (error.code === '23505') {
+      return NextResponse.json({ error: 'This PG is already in your list' }, { status: 409 });
+    }
     return NextResponse.json({ error: 'Could not save leads' }, { status: 500 });
   }
 
@@ -178,6 +222,10 @@ export async function PATCH(req: Request) {
     email_body?: string;
     notes?: string;
     last_contacted_at?: string;
+    phone?: string;
+    do_not_contact?: boolean;
+    touch_count?: number;
+    next_follow_up_on?: string | null;
   };
 
   try {
@@ -192,7 +240,30 @@ export async function PATCH(req: Request) {
 
   const updates: Partial<GrowthLead> = { updated_at: new Date().toISOString() };
   if (body.status) updates.status = body.status as GrowthLead['status'];
-  if (body.email !== undefined) updates.email = body.email;
+  if (body.email !== undefined) {
+    const email = (body.email ?? '').trim().toLowerCase();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: 'That email does not look right' }, { status: 400 });
+    }
+    updates.email = email || null;
+    updates.email_source = email ? 'manual' : null;
+  }
+  if (body.phone !== undefined) {
+    const key = phoneKey(body.phone);
+    if (body.phone && !key) {
+      return NextResponse.json({ error: 'Enter a 10-digit phone number' }, { status: 400 });
+    }
+    updates.phone = key;
+  }
+  if (body.do_not_contact !== undefined) updates.do_not_contact = !!body.do_not_contact;
+  if (body.touch_count !== undefined) updates.touch_count = Math.max(0, Math.floor(Number(body.touch_count) || 0));
+  if (body.next_follow_up_on !== undefined) {
+    const d = body.next_follow_up_on;
+    if (d !== null && !/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+      return NextResponse.json({ error: 'Invalid follow-up date' }, { status: 400 });
+    }
+    updates.next_follow_up_on = d;
+  }
   if (body.ai_pitch !== undefined) updates.ai_pitch = body.ai_pitch;
   if (body.email_body !== undefined) updates.email_body = body.email_body;
   if (body.notes !== undefined) updates.notes = body.notes;
@@ -207,6 +278,9 @@ export async function PATCH(req: Request) {
 
   if (error) {
     console.error('[api/platform/leads] update failed:', error);
+    if (error.code === '23505') {
+      return NextResponse.json({ error: 'Another lead already has this phone number' }, { status: 409 });
+    }
     return NextResponse.json({ error: 'Could not update lead' }, { status: 500 });
   }
 

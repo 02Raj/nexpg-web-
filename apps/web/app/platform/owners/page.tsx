@@ -34,6 +34,18 @@ async function fetchLastEmails(): Promise<Map<string, string>> {
   return map;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Why an owner is stuck, or null. Only owners who signed up 1+ day ago and weren't emailed in 7 days. */
+function nudgeReason(row: PlatformOwnerRow, lastEmailed: string | undefined): string | null {
+  if (!row.is_active) return null;
+  if (Date.now() - new Date(row.created_at).getTime() < DAY_MS) return null;
+  if (lastEmailed && Date.now() - new Date(lastEmailed).getTime() < 7 * DAY_MS) return null;
+  if (row.building_count === 0) return 'No property added';
+  if (row.active_tenant_count === 0) return 'No tenants added';
+  return null;
+}
+
 function emailedAgo(iso: string) {
   const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
   return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d}d ago`;
@@ -42,7 +54,7 @@ function emailedAgo(iso: string) {
 function StatusPill({ active }: { active: boolean }) {
   return (
     <span className={[layout.badge, active ? layout.badgeReady : layout.badgeInactive].join(' ')}>
-      {active ? 'Active' : 'Inactive'}
+      {active ? 'Active' : 'In trash'}
     </span>
   );
 }
@@ -54,7 +66,7 @@ function formatAddress(p: { address: string | null; city: string; state: string 
 
 export default function PlatformOwnersPage() {
   const { user: currentUser } = useAuth();
-  const [filter, setFilter] = useState<'all' | 'active' | 'inactive' | 'new'>('all');
+  const [filter, setFilter] = useState<'all' | 'nudge' | 'new' | 'trash'>('all');
   const [openId, setOpenId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [emailFor, setEmailFor] = useState<PlatformOwnerRow | null>(null);
@@ -70,7 +82,7 @@ export default function PlatformOwnersPage() {
   const toggle = useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) => setOwnerActive(id, active),
     onSuccess: (_, { active }) => {
-      toast.success(active ? 'Owner reactivated.' : 'Owner set inactive (soft — data kept).');
+      toast.success(active ? 'Owner restored — they can sign in again.' : 'Moved to trash. Login blocked, data kept — restore anytime from Trash.');
       queryClient.invalidateQueries({ queryKey: keys.platformOwners });
       queryClient.invalidateQueries({ queryKey: keys.platformDashboard });
     },
@@ -93,7 +105,7 @@ export default function PlatformOwnersPage() {
   const confirmAndDelete = (row: PlatformOwnerRow) => {
     const label = row.full_name ? `${row.full_name} (${row.email})` : row.email;
     const confirmed = window.confirm(
-      `Permanently delete ${label}?\n\nThis removes the user account, ${row.building_count} properties, and ${row.active_tenant_count} active tenants. This cannot be undone.`
+      `Delete ${label} forever?\n\nThis removes the user account, ${row.building_count} properties, ${row.active_tenant_count} active tenants and all their bills. This cannot be undone.`
     );
     if (confirmed) {
       remove.mutate(row.id);
@@ -103,11 +115,23 @@ export default function PlatformOwnersPage() {
   const rows = useMemo(() => {
     const all = list.data ?? [];
     const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    if (filter === 'active') return all.filter((r) => r.is_active);
-    if (filter === 'inactive') return all.filter((r) => !r.is_active);
-    if (filter === 'new') return all.filter((r) => new Date(r.created_at).getTime() >= weekAgo);
-    return all;
-  }, [list.data, filter]);
+    // Trashed (deactivated) owners live only in the Trash tab.
+    if (filter === 'trash') return all.filter((r) => !r.is_active);
+    const live = all.filter((r) => r.is_active);
+    if (filter === 'new') return live.filter((r) => new Date(r.created_at).getTime() >= weekAgo);
+    if (filter === 'nudge') {
+      // Stuck at the very first step first: no property, then no tenants; newest signups first within each.
+      return live
+        .filter((r) => nudgeReason(r, lastEmails.data?.get(r.id)))
+        .sort((a, b) => a.building_count - b.building_count || b.created_at.localeCompare(a.created_at));
+    }
+    return live;
+  }, [list.data, filter, lastEmails.data]);
+
+  const nudgeCount = useMemo(
+    () => (list.data ?? []).filter((r) => nudgeReason(r, lastEmails.data?.get(r.id))).length,
+    [list.data, lastEmails.data]
+  );
 
   if (list.isLoading) return <PageSkeleton variant="table" />;
 
@@ -115,7 +139,7 @@ export default function PlatformOwnersPage() {
     <div className={layout.panel}>
       <p className={layout.hint}>
         Click a row for PG address and contact. <strong>Check-in email</strong> drafts a personal email from the
-        owner’s usage (where they are stuck) — you edit and preview it before it goes. <strong>Deactivate</strong> is soft only — login blocked, data kept.
+        owner’s usage (where they are stuck) — you edit and preview it before it goes. <strong>Move to trash</strong> blocks login but keeps all data — restore or delete forever from the <strong>Trash</strong> tab.
         Phone shows only if the owner entered it at signup (this user may only have email).
       </p>
 
@@ -126,10 +150,10 @@ export default function PlatformOwnersPage() {
       <div className={layout.filterRow}>
         {(
           [
-            ['all', 'All'],
-            ['active', 'Active'],
-            ['inactive', 'Inactive'],
+            ['all', `Owners · ${(list.data ?? []).filter((r) => r.is_active).length}`],
+            ['nudge', `Needs a nudge · ${nudgeCount}`],
             ['new', 'New (7d)'],
+            ['trash', `Trash · ${(list.data ?? []).filter((r) => !r.is_active).length}`],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -160,7 +184,7 @@ export default function PlatformOwnersPage() {
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={7} className={layout.empty}>
-                  No owners match this filter.
+                  {filter === 'trash' ? 'Trash is empty.' : 'No owners match this filter.'}
                 </td>
               </tr>
             ) : (
@@ -183,6 +207,14 @@ export default function PlatformOwnersPage() {
                             <span className="small">{row.phone}</span>
                           </>
                         ) : null}
+                        {nudgeReason(row, lastEmails.data?.get(row.id)) ? (
+                          <>
+                            <br />
+                            <span className="small" style={{ color: 'var(--ochre-deep, #a8621f)', fontWeight: 600 }}>
+                              ⚠ {nudgeReason(row, lastEmails.data?.get(row.id))} · send a check-in
+                            </span>
+                          </>
+                        ) : null}
                         {lastEmails.data?.get(row.id) ? (
                           <>
                             <br />
@@ -198,33 +230,50 @@ export default function PlatformOwnersPage() {
                       <td className="small">{row.latest_apk_status ?? '—'}</td>
                       <td>
                         <StatusPill active={row.is_active} />
+                        {!row.is_active && row.deactivated_at ? (
+                          <>
+                            <br />
+                            <span className="small">since {prettyDate(row.deactivated_at.slice(0, 10))}</span>
+                          </>
+                        ) : null}
                       </td>
                       <td onClick={(e) => e.stopPropagation()}>
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                           <Button label="Check-in email" variant="secondary" onClick={() => setEmailFor(row)} />
                           {row.is_active ? (
                             <Button
-                              label={toggle.isPending ? '…' : 'Deactivate'}
+                              label="Move to trash"
                               variant="ghost"
                               disabled={toggle.isPending || remove.isPending}
-                              onClick={() => toggle.mutate({ id: row.id, active: false })}
+                              onClick={() => {
+                                const label = row.full_name ? `${row.full_name} (${row.email})` : row.email;
+                                if (
+                                  window.confirm(
+                                    `Move ${label} to trash?\n\nThey can't sign in while in trash. All their data is kept and you can restore them anytime from the Trash tab.`
+                                  )
+                                ) {
+                                  toggle.mutate({ id: row.id, active: false });
+                                }
+                              }}
                             />
                           ) : (
-                            <Button
-                              label={toggle.isPending ? '…' : 'Reactivate'}
-                              variant="success"
-                              disabled={toggle.isPending || remove.isPending}
-                              onClick={() => toggle.mutate({ id: row.id, active: true })}
-                            />
+                            <>
+                              <Button
+                                label={toggle.isPending ? '…' : 'Restore'}
+                                variant="success"
+                                disabled={toggle.isPending || remove.isPending}
+                                onClick={() => toggle.mutate({ id: row.id, active: true })}
+                              />
+                              {currentUser?.id !== row.id ? (
+                                <Button
+                                  label={deletingId === row.id ? 'Deleting…' : 'Delete forever'}
+                                  variant="danger"
+                                  disabled={toggle.isPending || remove.isPending}
+                                  onClick={() => confirmAndDelete(row)}
+                                />
+                              ) : null}
+                            </>
                           )}
-                          {currentUser?.id !== row.id ? (
-                            <Button
-                              label={deletingId === row.id ? 'Deleting…' : 'Delete'}
-                              variant="danger"
-                              disabled={toggle.isPending || remove.isPending}
-                              onClick={() => confirmAndDelete(row)}
-                            />
-                          ) : null}
                         </div>
                       </td>
                     </tr>

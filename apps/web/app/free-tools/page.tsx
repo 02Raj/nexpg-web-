@@ -83,7 +83,7 @@ export default function FreeToolsHubPage() {
       <FaqList faqs={FREE_TOOLS_HUB.faqs} headingId="tools-faq" title="About these free tools" />
       <CtaBand
         title="Doing this every month? Put it in one place."
-        body="RunMyPG generates monthly bills, adds electricity, keeps deposits on the tenant and opens WhatsApp reminders for pending rent — on web and Android, free in beta."
+        body="RunMyPG generates monthly bills, adds electricity, keeps deposits on the tenant and opens WhatsApp reminders for pending rent — on web and Android, free to use."
       />
     </MarketingFrame>
   );

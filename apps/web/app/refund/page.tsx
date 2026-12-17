@@ -5,7 +5,7 @@ import { pageMetadata } from '@/lib/seo';
 export const metadata = pageMetadata({
   title: 'Refund Policy',
   description:
-    'RunMyPG is free in beta, so there is nothing to refund today. This page explains what we will do about refunds if paid plans start later.',
+    'RunMyPG is free today, so there is nothing to refund. This page explains what we will do about refunds if paid plans start later.',
   path: '/refund',
 });
 

@@ -1,3 +1,4 @@
+import { afterTouch } from '@/lib/lead-contacts';
 import { isPlatformAdminEmail } from '@/lib/platform-admin';
 import { sendLeadOutreachEmail } from '@/lib/resend';
 import { createClient } from '@/lib/supabase/server';
@@ -38,6 +39,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Email body is required' }, { status: 400 });
     }
 
+    if (leadId) {
+      const { data: target } = await supabase
+        .from('growth_leads')
+        .select('do_not_contact')
+        .eq('id', leadId)
+        .maybeSingle();
+      if (target?.do_not_contact) {
+        return NextResponse.json(
+          { error: 'This lead asked not to be contacted. Remove the "Do not contact" mark first.' },
+          { status: 409 }
+        );
+      }
+    }
+
     const result = await sendLeadOutreachEmail({
       to,
       subject,
@@ -47,7 +62,7 @@ export async function POST(req: Request) {
 
     if (!result.ok) {
       console.error('[api/platform/leads/send-email] provider failed:', result.error);
-      const status = result.skipped ? 503 : 502;
+      const status = result.skipped ? 503 : 424;
       return NextResponse.json(
         { error: result.skipped ? 'Email service unavailable' : 'Failed to send outreach email' },
         { status }
@@ -58,17 +73,19 @@ export async function POST(req: Request) {
     if (leadId) {
       const { data: existing } = await supabase
         .from('growth_leads')
-        .select('status')
+        .select('status, touch_count')
         .eq('id', leadId)
         .maybeSingle();
 
+      const touch = existing ? afterTouch(existing) : null;
       const nextStatus = existing?.status === 'new' ? 'contacted' : existing?.status;
       const { data } = await supabase
         .from('growth_leads')
         .update({
-          email: to,
+          email: to.toLowerCase(),
           ...(nextStatus ? { status: nextStatus } : {}),
           last_contacted_at: new Date().toISOString(),
+          ...(touch ? { touch_count: touch.touch_count, next_follow_up_on: touch.next_follow_up_on } : {}),
           updated_at: new Date().toISOString(),
         })
         .eq('id', leadId)

@@ -39,7 +39,7 @@ const CHECKLIST: { criterion: string; why: string; runmypg: string }[] = [
   {
     criterion: 'Price and contract',
     why: 'Per-bed or per-property fees add up as you grow.',
-    runmypg: 'Free while in beta, no credit card, no auto-renewal.',
+    runmypg: 'Free, no credit card, no auto-renewal.',
   },
   {
     criterion: 'Bed-level occupancy',
@@ -74,8 +74,8 @@ const FAQS = [
     a: 'RunMyPG is a free option for Indian PG owners who want bed-level occupancy, monthly bills, electricity charges and deposits on web and Android. Compare it on the checklist above and confirm the other product’s current pricing and features on its own website.',
   },
   {
-    q: 'Is RunMyPG really free during beta?',
-    a: 'Yes. All owner features are free during beta with no credit card. If paid plans start later, price and cancellation terms will be published before any charge.',
+    q: 'Is RunMyPG really free?',
+    a: 'Yes. All owner features are free with no credit card. If paid plans start later, price and cancellation terms will be published before any charge.',
   },
   {
     q: 'How do I move my tenants into RunMyPG?',

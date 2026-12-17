@@ -223,7 +223,7 @@ export function FreeToolsStrip({
 
 export function CtaBand({
   title = 'Run your PG from one list, on web and Android.',
-  body = 'Beds, tenants, bills, electricity and deposits in one owner account. Free while in beta — no credit card.',
+  body = 'Beds, tenants, bills, electricity and deposits in one owner account. Free — no credit card.',
   primaryHref,
   primaryLabel,
 }: CtaProps & { title?: string; body?: string }) {

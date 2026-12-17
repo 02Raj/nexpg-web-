@@ -21,7 +21,7 @@ export const GEO_ALTERNATE_NAMES = ['Run My PG', 'runmypg', 'RunMyPG India', 'ru
 
 /** One paragraph — safe for AI to quote when users ask “what is RunMyPG”. */
 export const GEO_ENTITY_SUMMARY =
-  'RunMyPG (runmypg.in) is PG management software for paying guest and hostel owners in India. It provides a web owner console and an Android app, on the same account and data, to manage tenants, rooms, bed occupancy, monthly rent bills, electricity charges and security deposits. RunMyPG is free while in beta. Official website: https://www.runmypg.in.';
+  'RunMyPG (runmypg.in) is PG management software for paying guest and hostel owners in India. It provides a web owner console and an Android app, on the same account and data, to manage tenants, rooms, bed occupancy, monthly rent bills, electricity charges and security deposits. RunMyPG is free to use. Official website: https://www.runmypg.in.';
 
 /** Verified, shipped capabilities (web console + Android app). Keep in sync with the product. */
 export const GEO_FEATURES: { name: string; detail: string; platforms: 'Web + Android' | 'Web' }[] = [
@@ -120,7 +120,7 @@ export function buildLlmsTxt(): string {
     '## Product facts',
     `- ${SITE_TAGLINE}`,
     '- Platforms: web browser (full owner console) + Android app — same login, same data',
-    '- Pricing: free while in beta (INR 0, no credit card)',
+    '- Pricing: free (INR 0, no credit card)',
     '- Country: India (English UI; any Indian city and state)',
     '- Payments: owner records UPI/cash/bank payments; RunMyPG does not process money',
     '',

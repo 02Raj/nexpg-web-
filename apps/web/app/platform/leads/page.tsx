@@ -1,59 +1,150 @@
 'use client';
 
 import {
-  fetchGrowthLeads,
   addGrowthLead,
-  updateGrowthLead,
-  regenerateLeadPitch,
+  fetchGrowthLeads,
+  findLeadEmail,
   regenerateLeadEmail,
-  sendLeadEmail,
+  regenerateLeadPitch,
   scrapeHubLeads,
+  sendLeadEmail,
+  updateGrowthLead,
   type GrowthLead,
+  type ScrapeResult,
 } from '@/api/leads';
 import { PageSkeleton } from '@/components/Loading';
+import {
+  afterTouch,
+  compareDue,
+  dueReason,
+  followUpMessage,
+  MAX_TOUCHES,
+  todayIST,
+} from '@/lib/lead-contacts';
 import { toast } from '@/lib/toast';
 import {
-  Bot,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Copy,
   ExternalLink,
-  Filter,
+  Globe,
   Mail,
+  MailSearch,
+  MapPin,
   MessageCircle,
   Phone,
   Plus,
   RefreshCw,
   Search,
   Sparkles,
-  Users,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import styles from '../platform.module.css';
+import platform from '../platform.module.css';
+import s from './leads.module.css';
 
-const LOCAL_STORAGE_KEY = 'runmypg_growth_leads_cache_v1';
+const HUBS = ['Kota', 'Bangalore', 'Delhi', 'Pune', 'Noida', 'Hyderabad', 'Indore', 'Jaipur', 'Patna'];
+const STATUSES: GrowthLead['status'][] = ['new', 'contacted', 'interested', 'converted', 'rejected'];
+const STATUS_LABEL: Record<GrowthLead['status'], string> = {
+  new: 'New',
+  contacted: 'Contacted',
+  interested: 'Interested',
+  converted: 'Converted',
+  rejected: 'Not interested',
+};
+const EMAIL_SOURCE_LABEL: Record<string, string> = {
+  website: 'from website',
+  search: 'from Google',
+  maps: 'from Maps',
+  manual: 'added by you',
+};
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const BULK_FIND_LIMIT = 10;
+
+type ContactFilter = 'today' | 'all' | 'email' | 'whatsapp' | 'both' | 'no_email';
+
+function cleanOwnerName(owner: string | null | undefined): string {
+  return (owner || '')
+    .replace(/\s*(ji|garu|kaka|bhaiya|bhai|mr\.?|shri)\s*$/i, '')
+    .replace(/^\s*(mr\.?|shri)\s*/i, '')
+    .trim();
+}
+
+function phoneKeyOf(phone: string | null | undefined): string | null {
+  const d = (phone ?? '').replace(/\D/g, '');
+  return d.length >= 10 ? d.slice(-10) : null;
+}
+
+function isMobile(phone: string | null | undefined): boolean {
+  const k = phoneKeyOf(phone);
+  return !!k && /^[6-9]/.test(k);
+}
+
+function ratingOf(notes: string | null): string | null {
+  const m = notes?.match(/⭐\s*[\d.]+\s*\(\d+ reviews\)/);
+  return m ? m[0] : null;
+}
+
+function ago(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  if (days < 30) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+
+function defaultEmailBody(lead: GrowthLead): string {
+  const owner = cleanOwnerName(lead.owner_name);
+  const location = lead.area ? `${lead.area}, ${lead.city}` : lead.city;
+  return `Subject: Quick question about ${lead.name}\n\nHi ${owner ? `Mr. ${owner}` : 'there'},\n\nI came across ${lead.name} in ${location}.\n\nMost PG owners we talk to track rent, beds and electricity bills in a notebook or Excel. RunMyPG (https://www.runmypg.in) keeps all of it in one place and sends rent reminders and receipts on WhatsApp.\n\nWould a 2-minute walkthrough for ${lead.name} be useful?`;
+}
+
+function defaultWhatsApp(lead: GrowthLead): string {
+  const owner = cleanOwnerName(lead.owner_name);
+  return `Hello ${owner ? `Mr. ${owner}` : 'Sir'}, reaching out about ${lead.name} in ${lead.city}.\n\nDo you still track rent and electricity in a diary? We built RunMyPG (runmypg.in) for PG owners: rent reminders and receipts on WhatsApp, bed vacancy in one screen. Can I share a 1-minute demo?`;
+}
+
+function splitSubject(raw: string, fallbackSubject: string): { subject: string; body: string } {
+  const m = raw.match(/^\s*Subject:\s*(.+)\n+([\s\S]*)$/i);
+  if (m) return { subject: m[1].trim(), body: m[2].trim() };
+  return { subject: fallbackSubject, body: raw.trim() };
+}
 
 export default function PlatformLeadsPage() {
   const [leads, setLeads] = useState<GrowthLead[]>([]);
   const [loading, setLoading] = useState(true);
-  const [cityFilter, setCityFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Finder
+  const [cityInput, setCityInput] = useState('Kota');
+  const [findEmails, setFindEmails] = useState(true);
   const [scraping, setScraping] = useState(false);
-  const [selectedHub, setSelectedHub] = useState('kota');
-  const [isCustomCity, setIsCustomCity] = useState(false);
-  const [customCityInput, setCustomCityInput] = useState('');
-  const [generatingPitchId, setGeneratingPitchId] = useState<string | null>(null);
-  const [pitchChannel, setPitchChannel] = useState<Record<string, 'whatsapp' | 'email'>>({});
+  const [lastRun, setLastRun] = useState<(ScrapeResult & { city: string }) | null>(null);
 
-  // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(6);
+  // Filters
+  const [query, setQuery] = useState('');
+  const [cityFilter, setCityFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | GrowthLead['status']>('all');
+  const [contactFilter, setContactFilter] = useState<ContactFilter>('all');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
 
-  // Add lead modal state
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [addingLead, setAddingLead] = useState(false);
+  // Per-lead UI
+  const [openEditor, setOpenEditor] = useState<Record<string, 'whatsapp' | 'email' | undefined>>({});
+  const [generatingId, setGeneratingId] = useState<string | null>(null);
+  const [findingIds, setFindingIds] = useState<Set<string>>(new Set());
+  const [bulkFinding, setBulkFinding] = useState<{ done: number; total: number } | null>(null);
+  const [editEmail, setEditEmail] = useState<{ id: string; value: string } | null>(null);
+  const [editPhone, setEditPhone] = useState<{ id: string; value: string } | null>(null);
+  // Follow-up drafts are edited locally (ai_pitch/email_body hold the first message).
+  const [followDrafts, setFollowDrafts] = useState<Record<string, string>>({});
 
-  // Outreach email modal state (Resend)
+  // Modals
+  const [showAdd, setShowAdd] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [newLead, setNewLead] = useState({ name: '', owner_name: '', phone: '', email: '', city: 'Kota', area: '' });
   const [emailModal, setEmailModal] = useState<{
     lead: GrowthLead;
     to: string;
@@ -62,52 +153,21 @@ export default function PlatformLeadsPage() {
     body: string;
   } | null>(null);
   const [sendingEmail, setSendingEmail] = useState(false);
-  const [newLead, setNewLead] = useState({
-    name: '',
-    owner_name: '',
-    phone: '',
-    email: '',
-    city: 'Kota',
-    area: '',
-  });
 
-  // Load from local storage cache initially
-  useEffect(() => {
-    try {
-      const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached) as GrowthLead[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setLeads(parsed);
-          setLoading(false);
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  // Save to local storage whenever leads change
-  const saveLeadsState = (updatedList: GrowthLead[]) => {
-    setLeads(updatedList);
-    try {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedList));
-    } catch {
-      // ignore
-    }
-  };
+  const replaceLead = (updated: GrowthLead) =>
+    setLeads((prev) => prev.map((l) => (l.id === updated.id ? updated : l)));
+  const patchLocal = (id: string, patch: Partial<GrowthLead>) =>
+    setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
 
   const loadLeads = async () => {
     try {
-      const data = await fetchGrowthLeads({
-        city: cityFilter,
-        status: statusFilter,
-      });
-      if (data.length > 0) {
-        saveLeadsState(data);
-      }
+      const data = await fetchGrowthLeads();
+      setLeads(data);
+      // Open on today's work when there is any.
+      if (data.some((l) => dueReason(l))) setContactFilter('today');
+      setLoadError(null);
     } catch {
-      // Keep cached leads if network error
+      setLoadError('Could not load leads. Refresh to try again.');
     } finally {
       setLoading(false);
     }
@@ -115,144 +175,238 @@ export default function PlatformLeadsPage() {
 
   useEffect(() => {
     void loadLeads();
-  }, [cityFilter, statusFilter]);
+  }, []);
 
-  // Reset to page 1 on filter change
   useEffect(() => {
-    setCurrentPage(1);
-  }, [cityFilter, statusFilter, pageSize]);
+    setPage(1);
+  }, [query, cityFilter, statusFilter, contactFilter, pageSize]);
 
-  // Filtered Leads
-  const filteredLeads = useMemo(() => {
-    return leads.filter((l) => {
-      const matchCity =
-        cityFilter === 'all' || l.city.toLowerCase().includes(cityFilter.toLowerCase());
-      const matchStatus = statusFilter === 'all' || l.status === statusFilter;
-      return matchCity && matchStatus;
-    });
-  }, [leads, cityFilter, statusFilter]);
+  const cities = useMemo(
+    () => Array.from(new Set(leads.map((l) => l.city.trim()).filter(Boolean))).sort(),
+    [leads]
+  );
 
-  // Paginated Leads
-  const totalPages = Math.max(1, Math.ceil(filteredLeads.length / pageSize));
-  const paginatedLeads = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredLeads.slice(start, start + pageSize);
-  }, [filteredLeads, currentPage, pageSize]);
-
-  // Metrics
-  const stats = useMemo(() => {
-    return {
+  const today = todayIST();
+  const stats = useMemo(
+    () => ({
+      due: leads.filter((l) => dueReason(l, today)).length,
+      followUps: leads.filter((l) => dueReason(l, today) === 'follow_up').length,
       total: leads.length,
+      email: leads.filter((l) => l.email).length,
+      whatsapp: leads.filter((l) => isMobile(l.phone)).length,
       new: leads.filter((l) => l.status === 'new').length,
       contacted: leads.filter((l) => l.status === 'contacted').length,
       interested: leads.filter((l) => l.status === 'interested').length,
       converted: leads.filter((l) => l.status === 'converted').length,
-    };
-  }, [leads]);
+    }),
+    [leads, today]
+  );
 
-  // 1-Click WhatsApp Action (Primary Preferred Channel)
-  const onWhatsAppClick = async (lead: GrowthLead) => {
-    const cleanDigits = lead.phone.replace(/\D/g, '').slice(-10);
-    if (!cleanDigits || cleanDigits.length !== 10) {
-      toast.error('Invalid 10-digit phone number');
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const qDigits = q.replace(/\D/g, '');
+    const list = leads.filter((l) => {
+      if (cityFilter !== 'all' && l.city.trim() !== cityFilter) return false;
+      if (statusFilter !== 'all' && l.status !== statusFilter) return false;
+      const hasEmail = !!l.email;
+      const hasWa = isMobile(l.phone);
+      if (contactFilter === 'email' && !hasEmail) return false;
+      if (contactFilter === 'whatsapp' && !hasWa) return false;
+      if (contactFilter === 'both' && !(hasEmail && hasWa)) return false;
+      if (contactFilter === 'no_email' && hasEmail) return false;
+      if (contactFilter === 'today' && !dueReason(l, today)) return false;
+      if (q) {
+        const hay = `${l.name} ${l.area ?? ''} ${l.city} ${l.email ?? ''} ${l.owner_name ?? ''}`.toLowerCase();
+        const phoneHit = qDigits.length >= 3 && (l.phone ?? '').includes(qDigits);
+        if (!hay.includes(q) && !phoneHit) return false;
+      }
+      return true;
+    });
+    return contactFilter === 'today' ? [...list].sort(compareDue) : list;
+  }, [leads, query, cityFilter, statusFilter, contactFilter, today]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const visible = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  const missingEmail = useMemo(
+    () => filtered.filter((l) => !l.email && !l.email_checked_at && !l.do_not_contact && !l.id.startsWith('local_')),
+    [filtered]
+  );
+
+  // ── Finder ──
+  const onScrape = async (restart = false) => {
+    const city = cityInput.trim();
+    if (city.length < 2) {
+      toast.error('Type a city name');
       return;
     }
-
-    const cleanOwner = (lead.owner_name || '')
-      .replace(/\s*(ji|garu|kaka|bhaiya|bhai|mr\.?|shri)\s*$/i, '')
-      .replace(/^\s*(mr\.?|shri)\s*/i, '')
-      .trim();
-    const salutation = cleanOwner ? `Mr. ${cleanOwner}` : 'Sir';
-    const fallbackPitch = `Hello ${salutation},\n\nHope you're well! Reaching out regarding ${lead.name} in ${lead.city}.\n\nQuick question: are you still calculating electricity sub-meters and rent manually in diaries? We built a free 1-click management tool at runmypg.in to send automated WhatsApp slips. Mind if I share a 1-min demo?`;
-    
-    const message = (lead.ai_pitch?.trim() || fallbackPitch);
-    const waUrl = `https://wa.me/91${cleanDigits}?text=${encodeURIComponent(message)}`;
-
-    // Open WhatsApp in new tab
-    window.open(waUrl, '_blank');
-
-    // Automatically mark as contacted & persist
-    if (lead.status === 'new') {
-      try {
-        const updated = await updateGrowthLead(lead.id, {
-          status: 'contacted',
-          last_contacted_at: new Date().toISOString(),
-        });
-        saveLeadsState(leads.map((l) => (l.id === lead.id ? updated : l)));
-        toast.success(`Marked ${lead.name} as Contacted via WhatsApp!`);
-      } catch {
-        // Fallback local update
-        saveLeadsState(
-          leads.map((l) =>
-            l.id === lead.id ? { ...l, status: 'contacted', last_contacted_at: new Date().toISOString() } : l
-          )
-        );
+    setScraping(true);
+    try {
+      const res = await scrapeHubLeads(city, { findEmails, restart });
+      setLastRun({ ...res, city });
+      if (res.leads.length > 0) {
+        setLeads((prev) => [...res.leads, ...prev.filter((p) => !res.leads.some((n) => n.id === p.id))]);
+        setCityFilter('all');
+        setStatusFilter('all');
+        setContactFilter('all');
+        setQuery('');
+        setPage(1);
+        toast.success(res.message);
+      } else {
+        toast.info(res.message);
       }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not fetch leads');
+    } finally {
+      setScraping(false);
     }
   };
 
-  // 1-Click Email Action (Opens Resend Outreach Modal)
-  const onEmailClick = (lead: GrowthLead) => {
-    const cleanOwner = (lead.owner_name || '')
-      .replace(/\s*(ji|garu|kaka|bhaiya|bhai|mr\.?|shri)\s*$/i, '')
-      .replace(/^\s*(mr\.?|shri)\s*/i, '')
-      .trim();
-    const salutation = cleanOwner ? `Mr. ${cleanOwner}` : 'there';
-    const location = lead.area ? `${lead.area}, ${lead.city}` : lead.city;
-
-    let subject = `${lead.name} — Quick question from Divyansh (RunMyPG)`;
-    let body = lead.email_body || '';
-
-    if (body.includes('Subject:')) {
-      const lines = body.split('\n\n');
-      subject = lines[0].replace(/^Subject:\s*/i, '').trim();
-      body = lines.slice(1).join('\n\n').trim();
-    } else if (!body) {
-      body = `Hi ${salutation},\n\nReaching out regarding ${lead.name} in ${location}.\n\nMost PG owners lose hours every month tracking room occupancies, calculating electricity sub-meters, and following up on pending rents across paper diaries.\n\nWe built RunMyPG (https://www.runmypg.in) for Indian PG owners — send rent receipts on WhatsApp and track bed vacancies in 1 click.\n\nWould you like a quick 2-minute walkthrough for ${lead.name}?`;
+  // ── Email discovery ──
+  const runFindEmail = async (lead: GrowthLead, quiet = false) => {
+    setFindingIds((prev) => new Set(prev).add(lead.id));
+    try {
+      const res = await findLeadEmail(lead.id);
+      replaceLead(res.lead);
+      if (!quiet) {
+        if (res.found) toast.success(`Found ${res.email} (${EMAIL_SOURCE_LABEL[res.source ?? ''] ?? 'found'})`);
+        else toast.info(`No public email found for ${lead.name}. You can add one by hand.`);
+      }
+      return res.found;
+    } catch (err) {
+      if (!quiet) toast.error(err instanceof Error ? err.message : 'Search failed');
+      return false;
+    } finally {
+      setFindingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(lead.id);
+        return next;
+      });
     }
+  };
 
+  const onBulkFind = async () => {
+    const batch = missingEmail.slice(0, BULK_FIND_LIMIT);
+    if (batch.length === 0) return;
+    setBulkFinding({ done: 0, total: batch.length });
+    let found = 0;
+    for (let i = 0; i < batch.length; i++) {
+      if (await runFindEmail(batch[i], true)) found += 1;
+      setBulkFinding({ done: i + 1, total: batch.length });
+    }
+    setBulkFinding(null);
+    toast.success(`Checked ${batch.length} leads, found ${found} email${found === 1 ? '' : 's'}.`);
+  };
+
+  const saveEmail = async (lead: GrowthLead, value: string) => {
+    const email = value.trim().toLowerCase();
+    if (email && !EMAIL_RE.test(email)) {
+      toast.error('That email does not look right');
+      return;
+    }
+    try {
+      replaceLead(await updateGrowthLead(lead.id, { email: email || null }));
+      setEditEmail(null);
+      toast.success(email ? 'Email saved' : 'Email removed');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save email');
+    }
+  };
+
+  const savePhone = async (lead: GrowthLead, value: string) => {
+    const digits = value.replace(/\D/g, '');
+    if (digits && digits.length < 10) {
+      toast.error('Enter a 10-digit number');
+      return;
+    }
+    try {
+      replaceLead(await updateGrowthLead(lead.id, { phone: digits ? digits.slice(-10) : null }));
+      setEditPhone(null);
+      toast.success('Phone saved');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save phone');
+    }
+  };
+
+  // ── Outreach ──
+  const markContacted = async (lead: GrowthLead) => {
+    const patch: Partial<GrowthLead> = afterTouch(lead);
+    setFollowDrafts((prev) => {
+      const next = { ...prev };
+      delete next[lead.id];
+      return next;
+    });
+    patchLocal(lead.id, patch);
+    try {
+      replaceLead(await updateGrowthLead(lead.id, patch));
+    } catch {
+      // keep the optimistic update; it's only a label
+    }
+  };
+
+  const isFollowUp = (lead: GrowthLead) => (lead.touch_count ?? 0) >= 1;
+  const draftFor = (lead: GrowthLead, channel: 'whatsapp' | 'email'): string => {
+    if (isFollowUp(lead)) return followDrafts[`${lead.id}:${channel}`] ?? followUpMessage(lead, channel);
+    return channel === 'email' ? lead.email_body ?? defaultEmailBody(lead) : lead.ai_pitch ?? defaultWhatsApp(lead);
+  };
+
+  const onWhatsApp = (lead: GrowthLead) => {
+    const key = phoneKeyOf(lead.phone);
+    if (!key || !isMobile(lead.phone)) {
+      toast.error('This number looks like a landline. Call it instead.');
+      return;
+    }
+    const message = draftFor(lead, 'whatsapp').trim() || defaultWhatsApp(lead);
+    window.open(`https://wa.me/91${key}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+    void markContacted(lead);
+  };
+
+  const onEmail = (lead: GrowthLead) => {
+    const owner = cleanOwnerName(lead.owner_name);
+    const { subject, body } = splitSubject(
+      draftFor(lead, 'email').trim() || defaultEmailBody(lead),
+      `Quick question about ${lead.name}`
+    );
     setEmailModal({
       lead,
-      to: lead.email?.trim() || '',
+      to: lead.email ?? '',
       subject,
-      headline: `Hello ${cleanOwner || lead.name} — a quick note from Divyansh`,
+      headline: `Hello ${owner || lead.name}`,
       body,
     });
   };
 
-  const onSendOutreachEmail = async (e: React.FormEvent) => {
+  const onSendEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!emailModal) return;
-
     const to = emailModal.to.trim();
-    if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
-      toast.error('Please enter a valid recipient email address.');
+    if (!EMAIL_RE.test(to)) {
+      toast.error('Enter a valid email address');
       return;
     }
-
     setSendingEmail(true);
     try {
-      const { lead: updatedLead } = await sendLeadEmail({
+      const { lead } = await sendLeadEmail({
         leadId: emailModal.lead.id,
         to,
         subject: emailModal.subject.trim(),
         headline: emailModal.headline.trim(),
         body: emailModal.body.trim(),
       });
-
-      saveLeadsState(
-        leads.map((l) =>
-          l.id === emailModal.lead.id
-            ? updatedLead ?? {
-                ...l,
-                email: to,
-                status: l.status === 'new' ? 'contacted' : l.status,
-                last_contacted_at: new Date().toISOString(),
-              }
-            : l
-        )
-      );
-      toast.success(`Email sent via Resend to ${to}!`);
+      setFollowDrafts((prev) => {
+        const next = { ...prev };
+        delete next[`${emailModal.lead.id}:email`];
+        return next;
+      });
+      if (lead) replaceLead(lead);
+      else
+        patchLocal(emailModal.lead.id, {
+          email: to,
+          status: emailModal.lead.status === 'new' ? 'contacted' : emailModal.lead.status,
+          last_contacted_at: new Date().toISOString(),
+        });
+      toast.success(`Email sent to ${to}`);
       setEmailModal(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not send email');
@@ -261,812 +415,619 @@ export default function PlatformLeadsPage() {
     }
   };
 
-  // Add / Edit email quick prompt
-  const onAddEmail = async (lead: GrowthLead) => {
-    const entered = window.prompt(`Enter or update email for ${lead.name}:`, lead.email || '');
-    if (entered === null) return;
-    const cleanEmail = entered.trim();
+  const onDraftChange = (lead: GrowthLead, channel: 'whatsapp' | 'email', value: string) => {
+    if (isFollowUp(lead)) setFollowDrafts((prev) => ({ ...prev, [`${lead.id}:${channel}`]: value }));
+    else patchLocal(lead.id, channel === 'email' ? { email_body: value } : { ai_pitch: value });
+  };
+
+  const onDraftBlur = async (lead: GrowthLead, channel: 'whatsapp' | 'email', value: string) => {
+    if (isFollowUp(lead)) return;
+    const id = lead.id;
     try {
-      await updateGrowthLead(lead.id, { email: cleanEmail || undefined });
-      saveLeadsState(leads.map((l) => (l.id === lead.id ? { ...l, email: cleanEmail } : l)));
-      toast.success('Updated email address!');
+      await updateGrowthLead(id, channel === 'email' ? { email_body: value } : { ai_pitch: value });
     } catch {
-      saveLeadsState(leads.map((l) => (l.id === lead.id ? { ...l, email: cleanEmail } : l)));
+      toast.error('Could not save the message');
     }
   };
 
-  // Copy Pitch to Clipboard
-  const onCopyPitch = (pitch: string | null, name: string) => {
-    if (!pitch) return toast.error('No pitch available to copy');
-    void navigator.clipboard.writeText(pitch);
-    toast.success(`Copied message for ${name}!`);
-  };
-
-  // Direct In-Place Edit Pitch & Auto-Save
-  const onPitchChange = (leadId: string, channel: 'whatsapp' | 'email', newContent: string) => {
-    saveLeadsState(
-      leads.map((l) =>
-        l.id === leadId
-          ? channel === 'email'
-            ? { ...l, email_body: newContent }
-            : { ...l, ai_pitch: newContent }
-          : l
-      )
-    );
-  };
-
-  const onPitchBlur = async (leadId: string, channel: 'whatsapp' | 'email', finalContent: string) => {
+  const onRegenerate = async (lead: GrowthLead, channel: 'whatsapp' | 'email') => {
+    setGeneratingId(lead.id);
     try {
-      if (channel === 'email') {
-        await updateGrowthLead(leadId, { email_body: finalContent });
-      } else {
-        await updateGrowthLead(leadId, { ai_pitch: finalContent });
-      }
+      if (channel === 'email') patchLocal(lead.id, { email_body: await regenerateLeadEmail(lead.id) });
+      else patchLocal(lead.id, { ai_pitch: await regenerateLeadPitch(lead.id) });
+      toast.success('New draft written');
     } catch {
-      // non-blocking
-    }
-  };
-
-  // Regenerate pitch with RapidRouter AI (gpt-4o-mini)
-  const onRegeneratePitch = async (lead: GrowthLead, type: 'whatsapp' | 'email') => {
-    setGeneratingPitchId(lead.id);
-    try {
-      if (type === 'email') {
-        const newEmail = await regenerateLeadEmail(lead.id);
-        saveLeadsState(
-          leads.map((l) => (l.id === lead.id ? { ...l, email_body: newEmail } : l))
-        );
-        toast.success('Generated fresh email pitch with RapidRouter AI (gpt-4o-mini)!');
-      } else {
-        const newPitch = await regenerateLeadPitch(lead.id);
-        saveLeadsState(
-          leads.map((l) => (l.id === lead.id ? { ...l, ai_pitch: newPitch } : l))
-        );
-        toast.success('Generated fresh WhatsApp hook with RapidRouter AI (gpt-4o-mini)!');
-      }
-    } catch {
-      toast.error('Could not generate pitch with RapidRouter');
+      toast.error('AI could not write a draft right now');
     } finally {
-      setGeneratingPitchId(null);
+      setGeneratingId(null);
     }
   };
 
-  // Status Change
-  const onStatusChange = async (leadId: string, newStatus: GrowthLead['status']) => {
+  const onStatus = async (lead: GrowthLead, status: GrowthLead['status']) => {
+    patchLocal(lead.id, { status });
     try {
-      const updated = await updateGrowthLead(leadId, { status: newStatus });
-      saveLeadsState(leads.map((l) => (l.id === leadId ? updated : l)));
-      toast.success(`Status updated to ${newStatus.toUpperCase()}`);
+      replaceLead(await updateGrowthLead(lead.id, { status }));
     } catch {
-      saveLeadsState(leads.map((l) => (l.id === leadId ? { ...l, status: newStatus } : l)));
+      patchLocal(lead.id, { status: lead.status });
+      toast.error('Could not change status');
     }
   };
 
-  // Dynamic list of unique cities currently present
-  const availableCities = useMemo(() => {
-    const list = Array.from(new Set(leads.map((l) => l.city.trim()))).filter(Boolean);
-    return list.sort();
-  }, [leads]);
-
-  // Scrape PG Hub
-  const onScrapeHub = async () => {
-    const targetCity = isCustomCity ? customCityInput.trim() : selectedHub;
-    if (!targetCity) {
-      toast.error('Please enter a city name');
-      return;
-    }
-
-    setScraping(true);
+  const onToggleDnc = async (lead: GrowthLead) => {
+    const next = !lead.do_not_contact;
+    if (next && !window.confirm(`Mark ${lead.name} as "do not contact"? Email sending will be blocked for this lead.`)) return;
     try {
-      const res = await scrapeHubLeads(targetCity, true);
-      toast.success(res.message);
-      if (res.leads && res.leads.length > 0) {
-        saveLeadsState([...res.leads, ...leads]);
-      } else {
-        await loadLeads();
-      }
-      if (isCustomCity) {
-        setCustomCityInput('');
-      }
-    } catch {
-      toast.error('Scraping hub leads failed');
-    } finally {
-      setScraping(false);
+      replaceLead(await updateGrowthLead(lead.id, { do_not_contact: next }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not update');
     }
   };
 
-  // Add Single Lead
-  const onSubmitNewLead = async (e: React.FormEvent) => {
+  const onAddLead = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newLead.name.trim() || !newLead.phone.trim()) {
-      toast.error('PG name and phone number required');
+    const phoneDigits = newLead.phone.replace(/\D/g, '');
+    const email = newLead.email.trim();
+    if (!newLead.name.trim() || !newLead.city.trim()) {
+      toast.error('PG name and city are required');
       return;
     }
-    setAddingLead(true);
+    if (phoneDigits.length < 10 && !email) {
+      toast.error('Add a 10-digit phone number or an email');
+      return;
+    }
+    if (email && !EMAIL_RE.test(email)) {
+      toast.error('That email does not look right');
+      return;
+    }
+    setAdding(true);
     try {
       const lead = await addGrowthLead(
         {
-          name: newLead.name,
-          owner_name: newLead.owner_name || undefined,
-          phone: newLead.phone,
-          email: newLead.email.trim() || undefined,
-          city: newLead.city,
-          area: newLead.area || undefined,
+          name: newLead.name.trim(),
+          owner_name: newLead.owner_name.trim() || undefined,
+          phone: phoneDigits || undefined,
+          email: email || undefined,
+          city: newLead.city.trim(),
+          area: newLead.area.trim() || undefined,
         },
         true
       );
-      saveLeadsState([lead, ...leads]);
-      setShowAddModal(false);
-      setNewLead({ name: '', owner_name: '', phone: '', email: '', city: 'Kota', area: '' });
-      toast.success('Lead added & AI pitch generated!');
-    } catch {
-      // Fallback local lead
-      const localLead: GrowthLead = {
-        id: `local_${Date.now()}`,
-        name: newLead.name.trim(),
-        owner_name: newLead.owner_name?.trim() || null,
-        phone: newLead.phone.replace(/\D/g, '').slice(-10),
-        email: newLead.email.trim() || null,
-        city: newLead.city.trim(),
-        area: newLead.area?.trim() || null,
-        source: 'manual',
-        status: 'new',
-        ai_pitch: `Namaste ${newLead.owner_name || 'Bhaiya'} 🙏 Aapka ${newLead.name} (${newLead.city}) hai na?\n\nKamre ke bijli meter aur rent hisab diary mein karte hain ya WhatsApp slip pe? Humne PG owners ke liye free 1-click tool banaya hai runmypg.in pe. Demo bhejoon?`,
-        email_body: `Subject: Quick question regarding ${newLead.name}\n\nHello ${newLead.owner_name || 'Owner'},\n\nReaching out regarding ${newLead.name} in ${newLead.city}.\n\nWe built RunMyPG (https://www.runmypg.in) to automate electricity sub-meter calculation and WhatsApp rent slips. Would you be open to a 2-minute demo?`,
-        notes: null,
-        last_contacted_at: null,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      saveLeadsState([localLead, ...leads]);
-      setShowAddModal(false);
-      setNewLead({ name: '', owner_name: '', phone: '', email: '', city: 'Kota', area: '' });
-      toast.success('Lead added locally & ready to message!');
+      setLeads((prev) => [lead, ...prev]);
+      setShowAdd(false);
+      setNewLead({ name: '', owner_name: '', phone: '', email: '', city: newLead.city, area: '' });
+      toast.success('Lead added');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not add lead');
     } finally {
-      setAddingLead(false);
+      setAdding(false);
     }
   };
 
+  const statCards: Array<{ label: string; value: number; active: boolean; onClick: () => void }> = [
+    { label: 'To do today', value: stats.due, active: contactFilter === 'today', onClick: () => { setContactFilter('today'); setStatusFilter('all'); } },
+    { label: 'All leads', value: stats.total, active: contactFilter === 'all' && statusFilter === 'all', onClick: () => { setContactFilter('all'); setStatusFilter('all'); } },
+    { label: 'With email', value: stats.email, active: contactFilter === 'email', onClick: () => setContactFilter('email') },
+    { label: 'On WhatsApp', value: stats.whatsapp, active: contactFilter === 'whatsapp', onClick: () => setContactFilter('whatsapp') },
+    { label: 'New', value: stats.new, active: statusFilter === 'new', onClick: () => setStatusFilter('new') },
+    { label: 'Contacted', value: stats.contacted, active: statusFilter === 'contacted', onClick: () => setStatusFilter('contacted') },
+    { label: 'Interested', value: stats.interested, active: statusFilter === 'interested', onClick: () => setStatusFilter('interested') },
+    { label: 'Converted', value: stats.converted, active: statusFilter === 'converted', onClick: () => setStatusFilter('converted') },
+  ];
+
   return (
-    <div className={styles.dashboard}>
-      {/* ── Top Header & Stats ── */}
-      <div>
-        <h2 className={styles.section}>Growth & Outreach Engine</h2>
-        <p className={styles.lead}>
-          High-conversion PG owner outreach. Real live Google Maps listings powered by{' '}
-          <strong>Serper.dev</strong> & curiosity hooks powered by{' '}
-          <strong>RapidRouter AI (openai/gpt-4o-mini)</strong>. Primary 1-Click WhatsApp with Email fallback.
+    <div className={s.page}>
+      <div className={s.header}>
+        <h2>Growth &amp; Leads</h2>
+        <p>
+          Find PG and hostel owners from Google Maps, get their phone and a real public email, and reach out on
+          WhatsApp or email. PGs already in your list are skipped automatically.
         </p>
       </div>
 
-      <div className={styles.statGrid}>
-        <div className={styles.statCard}>
-          <p className={styles.statLabel}>Total Leads</p>
-          <p className={styles.statValue}>{stats.total}</p>
+      {/* ── Finder ── */}
+      <section className={s.finder} aria-label="Find new PG leads">
+        <p className={s.finderTitle}>Find new PGs in a city</p>
+        <div className={s.finderRow}>
+          <input
+            className={s.cityInput}
+            value={cityInput}
+            onChange={(e) => setCityInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !scraping) void onScrape();
+            }}
+            placeholder="Type any city, e.g. Dehradun"
+            disabled={scraping}
+            aria-label="City"
+          />
+          <button type="button" className={platform.btnPrimary} onClick={() => void onScrape()} disabled={scraping}>
+            <Sparkles size={14} className={scraping ? s.spin : undefined} />
+            {scraping ? 'Searching Google Maps…' : 'Find new PGs'}
+          </button>
+          <label className={s.check}>
+            <input type="checkbox" checked={findEmails} onChange={(e) => setFindEmails(e.target.checked)} disabled={scraping} />
+            Also look for emails
+          </label>
         </div>
-        <div className={styles.statCard}>
-          <p className={styles.statLabel}>New (Uncontacted)</p>
-          <p className={styles.statValue} style={{ color: '#2563eb' }}>
-            {stats.new}
-          </p>
+        <div className={s.hubChips}>
+          {HUBS.map((hub) => (
+            <button
+              key={hub}
+              type="button"
+              className={`${s.hubChip} ${cityInput.trim().toLowerCase() === hub.toLowerCase() ? s.hubChipActive : ''}`}
+              onClick={() => setCityInput(hub)}
+              disabled={scraping}
+            >
+              {hub}
+            </button>
+          ))}
         </div>
-        <div className={styles.statCard}>
-          <p className={styles.statLabel}>Contacted</p>
-          <p className={styles.statValue} style={{ color: '#d97706' }}>
-            {stats.contacted}
-          </p>
-        </div>
-        <div className={styles.statCard}>
-          <p className={styles.statLabel}>Interested / Hot</p>
-          <p className={styles.statValue} style={{ color: '#16a34a' }}>
-            {stats.interested}
-          </p>
-        </div>
-        <div className={styles.statCard}>
-          <p className={styles.statLabel}>Converted (Customers)</p>
-          <p className={styles.statValue} style={{ color: '#059669' }}>
-            {stats.converted}
-          </p>
-        </div>
+        <p className={s.hint}>
+          Each click searches the next areas and pages of that city (boys PG, girls PG, hostels, localities), so
+          clicking again brings different PGs. Emails come only from the PG&apos;s own website or public Google
+          results. Nothing is guessed. {scraping ? 'This can take up to a minute.' : ''}
+        </p>
+        {lastRun ? (
+          <div className={s.result} role="status">
+            <strong>{lastRun.city}:</strong>
+            <span className={`${s.resultPill} ${lastRun.inserted > 0 ? s.pillGood : ''}`}>{lastRun.inserted} new</span>
+            <span className={s.resultPill}>
+              <Phone size={11} /> {lastRun.withPhone}
+            </span>
+            <span className={s.resultPill}>
+              <Mail size={11} /> {lastRun.withEmail}
+            </span>
+            <span className={`${s.resultPill} ${s.pillMuted}`}>{lastRun.duplicates} duplicates skipped</span>
+            {lastRun.noContact > 0 ? (
+              <span className={`${s.resultPill} ${s.pillMuted}`}>{lastRun.noContact} without any contact</span>
+            ) : null}
+            <span className={s.hint}>
+              Searched {lastRun.progress.step} of {lastRun.progress.total} searches for this city
+            </span>
+            {lastRun.exhausted ? (
+              <button type="button" className={s.linkBtn} onClick={() => void onScrape(true)} disabled={scraping}>
+                Search again from start
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
+
+      {/* ── Stats (click to filter) ── */}
+      <div className={s.stats}>
+        {statCards.map((c) => (
+          <button key={c.label} type="button" className={`${s.stat} ${c.active ? s.statActive : ''}`} onClick={c.onClick}>
+            <p className={s.statLabel}>{c.label}</p>
+            <p className={s.statValue}>{c.value}</p>
+          </button>
+        ))}
       </div>
 
-      {/* ── Controls & Actions Bar ── */}
-      <div className={styles.leadControls}>
-        <div className={styles.filterGroup}>
-          <Filter size={15} style={{ color: 'var(--ink-muted)' }} />
-          <select
-            className={styles.filterSelect}
-            value={cityFilter}
-            onChange={(e) => setCityFilter(e.target.value)}
-          >
-            <option value="all">All Cities</option>
-            {availableCities.map((city) => (
-              <option key={city} value={city}>
-                {city}
+      {/* ── Toolbar ── */}
+      <div className={s.toolbar}>
+        <div className={s.toolbarLeft}>
+          <label className={s.search}>
+            <Search size={14} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, area, phone, email" />
+          </label>
+          <select className={s.select} value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} aria-label="City filter">
+            <option value="all">All cities</option>
+            {cities.map((c) => (
+              <option key={c} value={c}>
+                {c}
               </option>
             ))}
           </select>
-
           <select
-            className={styles.filterSelect}
+            className={s.select}
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+            aria-label="Status filter"
           >
-            <option value="all">All Statuses</option>
-            <option value="new">New</option>
-            <option value="contacted">Contacted</option>
-            <option value="interested">Interested</option>
-            <option value="converted">Converted</option>
-            <option value="rejected">Rejected</option>
+            <option value="all">Any status</option>
+            {STATUSES.map((st) => (
+              <option key={st} value={st}>
+                {STATUS_LABEL[st]}
+              </option>
+            ))}
           </select>
-
           <select
-            className={styles.filterSelect}
-            value={pageSize}
-            onChange={(e) => setPageSize(Number(e.target.value))}
-            title="Rows per page"
+            className={s.select}
+            value={contactFilter}
+            onChange={(e) => setContactFilter(e.target.value as ContactFilter)}
+            aria-label="Contact filter"
           >
-            <option value="6">6 per page</option>
-            <option value="10">10 per page</option>
-            <option value="20">20 per page</option>
+            <option value="today">To do today</option>
+            <option value="all">Any contact</option>
+            <option value="email">Has email</option>
+            <option value="whatsapp">Has WhatsApp number</option>
+            <option value="both">Has both</option>
+            <option value="no_email">Missing email</option>
           </select>
         </div>
-
-        <div className={styles.actionBtnGroup}>
-          {/* Quick Hub Scraper with Custom City Option */}
-          <select
-            className={styles.filterSelect}
-            value={isCustomCity ? 'custom' : selectedHub}
-            onChange={(e) => {
-              if (e.target.value === 'custom') {
-                setIsCustomCity(true);
-              } else {
-                setIsCustomCity(false);
-                setSelectedHub(e.target.value);
-              }
-            }}
-            disabled={scraping}
-          >
-            <option value="kota">Kota Hub</option>
-            <option value="bangalore">Bangalore IT Hub</option>
-            <option value="delhi">Delhi Student Hub</option>
-            <option value="pune">Pune Hub</option>
-            <option value="noida">Noida Hub</option>
-            <option value="hyderabad">Hyderabad Hub</option>
-            <option value="indore">Indore Hub</option>
-            <option value="jaipur">Jaipur Hub</option>
-            <option value="patna">Patna Hub</option>
-            <option value="custom">✏️ Type Any City...</option>
-          </select>
-
-          {isCustomCity ? (
-            <input
-              type="text"
-              className={styles.filterSelect}
-              style={{ minWidth: 150 }}
-              placeholder="e.g. Indore, Dehradun..."
-              value={customCityInput}
-              onChange={(e) => setCustomCityInput(e.target.value)}
-              disabled={scraping}
-              autoFocus
-            />
-          ) : null}
-
+        <div className={s.toolbarRight}>
           <button
             type="button"
-            className={styles.btnPrimary}
-            onClick={onScrapeHub}
-            disabled={scraping || (isCustomCity && !customCityInput.trim())}
+            className={platform.btnSecondary}
+            onClick={() => void onBulkFind()}
+            disabled={!!bulkFinding || missingEmail.length === 0}
+            title="Checks the PG website and Google for a public email"
           >
-            <Sparkles size={14} />
-            {scraping
-              ? 'Scraping Leads…'
-              : `Scrape ${isCustomCity ? (customCityInput.trim() || 'Custom') : selectedHub.toUpperCase()} Leads`}
+            <MailSearch size={14} />
+            {bulkFinding
+              ? `Finding emails ${bulkFinding.done}/${bulkFinding.total}…`
+              : `Find emails (${Math.min(missingEmail.length, BULK_FIND_LIMIT)})`}
           </button>
-
-          <button
-            type="button"
-            className={styles.btnSecondary}
-            onClick={() => setShowAddModal(true)}
-          >
-            <Plus size={14} /> Add Lead
+          <button type="button" className={platform.btnSecondary} onClick={() => setShowAdd(true)}>
+            <Plus size={14} /> Add lead
           </button>
         </div>
       </div>
 
-      {/* ── Leads Table ── */}
-      {loading && leads.length === 0 ? (
+      {/* ── List ── */}
+      {loading ? (
         <PageSkeleton variant="default" />
-      ) : filteredLeads.length === 0 ? (
-        <div className={styles.empty}>
-          <Users size={40} style={{ opacity: 0.3, marginBottom: 12 }} />
-          <p style={{ margin: '0 0 12px', fontWeight: 600 }}>No leads found in this filter.</p>
-          <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--ink-muted)' }}>
-            Click <strong>&quot;Scrape Hub Leads&quot;</strong> above to instantly populate real PG
-            listings with AI-crafted outreach pitches.
+      ) : loadError ? (
+        <div className={s.empty}>{loadError}</div>
+      ) : filtered.length === 0 ? (
+        <div className={s.empty}>
+          <p style={{ margin: '0 0 6px' }}>
+            <strong>
+              {leads.length === 0
+                ? 'No leads yet.'
+                : contactFilter === 'today'
+                  ? 'All done for today.'
+                  : 'No leads match these filters.'}
+            </strong>
           </p>
-          <button
-            type="button"
-            className={styles.btnPrimary}
-            onClick={onScrapeHub}
-            disabled={scraping}
-          >
-            <Sparkles size={14} />
-            {scraping ? 'Scraping…' : `Scrape ${selectedHub.toUpperCase()} Leads Now`}
-          </button>
+          <p style={{ margin: 0, fontSize: 13 }}>
+            {leads.length === 0
+              ? 'Type a city above and click “Find new PGs”.'
+              : 'Clear the search or pick another filter.'}
+          </p>
         </div>
       ) : (
         <>
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th style={{ width: 220 }}>PG & Location</th>
-                  <th style={{ width: 190 }}>Owner / Contact</th>
-                  <th>Pitch (Click to Edit)</th>
-                  <th style={{ width: 130 }}>Status</th>
-                  <th style={{ textAlign: 'right', width: 200 }}>1-Click Send</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedLeads.map((lead) => {
-                  const isGenerating = generatingPitchId === lead.id;
-                  const currentChannel = pitchChannel[lead.id] || 'whatsapp';
-                  const cleanOwner = (lead.owner_name || '')
-                    .replace(/\s*(ji|garu|kaka|bhaiya|bhai|mr\.?|shri)\s*$/i, '')
-                    .replace(/^\s*(mr\.?|shri)\s*/i, '')
-                    .trim();
-                  const salutation = cleanOwner ? `Mr. ${cleanOwner}` : 'Property Owner';
+          <div className={s.list}>
+            {visible.map((lead) => {
+              const editor = openEditor[lead.id];
+              const finding = findingIds.has(lead.id);
+              const mobile = isMobile(lead.phone);
+              const key = phoneKeyOf(lead.phone);
+              const rating = ratingOf(lead.notes);
+              const draft = editor ? draftFor(lead, editor) : '';
+              const due = dueReason(lead, today);
+              return (
+                <article key={lead.id} className={`${s.card} ${lead.do_not_contact || lead.status === 'rejected' ? s.cardMuted : ''}`}>
+                  <div className={s.cardTop}>
+                    <div style={{ minWidth: 0 }}>
+                      <h3 className={s.cardTitle}>{lead.name}</h3>
+                      <p className={s.cardMeta}>
+                        <span>
+                          <MapPin size={11} /> {lead.area ? `${lead.area}, ` : ''}
+                          {lead.city}
+                        </span>
+                        {rating ? <span>{rating}</span> : null}
+                        {lead.website ? (
+                          <a href={lead.website} target="_blank" rel="noopener noreferrer">
+                            <Globe size={11} /> Website
+                          </a>
+                        ) : null}
+                      </p>
+                    </div>
+                    {due ? (
+                      <span className={`${s.badge} ${due === 'follow_up' ? s.badgeWarn : s.badgeGood}`} style={{ marginLeft: 'auto', alignSelf: 'center' }}>
+                        {due === 'first' ? 'Send 1st message' : `Follow-up ${(lead.touch_count ?? 0) + 1} of ${MAX_TOUCHES}`}
+                      </span>
+                    ) : null}
+                    <select
+                      className={s.status}
+                      data-status={lead.status}
+                      value={lead.status}
+                      onChange={(e) => void onStatus(lead, e.target.value as GrowthLead['status'])}
+                      aria-label="Lead status"
+                    >
+                      {STATUSES.map((st) => (
+                        <option key={st} value={st}>
+                          {STATUS_LABEL[st]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                  const currentContent =
-                    currentChannel === 'email'
-                      ? lead.email_body || `Subject: Quick question regarding ${lead.name}\n\nHello ${salutation},\n\nHope you're having a productive week. Reaching out regarding ${lead.name} in ${lead.city}.\n\nMost PG owners lose hours each month tracking room occupancies and calculating electricity sub-meters across notebooks.\n\nWe created RunMyPG (https://www.runmypg.in) — a simple 1-click platform to send automated rent slips on WhatsApp and track bed vacancies.\n\nWould you be open to a quick 2-minute demo or free trial for ${lead.name}?\n\nBest regards,\nRunMyPG Team\nhttps://www.runmypg.in`
-                      : lead.ai_pitch || '';
-
-                  return (
-                    <tr key={lead.id}>
-                      <td>
-                        <strong style={{ fontSize: 14, display: 'block', color: 'var(--ink)' }}>
-                          {lead.name}
-                        </strong>
-                        <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--ink-muted)' }}>
-                          {lead.area ? `${lead.area}, ` : ''}
-                          <strong>{lead.city}</strong>
-                        </p>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-                          {lead.source === 'google_maps_serper' ? (
-                            <span style={{ fontSize: 10, background: '#e0f2fe', color: '#0369a1', padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>
-                              📍 Google Maps Live
-                            </span>
-                          ) : null}
-                          {lead.notes && lead.notes.includes('⭐') ? (
-                            <span style={{ fontSize: 11, color: '#d97706', fontWeight: 600 }} title={lead.notes}>
-                              {lead.notes.split('|')[0].trim()}
-                            </span>
-                          ) : null}
-                        </div>
-                      </td>
-
-                      <td>
-                        <p style={{ margin: '0 0 2px', fontWeight: 600, fontSize: 13 }}>
-                          {salutation}
-                        </p>
-                        <a
-                          href={`tel:${lead.phone}`}
-                          style={{
-                            fontSize: 12,
-                            color: 'var(--brand)',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            textDecoration: 'none',
+                  <div className={s.contacts}>
+                    {/* Phone */}
+                    <div className={s.contact}>
+                      <Phone size={14} className={s.contactIcon} />
+                      {editPhone?.id === lead.id ? (
+                        <form
+                          className={s.inlineEdit}
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            void savePhone(lead, editPhone.value);
                           }}
                         >
-                          <Phone size={11} /> +91 {lead.phone.slice(-10)}
-                        </a>
-                        {lead.email ? (
-                          <div style={{ marginTop: 3 }}>
-                            <a
-                              href={`mailto:${lead.email}`}
-                              style={{
-                                fontSize: 11,
-                                color: '#2563eb',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                textDecoration: 'none',
-                              }}
-                              title="Click to email"
-                            >
-                              <Mail size={11} /> {lead.email}
-                            </a>
-                          </div>
-                        ) : (
-                          <div style={{ marginTop: 3 }}>
+                          <input
+                            autoFocus
+                            inputMode="tel"
+                            value={editPhone.value}
+                            onChange={(e) => setEditPhone({ id: lead.id, value: e.target.value })}
+                            placeholder="10-digit number"
+                          />
+                          <button type="submit" className={s.miniBtn}>Save</button>
+                          <button type="button" className={s.miniBtn} onClick={() => setEditPhone(null)}>Cancel</button>
+                        </form>
+                      ) : key ? (
+                        <>
+                          <a href={`tel:+91${key}`}>+91 {key.slice(0, 5)} {key.slice(5)}</a>
+                          <span className={s.contactEnd}>
+                            <span className={`${s.badge} ${mobile ? s.badgeGood : s.badgeWarn}`}>
+                              {mobile ? 'WhatsApp' : 'Landline'}
+                            </span>
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className={s.contactMissing}>No phone</span>
+                          <span className={s.contactEnd}>
+                            <button type="button" className={s.miniBtn} onClick={() => setEditPhone({ id: lead.id, value: '' })}>
+                              Add
+                            </button>
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    {/* Email */}
+                    <div className={s.contact}>
+                      <Mail size={14} className={s.contactIcon} />
+                      {editEmail?.id === lead.id ? (
+                        <form
+                          className={s.inlineEdit}
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            void saveEmail(lead, editEmail.value);
+                          }}
+                        >
+                          <input
+                            autoFocus
+                            type="email"
+                            value={editEmail.value}
+                            onChange={(e) => setEditEmail({ id: lead.id, value: e.target.value })}
+                            placeholder="owner@example.com"
+                          />
+                          <button type="submit" className={s.miniBtn}>Save</button>
+                          <button type="button" className={s.miniBtn} onClick={() => setEditEmail(null)}>Cancel</button>
+                        </form>
+                      ) : lead.email ? (
+                        <>
+                          <a href={`mailto:${lead.email}`} title={lead.email}>{lead.email}</a>
+                          <span className={s.contactEnd}>
+                            {lead.email_source ? (
+                              <span className={`${s.badge} ${lead.email_source === 'manual' ? '' : s.badgeGood}`}>
+                                {EMAIL_SOURCE_LABEL[lead.email_source] ?? lead.email_source}
+                              </span>
+                            ) : (
+                              <span className={`${s.badge} ${s.badgeWarn}`} title="Added before email checking existed. Verify before sending.">
+                                unverified
+                              </span>
+                            )}
                             <button
                               type="button"
-                              onClick={() => onAddEmail(lead)}
-                              style={{
-                                border: 'none',
-                                background: 'transparent',
-                                padding: 0,
-                                fontSize: 11,
-                                color: 'var(--brand)',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 3,
-                              }}
-                              title="Add owner email address for fallback"
+                              className={s.miniBtn}
+                              onClick={() => setEditEmail({ id: lead.id, value: lead.email ?? '' })}
                             >
-                              <Mail size={10} /> + Add Email
+                              Edit
                             </button>
-                          </div>
-                        )}
-                      </td>
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className={s.contactMissing}>
+                            {finding ? 'Searching website & Google…' : lead.email_checked_at ? 'No public email found' : 'No email yet'}
+                          </span>
+                          <span className={s.contactEnd}>
+                            <button
+                              type="button"
+                              className={s.miniBtn}
+                              onClick={() => void runFindEmail(lead)}
+                              disabled={finding || lead.id.startsWith('local_')}
+                            >
+                              <MailSearch size={12} className={finding ? s.spin : undefined} />
+                              {lead.email_checked_at ? 'Retry' : 'Find'}
+                            </button>
+                            <button type="button" className={s.miniBtn} onClick={() => setEditEmail({ id: lead.id, value: '' })}>
+                              Add
+                            </button>
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
 
-                      <td>
-                        <div className={styles.pitchPreview}>
-                          {/* Channel Tab Switcher (WhatsApp vs Email) */}
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              marginBottom: 6,
+                  <div className={s.actions}>
+                    <button
+                      type="button"
+                      className={s.waBtn}
+                      onClick={() => onWhatsApp(lead)}
+                      disabled={!mobile || !!lead.do_not_contact}
+                      title={mobile ? 'Open WhatsApp with your message' : 'Needs a mobile number'}
+                    >
+                      <MessageCircle size={14} /> WhatsApp
+                    </button>
+                    <button
+                      type="button"
+                      className={s.mailBtn}
+                      onClick={() => onEmail(lead)}
+                      disabled={!lead.email || !!lead.do_not_contact}
+                      title={lead.email ? 'Review and send the email' : 'Find or add an email first'}
+                    >
+                      <Mail size={14} /> Email
+                    </button>
+                    <button
+                      type="button"
+                      className={s.ghostBtn}
+                      onClick={() =>
+                        setOpenEditor((prev) => ({
+                          ...prev,
+                          [lead.id]: prev[lead.id] ? undefined : lead.email && !mobile ? 'email' : 'whatsapp',
+                        }))
+                      }
+                    >
+                      {editor ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      {editor ? 'Hide message' : 'Edit message'}
+                    </button>
+                  </div>
+
+                  {editor ? (
+                    <div className={s.editor}>
+                      <div className={s.editorTabs}>
+                        <button
+                          type="button"
+                          className={`${s.tab} ${editor === 'whatsapp' ? s.tabActive : ''}`}
+                          onClick={() => setOpenEditor((prev) => ({ ...prev, [lead.id]: 'whatsapp' }))}
+                        >
+                          WhatsApp
+                        </button>
+                        <button
+                          type="button"
+                          className={`${s.tab} ${editor === 'email' ? s.tabActive : ''}`}
+                          onClick={() => setOpenEditor((prev) => ({ ...prev, [lead.id]: 'email' }))}
+                        >
+                          Email
+                        </button>
+                        <span className={s.editorTools}>
+                          <button
+                            type="button"
+                            className={s.iconBtn}
+                            title="Copy"
+                            onClick={() => {
+                              void navigator.clipboard.writeText(draft);
+                              toast.success('Copied');
                             }}
                           >
-                            <div className={styles.pitchTabGroup}>
-                              <button
-                                type="button"
-                                className={[
-                                  styles.pitchTabBtn,
-                                  currentChannel === 'whatsapp' ? styles.pitchTabBtnActive : '',
-                                ]
-                                  .filter(Boolean)
-                                  .join(' ')}
-                                onClick={() =>
-                                  setPitchChannel((prev) => ({ ...prev, [lead.id]: 'whatsapp' }))
-                                }
-                              >
-                                🟢 WhatsApp Hook
-                              </button>
-                              <button
-                                type="button"
-                                className={[
-                                  styles.pitchTabBtn,
-                                  currentChannel === 'email' ? styles.pitchTabBtnActive : '',
-                                ]
-                                  .filter(Boolean)
-                                  .join(' ')}
-                                onClick={() =>
-                                  setPitchChannel((prev) => ({ ...prev, [lead.id]: 'email' }))
-                                }
-                              >
-                                🔵 Email Pitch
-                              </button>
-                            </div>
-
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                              <button
-                                type="button"
-                                className={styles.btnMiniIcon}
-                                title={`Copy ${currentChannel} message`}
-                                onClick={() => onCopyPitch(currentContent, lead.name)}
-                              >
-                                <Copy size={12} />
-                              </button>
-                              <button
-                                type="button"
-                                className={styles.btnMiniIcon}
-                                title={`Regenerate ${currentChannel} pitch with GPT-4o-mini`}
-                                onClick={() => onRegeneratePitch(lead, currentChannel)}
-                                disabled={isGenerating}
-                              >
-                                <RefreshCw
-                                  size={12}
-                                  className={isGenerating ? styles.spin : undefined}
-                                />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div style={{ marginBottom: 4 }}>
-                            <span className={styles.aiBadge}>
-                              <Bot size={11} />{' '}
-                              {currentChannel === 'whatsapp'
-                                ? 'GPT-4o-mini WhatsApp Hook'
-                                : 'GPT-4o-mini Email Pitch'}
-                            </span>
-                          </div>
-
-                          {isGenerating ? (
-                            <p style={{ margin: '6px 0', fontStyle: 'italic', fontSize: 11, color: '#6366f1' }}>
-                              Crafting high-converting hook with RapidRouter (GPT-4o-mini)…
-                            </p>
-                          ) : (
-                            <textarea
-                              className={styles.editablePitch}
-                              value={currentContent}
-                              onChange={(e) => onPitchChange(lead.id, currentChannel, e.target.value)}
-                              onBlur={(e) => onPitchBlur(lead.id, currentChannel, e.target.value)}
-                              placeholder={
-                                currentChannel === 'email'
-                                  ? 'Subject: ...\n\nWrite email pitch...'
-                                  : 'Write WhatsApp message...'
-                              }
-                              title="Click to edit before sending"
-                            />
-                          )}
-                        </div>
-                      </td>
-
-                      <td>
-                        <select
-                          className={styles.statusSelect}
-                          data-status={lead.status}
-                          value={lead.status}
-                          onChange={(e) =>
-                            onStatusChange(lead.id, e.target.value as GrowthLead['status'])
-                          }
-                        >
-                          <option value="new">New</option>
-                          <option value="contacted">Contacted</option>
-                          <option value="interested">Interested</option>
-                          <option value="converted">Converted 🎉</option>
-                          <option value="rejected">Rejected</option>
-                        </select>
-                        {lead.status === 'converted' ? (
-                          <p style={{ margin: '4px 0 0', fontSize: 11, color: '#059669', fontWeight: 600 }}>
-                            ✅ Signed Up!
-                          </p>
-                        ) : null}
-                      </td>
-
-                      <td style={{ textAlign: 'right' }}>
-                        <div
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 6,
-                            justifyContent: 'flex-end',
-                            flexWrap: 'wrap',
-                          }}
-                        >
-                          <button
-                            type="button"
-                            className={styles.whatsappBtn}
-                            onClick={() => onWhatsAppClick(lead)}
-                            title="Primary: Open WhatsApp chat with pre-written message"
-                          >
-                            <MessageCircle size={14} fill="#fff" /> WhatsApp
+                            <Copy size={13} />
                           </button>
                           <button
                             type="button"
-                            className={styles.emailBtn}
-                            onClick={() => onEmailClick(lead)}
-                            title="Fallback: Open email client with pre-written pitch"
+                            className={s.iconBtn}
+                            title="Write a new draft with AI"
+                            onClick={() => void onRegenerate(lead, editor)}
+                            disabled={generatingId === lead.id || lead.id.startsWith('local_') || isFollowUp(lead)}
                           >
-                            <Mail size={13} /> Email
+                            <RefreshCw size={13} className={generatingId === lead.id ? s.spin : undefined} />
                           </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </span>
+                      </div>
+                      {generatingId === lead.id ? (
+                        <p className={s.generating}>Writing a new draft…</p>
+                      ) : (
+                        <textarea
+                          className={s.textarea}
+                          value={draft}
+                          onChange={(e) => onDraftChange(lead, editor, e.target.value)}
+                          onBlur={(e) => void onDraftBlur(lead, editor, e.target.value)}
+                          aria-label={editor === 'email' ? 'Email draft' : 'WhatsApp draft'}
+                        />
+                      )}
+                    </div>
+                  ) : null}
+
+                  <div className={s.footer}>
+                    <span>
+                      {lead.do_not_contact ? (
+                        <span className={s.dnc}>Do not contact</span>
+                      ) : lead.last_contacted_at ? (
+                        `Contacted ${ago(lead.last_contacted_at)}${lead.touch_count ? ` (${lead.touch_count}×)` : ''}${
+                          lead.next_follow_up_on && lead.next_follow_up_on > today
+                            ? ` · next ${new Date(`${lead.next_follow_up_on}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
+                            : ''
+                        }`
+                      ) : (
+                        `Added ${ago(lead.created_at)}`
+                      )}
+                      {lead.source === 'google_maps_serper' ? ' · Google Maps' : lead.source === 'manual' ? ' · Added by you' : ''}
+                    </span>
+                    <button type="button" className={s.linkBtn} onClick={() => void onToggleDnc(lead)}>
+                      {lead.do_not_contact ? 'Allow contact' : 'Do not contact'}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
 
-          {/* ── Pagination Bar ── */}
-          <div className={styles.paginationBar}>
-            <div>
-              Showing{' '}
-              <strong>{(currentPage - 1) * pageSize + 1}</strong> to{' '}
-              <strong>{Math.min(currentPage * pageSize, filteredLeads.length)}</strong> of{' '}
-              <strong>{filteredLeads.length}</strong> leads
-            </div>
-
-            <div className={styles.paginationControls}>
-              <button
-                type="button"
-                className={styles.pageBtn}
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                title="Previous page"
-              >
-                <ChevronLeft size={16} />
+          <div className={s.pager}>
+            <span>
+              {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} of {filtered.length}
+            </span>
+            <div className={s.pagerBtns}>
+              <select className={s.select} value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))} aria-label="Per page">
+                <option value={12}>12 per page</option>
+                <option value={24}>24 per page</option>
+                <option value={48}>48 per page</option>
+              </select>
+              <button type="button" className={s.pageBtn} disabled={safePage <= 1} onClick={() => setPage(safePage - 1)} aria-label="Previous page">
+                <ChevronLeft size={15} />
               </button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
-                <button
-                  key={num}
-                  type="button"
-                  className={[
-                    styles.pageBtn,
-                    currentPage === num ? styles.pageBtnActive : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  onClick={() => setCurrentPage(num)}
-                >
-                  {num}
-                </button>
-              ))}
-
-              <button
-                type="button"
-                className={styles.pageBtn}
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                title="Next page"
-              >
-                <ChevronRight size={16} />
+              <span style={{ padding: '0 6px' }}>
+                Page {safePage} / {totalPages}
+              </span>
+              <button type="button" className={s.pageBtn} disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)} aria-label="Next page">
+                <ChevronRight size={15} />
               </button>
             </div>
           </div>
         </>
       )}
 
-      {/* ── Add Lead Modal ── */}
-      {showAddModal ? (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: 20,
-          }}
-          onClick={() => setShowAddModal(false)}
-        >
-          <div
-            style={{
-              background: '#fff',
-              borderRadius: 12,
-              padding: 24,
-              maxWidth: 440,
-              width: '100%',
-              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 style={{ margin: '0 0 16px', fontSize: 18 }}>Add PG Lead</h3>
-            <form onSubmit={onSubmitNewLead}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>
-                    PG / Hostel Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Shree Balaji Residency"
-                    value={newLead.name}
-                    onChange={(e) => setNewLead({ ...newLead, name: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px',
-                      borderRadius: 6,
-                      border: '1px solid var(--line)',
-                    }}
-                  />
+      {/* ── Add lead ── */}
+      {showAdd ? (
+        <div className={s.overlay} onClick={() => !adding && setShowAdd(false)}>
+          <div className={`${s.modal} ${s.modalSmall}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+            <div className={s.modalHead}>
+              <div>
+                <h3>Add a PG lead</h3>
+                <p>Phone or email is enough. Duplicates are blocked.</p>
+              </div>
+              <button type="button" className={s.close} onClick={() => setShowAdd(false)} aria-label="Close">
+                ×
+              </button>
+            </div>
+            <form className={s.form} onSubmit={onAddLead}>
+              <div className={s.field}>
+                <label htmlFor="nl-name">PG / hostel name *</label>
+                <input id="nl-name" required value={newLead.name} onChange={(e) => setNewLead({ ...newLead, name: e.target.value })} placeholder="e.g. Shree Balaji Residency" />
+              </div>
+              <div className={s.field}>
+                <label htmlFor="nl-owner">Owner name</label>
+                <input id="nl-owner" value={newLead.owner_name} onChange={(e) => setNewLead({ ...newLead, owner_name: e.target.value })} />
+              </div>
+              <div className={s.twoCol}>
+                <div className={s.field}>
+                  <label htmlFor="nl-phone">Mobile</label>
+                  <input id="nl-phone" inputMode="tel" value={newLead.phone} onChange={(e) => setNewLead({ ...newLead, phone: e.target.value })} placeholder="10 digits" />
                 </div>
-
-                <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>
-                    Owner Name
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Sharma Ji"
-                    value={newLead.owner_name}
-                    onChange={(e) => setNewLead({ ...newLead, owner_name: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px',
-                      borderRadius: 6,
-                      border: '1px solid var(--line)',
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>
-                    Mobile Number (WhatsApp) *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="e.g. 9829012345"
-                    value={newLead.phone}
-                    onChange={(e) => setNewLead({ ...newLead, phone: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px',
-                      borderRadius: 6,
-                      border: '1px solid var(--line)',
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>
-                    Email Address (Optional Fallback)
-                  </label>
-                  <input
-                    type="email"
-                    placeholder="e.g. sharma.pg@gmail.com"
-                    value={newLead.email}
-                    onChange={(e) => setNewLead({ ...newLead, email: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px',
-                      borderRadius: 6,
-                      border: '1px solid var(--line)',
-                    }}
-                  />
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>
-                      City
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Kota"
-                      value={newLead.city}
-                      onChange={(e) => setNewLead({ ...newLead, city: e.target.value })}
-                      style={{
-                        width: '100%',
-                        padding: '8px 12px',
-                        borderRadius: 6,
-                        border: '1px solid var(--line)',
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>
-                      Area / Locality
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Landmark City"
-                      value={newLead.area}
-                      onChange={(e) => setNewLead({ ...newLead, area: e.target.value })}
-                      style={{
-                        width: '100%',
-                        padding: '8px 12px',
-                        borderRadius: 6,
-                        border: '1px solid var(--line)',
-                      }}
-                    />
-                  </div>
+                <div className={s.field}>
+                  <label htmlFor="nl-email">Email</label>
+                  <input id="nl-email" type="email" value={newLead.email} onChange={(e) => setNewLead({ ...newLead, email: e.target.value })} />
                 </div>
               </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  gap: 8,
-                  marginTop: 20,
-                }}
-              >
-                <button
-                  type="button"
-                  className={styles.btnSecondary}
-                  onClick={() => setShowAddModal(false)}
-                >
+              <div className={s.twoCol}>
+                <div className={s.field}>
+                  <label htmlFor="nl-city">City *</label>
+                  <input id="nl-city" required value={newLead.city} onChange={(e) => setNewLead({ ...newLead, city: e.target.value })} />
+                </div>
+                <div className={s.field}>
+                  <label htmlFor="nl-area">Area</label>
+                  <input id="nl-area" value={newLead.area} onChange={(e) => setNewLead({ ...newLead, area: e.target.value })} />
+                </div>
+              </div>
+              <div className={s.modalActions}>
+                <button type="button" className={platform.btnSecondary} onClick={() => setShowAdd(false)} disabled={adding}>
                   Cancel
                 </button>
-                <button type="submit" className={styles.btnPrimary} disabled={addingLead}>
-                  {addingLead ? 'Saving & Generating AI Pitch…' : 'Save & Generate Pitch'}
+                <button type="submit" className={platform.btnPrimary} disabled={adding}>
+                  {adding ? 'Saving…' : 'Save lead'}
                 </button>
               </div>
             </form>
@@ -1074,185 +1035,53 @@ export default function PlatformLeadsPage() {
         </div>
       ) : null}
 
-      {/* ── RESEND OUTREACH EMAIL MODAL ── */}
+      {/* ── Send email ── */}
       {emailModal ? (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: 20,
-          }}
-          onClick={() => !sendingEmail && setEmailModal(null)}
-        >
-          <div
-            style={{
-              background: 'var(--white, #fffcf7)',
-              borderRadius: 14,
-              padding: 24,
-              maxWidth: 620,
-              width: '94vw',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              border: '1px solid var(--line)',
-              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+        <div className={s.overlay} onClick={() => !sendingEmail && setEmailModal(null)}>
+          <div className={s.modal} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+            <div className={s.modalHead}>
               <div>
-                <h2 style={{ margin: '0 0 4px', fontSize: 18, color: 'var(--ink)' }}>Outreach email</h2>
-                <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-muted)' }}>
-                  Sending via Resend from <strong>hello@runmypg.in</strong> — edit anything before sending.
+                <h3>Email {emailModal.lead.name}</h3>
+                <p>
+                  Sent from <strong>hello@runmypg.in</strong> with your name and an unsubscribe line. Edit anything before
+                  sending.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => !sendingEmail && setEmailModal(null)}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'var(--ink-muted)',
-                  fontSize: 20,
-                  lineHeight: 1,
-                  cursor: 'pointer',
-                }}
-                aria-label="Close"
-              >
+              <button type="button" className={s.close} onClick={() => !sendingEmail && setEmailModal(null)} aria-label="Close">
                 ×
               </button>
             </div>
-
-            <form onSubmit={onSendOutreachEmail} style={{ marginTop: 16 }}>
-              <div style={{ display: 'grid', gap: 12 }}>
-                <div>
-                  <label style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
-                    To (Recipient Email)
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="owner@example.com"
-                    value={emailModal.to}
-                    onChange={(e) => setEmailModal({ ...emailModal, to: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      borderRadius: 8,
-                      border: '1px solid var(--line)',
-                      background: 'var(--white)',
-                      color: 'var(--ink)',
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
-                    Subject
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={emailModal.subject}
-                    onChange={(e) => setEmailModal({ ...emailModal, subject: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      borderRadius: 8,
-                      border: '1px solid var(--line)',
-                      background: 'var(--white)',
-                      color: 'var(--ink)',
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
-                    Headline
-                  </label>
-                  <input
-                    type="text"
-                    value={emailModal.headline}
-                    onChange={(e) => setEmailModal({ ...emailModal, headline: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      borderRadius: 8,
-                      border: '1px solid var(--line)',
-                      background: 'var(--white)',
-                      color: 'var(--ink)',
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
-                    Body
-                  </label>
-                  <textarea
-                    rows={7}
-                    required
-                    value={emailModal.body}
-                    onChange={(e) => setEmailModal({ ...emailModal, body: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: 8,
-                      border: '1px solid var(--line)',
-                      background: 'var(--white)',
-                      color: 'var(--ink)',
-                      fontFamily: 'inherit',
-                      lineHeight: 1.55,
-                      resize: 'vertical',
-                    }}
-                  />
-                </div>
-
-                <div
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: 10,
-                    background: 'var(--paper)',
-                    border: '1px solid var(--line)',
-                  }}
-                >
-                  <p style={{ margin: '0 0 6px', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ochre-deep)' }}>
-                    How it reads
-                  </p>
-                  {emailModal.headline ? (
-                    <p style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 700, color: 'var(--ink)' }}>
-                      {emailModal.headline}
-                    </p>
-                  ) : null}
-                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: 'var(--ink)', whiteSpace: 'pre-wrap' }}>
-                    {emailModal.body}
-                  </p>
-                </div>
+            <form className={s.form} onSubmit={onSendEmail}>
+              <div className={s.field}>
+                <label htmlFor="em-to">To</label>
+                <input id="em-to" type="email" required value={emailModal.to} onChange={(e) => setEmailModal({ ...emailModal, to: e.target.value })} />
               </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  gap: 8,
-                  marginTop: 18,
-                }}
-              >
-                <button
-                  type="button"
-                  className={styles.btnSecondary}
-                  disabled={sendingEmail}
-                  onClick={() => setEmailModal(null)}
-                >
+              {emailModal.lead.email_source == null && emailModal.lead.email ? (
+                <p className={s.note}>This email was not verified by the new finder. Check it, or use “Find” on the lead first.</p>
+              ) : null}
+              <div className={s.field}>
+                <label htmlFor="em-subject">Subject</label>
+                <input id="em-subject" required value={emailModal.subject} onChange={(e) => setEmailModal({ ...emailModal, subject: e.target.value })} />
+              </div>
+              <div className={s.field}>
+                <label htmlFor="em-headline">Headline</label>
+                <input id="em-headline" value={emailModal.headline} onChange={(e) => setEmailModal({ ...emailModal, headline: e.target.value })} />
+              </div>
+              <div className={s.field}>
+                <label htmlFor="em-body">Message</label>
+                <textarea id="em-body" rows={9} required value={emailModal.body} onChange={(e) => setEmailModal({ ...emailModal, body: e.target.value })} />
+              </div>
+              <div className={s.modalActions}>
+                {emailModal.lead.website ? (
+                  <a className={platform.btnSecondary} href={emailModal.lead.website} target="_blank" rel="noopener noreferrer" style={{ marginRight: 'auto' }}>
+                    <ExternalLink size={14} /> Their website
+                  </a>
+                ) : null}
+                <button type="button" className={platform.btnSecondary} onClick={() => setEmailModal(null)} disabled={sendingEmail}>
                   Cancel
                 </button>
-                <button type="submit" className={styles.btnPrimary} disabled={sendingEmail}>
-                  <Mail size={14} style={{ marginRight: 6, verticalAlign: 'middle' }} />
-                  {sendingEmail ? 'Sending…' : 'Send this email'}
+                <button type="submit" className={platform.btnPrimary} disabled={sendingEmail}>
+                  <Mail size={14} /> {sendingEmail ? 'Sending…' : 'Send email'}
                 </button>
               </div>
             </form>

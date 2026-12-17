@@ -86,7 +86,7 @@ Details: [APK-FLOW.md](./APK-FLOW.md)
 Supabase bhejta hai: **signup confirm**, **password reset**.
 
 - [ ] Supabase → **Project Settings → Authentication → SMTP** (optional)
-  - Default Supabase mail OK for beta; production ke liye **custom SMTP** better (deliverability)
+  - Default Supabase mail OK for testing; production ke liye **custom SMTP** better (deliverability)
 - [ ] **Custom SMTP options** (pick one later):
   - [ ] [Resend](https://resend.com) + domain verify
   - [ ] [Amazon SES](https://aws.amazon.com/ses/)
@@ -174,7 +174,7 @@ Tum verify karo:
 - [ ] `.env.local` / service role **git mein commit mat karo**
 - [ ] Supabase **RLS** ON on all public tables
 - [ ] **Privacy policy** page (simple) — footer link; PG owner data ka short note
-- [ ] **Terms** (beta) — optional for MVP
+- [ ] **Terms** — optional for MVP
 
 ---
 

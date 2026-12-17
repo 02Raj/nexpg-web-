@@ -170,7 +170,7 @@ export const HELP_FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Is RunMyPG free?',
-    a: 'Yes during beta. No card required. Refund policy explains what happens if paid plans start later.',
+    a: 'Yes. No card required. Refund policy explains what happens if paid plans start later.',
   },
   {
     q: 'Can my caretaker and I both log in?',

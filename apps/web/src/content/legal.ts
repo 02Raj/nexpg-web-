@@ -76,7 +76,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     heading: 'The service',
     paragraphs: [
       'RunMyPG is software for owners to record beds, tenants, rent bills and deposits. It is an operations console. It is not a lawyer, an accountant, a payment gateway, or a tenant-facing portal.',
-      'The product is free while we are in beta. Features can change. We will not pretend there is a ₹1 trial or an auto-renewal we do not run.',
+      'The product is free to use today. Features can change. We will not pretend there is a ₹1 trial or an auto-renewal we do not run.',
     ],
   },
   {
@@ -94,9 +94,9 @@ export const TERMS_SECTIONS: LegalSection[] = [
     ],
   },
   {
-    heading: 'Beta and availability',
+    heading: 'Availability',
     paragraphs: [
-      'Software can fail. Take your own backups of critical numbers if you need them offline. We work to keep the console available but we do not guarantee uninterrupted uptime during beta.',
+      'Software can fail. Take your own backups of critical numbers if you need them offline. We work to keep the console available but we do not guarantee uninterrupted uptime.',
     ],
   },
   {
@@ -127,9 +127,9 @@ export const TERMS_SECTIONS: LegalSection[] = [
 
 export const REFUND_SECTIONS: LegalSection[] = [
   {
-    heading: 'Beta: nothing to charge',
+    heading: 'Free today: nothing to charge',
     paragraphs: [
-      'RunMyPG does not charge a subscription while the product is in beta. There is no card on file for the console, no ₹1 activation fee, and no auto-renewal. If you never paid us, there is no refund to process.',
+      'RunMyPG does not charge a subscription today. There is no card on file for the console, no ₹1 activation fee, and no auto-renewal. If you never paid us, there is no refund to process.',
     ],
   },
   {

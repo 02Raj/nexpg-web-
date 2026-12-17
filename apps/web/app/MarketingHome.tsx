@@ -18,6 +18,7 @@ import {
   WorkflowSteps,
 } from '@/components/marketing/ConversionBlocks';
 import { DemoSection } from '@/components/marketing/InteractiveDemo';
+import { FeatureSuite } from '@/components/marketing/FeatureSuite';
 import { useAuth } from '@/providers/AuthProvider';
 import s from '@/components/marketing/marketing.module.css';
 import b from './blog/blog.module.css';
@@ -55,7 +56,7 @@ export function MarketingHome() {
               </h1>
               <p className={s.heroSubtitle}>
                 Know which beds are empty, who owes rent and which deposits need a refund. One owner account on the web
-                and Android, always in sync. Free during beta.
+                and Android, always in sync. Free to use.
               </p>
               <ul className={s.heroCaps} aria-label="Key features">
                 {MARKETING_CAPABILITIES.map((item) => (
@@ -71,7 +72,7 @@ export function MarketingHome() {
                 </Link>
               </div>
               <ul className={s.heroTrust}>
-                <li>Free in beta</li>
+                <li>Free to use</li>
                 <li>No credit card</li>
                 <li>No transaction fees</li>
                 <li>Web + Android, same data</li>
@@ -249,45 +250,8 @@ export function MarketingHome() {
 
         <section className={s.operationsSection} aria-labelledby="operations-heading">
           <div className={s.sectionInner}>
-            <Reveal className={s.operationsSuite} delay={120}>
-              <div className={s.operationsIntro}>
-                <p className={s.sectionKicker}>Everything live today</p>
-                <h2 id="operations-heading">Every workflow, connected to the same property data.</h2>
-                <p>
-                  Rooms, tenants and bills sit underneath every tool — so nothing becomes another disconnected sheet.
-                </p>
-                <Link href={primaryHref} className={s.operationsCta}>
-                  {isLoggedIn ? 'Open your workspace →' : 'Start managing free →'}
-                </Link>
-              </div>
-              <div className={s.operationsGrid}>
-                {[
-                  ['Tenant management', 'Profiles, bed assignment, rent and stay history.'],
-                  ['Payment tracking', 'UPI, cash and bank records — full or part payment, balance always visible.'],
-                  ['Rent receipts', 'Numbered receipt for every payment. Share on WhatsApp or save as PDF.'],
-                  ['Room / bed transfer', 'Shift a tenant to another bed; bills, deposit and history move with them.'],
-                  ['Move-out notice', 'Set a leaving date; the bed shows “Leaving soon” so you can refill it early.'],
-                  ['Enquiry tracker', 'Log calls and walk-ins, book visits, get call-back reminders, convert in one tap.'],
-                  ['Tenant documents', 'ID proof, photo, agreement and police verification — private uploads, checklist per tenant.'],
-                  ['Staff salary', 'See whose salary is due; paying records it as an expense automatically.'],
-                  ['Monthly bills', 'Generate rent bills for every active tenant, plus electricity.'],
-                  ['Financial reports', 'Revenue, collections and occupancy with CSV export (web).'],
-                  ['Support tickets', 'Triage maintenance and billing issues by priority and status.'],
-                  ['Guest & short stays', 'Use empty beds for date-checked nightly bookings.'],
-                  ['Bulk import & export', 'Move tenant data in and out of Excel-compatible CSV (web).'],
-                  ['WhatsApp reminders & notices', 'Pre-filled messages you review and send yourself.'],
-                  ['Expenses & monthly profit', 'Owner-only expense log; profit after expenses on the dashboard.'],
-                  ['Caretaker login', 'Staff handle beds, check-ins, enquiries and tickets — never see rent or expenses.'],
-                  ['Automatic late fees', 'One-time or per-day fee with grace days, a cap and one-tap Waive.'],
-                  ['Security deposits', 'Held on the tenant record, refunded with deductions at move-out.'],
-                ].map(([title, description]) => (
-                  <div className={s.operationCard} key={title}>
-                    <span className={s.operationLive}>Live now</span>
-                    <h3>{title}</h3>
-                    <p>{description}</p>
-                  </div>
-                ))}
-              </div>
+            <Reveal delay={120}>
+              <FeatureSuite primaryHref={primaryHref} primaryLabel={isLoggedIn ? 'Open your workspace →' : 'Start managing free →'} />
             </Reveal>
           </div>
         </section>
@@ -348,7 +312,7 @@ export function MarketingHome() {
                   How much does RunMyPG cost?
                 </h2>
                 <p className={s.sectionSubtitle} style={{ marginTop: 16 }}>
-                  RunMyPG is free while in beta, with every feature included and no credit card. If paid plans start
+                  RunMyPG is free, with every feature included and no credit card. If paid plans start
                   later, price and cancellation terms will be published here before any charge.
                 </p>
               </Reveal>
@@ -356,9 +320,9 @@ export function MarketingHome() {
                 <div className={s.pricingPanel}>
                   <div className={s.pricingPanelGrain} />
                   <div className={s.pricingPanelInner}>
-                    <span className={s.pricingBadge}>Beta access</span>
+                    <span className={s.pricingBadge}>Free plan</span>
                     <p className={s.pricingAmount}>₹0</p>
-                    <p className={s.pricingPeriod}>Free while in beta — no credit card required</p>
+                    <p className={s.pricingPeriod}>Free — no credit card required</p>
                     <ul className={s.pricingList}>
                       {PRICING_ITEMS.map((item) => (
                         <li key={item} className={s.pricingListItem}>
@@ -463,7 +427,7 @@ export function MarketingHome() {
 
         <CtaBand
           title="Start managing your PG today."
-          body="Put occupancy, tenants, rent and deposits on one dashboard, on web and Android. Free while we are in beta."
+          body="Put occupancy, tenants, rent and deposits on one dashboard, on web and Android. Free to use."
           primaryHref={primaryHref}
           primaryLabel={isLoggedIn ? 'Go to Dashboard →' : 'Create free account →'}
         />

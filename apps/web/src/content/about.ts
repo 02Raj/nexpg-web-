@@ -27,7 +27,7 @@ export const ABOUT_REASONS = [
     text: 'Full owner dashboard in the browser. Android when you are walking the property. Same login.',
   },
   {
-    title: 'Free while in beta',
+    title: 'Free to use',
     text: 'No credit card to start. When paid plans exist, early owners will not be treated as an afterthought.',
   },
   {
