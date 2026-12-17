@@ -35,17 +35,31 @@ export type PlatformOwnerRow = {
 };
 
 export type PlatformDashboard = {
+  as_of?: string;
   total_owners: number;
   active_owners: number;
   inactive_owners: number;
+  new_owners_today?: number;
+  new_owners_yesterday?: number;
   new_owners_7d: number;
   new_owners_30d: number;
+  owners_with_property?: number;
+  web_owners_today?: number;
+  web_owners_7d?: number;
+  web_owners_30d?: number;
+  consistent_web_owners_7d?: number;
+  mobile_owners_today?: number;
+  app_owners_today?: number;
+  app_owners_7d?: number;
+  app_owners_30d?: number;
+  consistent_app_owners_7d?: number;
   total_buildings: number;
   active_pg_tenants: number;
   apk_pending: number;
   contact_new: number;
   feedback_new: number;
   signups_by_day: { day: string; count: number }[];
+  recent_owners?: { id: string; full_name: string | null; email: string; created_at: string; has_property: boolean }[];
 };
 
 export type PlatformVisitSession = {

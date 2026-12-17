@@ -8,14 +8,23 @@ import type {
   Expense,
   ExpenseCategory,
   InvoiceCharge,
+  InvoicePayment,
   MonthlyInvoice,
+  PaymentMode,
   OccupancyCell,
   Room,
   SecurityDeposit,
   SupportTicket,
   GuestStay,
   Tenant,
+  DocKind,
+  Enquiry,
+  EnquirySource,
+  StaffMember,
+  StaffRole,
+  TenantDocument,
 } from '@/types/database';
+import { DOC_MIME_TYPES, MAX_DOC_BYTES, TENANT_DOCS_BUCKET, docStoragePath } from '@nexpg/shared/frontdesk';
 
 export async function fetchBuildings() {
   const { data, error } = await supabase
@@ -79,7 +88,7 @@ export async function fetchOccupancy(buildingId: string): Promise<OccupancyCell[
       supabase.from('pg_beds').select('*').eq('building_id', buildingId),
       supabase
         .from('tenants')
-        .select('id, full_name, monthly_rent, bed_id')
+        .select('id, full_name, monthly_rent, bed_id, move_out_on')
         .eq('building_id', buildingId)
         .eq('status', 'active'),
     ]);
@@ -89,7 +98,7 @@ export async function fetchOccupancy(buildingId: string): Promise<OccupancyCell[
 
   const roomMap = new Map((rooms as Room[]).map((r) => [r.id, r]));
   const tenantByBed = new Map(
-    (tenants as Pick<Tenant, 'id' | 'full_name' | 'monthly_rent' | 'bed_id'>[]).map((t) => [t.bed_id, t]),
+    (tenants as Pick<Tenant, 'id' | 'full_name' | 'monthly_rent' | 'bed_id' | 'move_out_on'>[]).map((t) => [t.bed_id, t]),
   );
 
   return (beds as Bed[])
@@ -100,7 +109,12 @@ export async function fetchOccupancy(buildingId: string): Promise<OccupancyCell[
         ...bed,
         room_name: room?.name ?? 'Room',
         tenant: tenant
-          ? { id: tenant.id, full_name: tenant.full_name, monthly_rent: tenant.monthly_rent }
+          ? {
+              id: tenant.id,
+              full_name: tenant.full_name,
+              monthly_rent: tenant.monthly_rent,
+              move_out_on: tenant.move_out_on ?? null,
+            }
           : null,
       };
     })
@@ -132,13 +146,16 @@ export async function fetchDashboard(buildingId: string) {
 
   const occupied = occupancy.filter((b) => b.status === 'occupied').length;
   const empty = occupancy.filter((b) => b.status === 'empty').length;
-  const collected = invoices
-    .filter((i) => i.status === 'paid')
-    .reduce((sum, i) => sum + Number(i.amount), 0);
+  // Part payments count as collected; only the balance is pending (same as web).
+  const collected = invoices.reduce((sum, i) => sum + amountPaidOf(i), 0);
   const pendingList = invoices.filter((i) => i.status === 'pending');
-  const pending = pendingList.reduce((sum, i) => sum + Number(i.amount), 0);
+  const pending = pendingList.reduce((sum, i) => sum + balanceOf(i), 0);
   const refundDue = deposits.filter((d) => d.status === 'refund_due');
   const refundDueAmount = refundDue.reduce((sum, d) => sum + Number(d.amount), 0);
+  const leavingSoon = occupancy
+    .filter((b) => b.tenant?.move_out_on)
+    .map((b) => ({ tenantId: b.tenant!.id, name: b.tenant!.full_name, bed: `${b.room_name} · ${b.label}`, date: b.tenant!.move_out_on! }))
+    .sort((a, b) => a.date.localeCompare(b.date));
 
   return {
     occupancy,
@@ -149,6 +166,7 @@ export async function fetchDashboard(buildingId: string) {
     pendingCount: pendingList.length,
     refundDueAmount,
     refundDueCount: refundDue.length,
+    leavingSoon,
     period,
   };
 }
@@ -459,4 +477,293 @@ export async function fetchInvoiceCharges(invoiceIds: string[]) {
     map.set(c.invoice_id, list);
   }
   return map;
+}
+
+/* ── Part payments, receipts, bed transfer, move-out (migration 20261216100000) ── */
+
+export function amountPaidOf(inv: Pick<MonthlyInvoice, 'amount' | 'status' | 'amount_paid'>): number {
+  if (inv.status === 'paid') return Number(inv.amount);
+  return Number(inv.amount_paid ?? 0);
+}
+
+export function balanceOf(inv: Pick<MonthlyInvoice, 'amount' | 'status' | 'amount_paid'>): number {
+  return Math.max(0, Math.round((Number(inv.amount) - amountPaidOf(inv)) * 100) / 100);
+}
+
+export async function recordPayment(input: { invoiceId: string; amount: number; mode: PaymentMode; note?: string }) {
+  const { data, error } = await supabase.rpc('rpc_record_payment', {
+    p_invoice_id: input.invoiceId,
+    p_amount: input.amount,
+    p_payment_mode: input.mode,
+    p_paid_on: null,
+    p_note: input.note ?? '',
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function fetchInvoicePayments(invoiceIds: string[]) {
+  const map = new Map<string, InvoicePayment[]>();
+  if (invoiceIds.length === 0) return map;
+  const { data, error } = await supabase
+    .from('invoice_payments')
+    .select('*')
+    .in('invoice_id', invoiceIds)
+    .order('created_at', { ascending: true });
+  if (error) return map;
+  for (const p of (data ?? []) as InvoicePayment[]) {
+    map.set(p.invoice_id, [...(map.get(p.invoice_id) ?? []), p]);
+  }
+  return map;
+}
+
+/** Receipt fields for one payment, ready for receiptText() from @nexpg/shared/receipt. */
+export async function fetchReceiptInput(paymentId: string) {
+  const { data: payment, error } = await supabase.from('invoice_payments').select('*').eq('id', paymentId).single();
+  if (error) throw error;
+  const p = payment as InvoicePayment;
+  const [inv, tenant, building, earlier] = await Promise.all([
+    supabase.from('monthly_invoices').select('amount, billing_period').eq('id', p.invoice_id).single(),
+    supabase.from('tenants').select('full_name, phone').eq('id', p.tenant_id).single(),
+    supabase.from('pg_buildings').select('name').eq('id', p.building_id).single(),
+    supabase.from('invoice_payments').select('amount').eq('invoice_id', p.invoice_id).lte('created_at', p.created_at),
+  ]);
+  if (inv.error) throw inv.error;
+  if (tenant.error) throw tenant.error;
+  if (building.error) throw building.error;
+  const t = tenant.data as { full_name: string; phone: string };
+  return {
+    phone: t.phone,
+    input: {
+      receiptNo: p.receipt_no,
+      buildingName: (building.data as { name: string }).name,
+      tenantName: t.full_name,
+      period: (inv.data as { billing_period: string }).billing_period,
+      amount: Number(p.amount),
+      mode: p.payment_mode,
+      paidOn: p.paid_on,
+      billTotal: Number((inv.data as { amount: number }).amount),
+      paidToDate: ((earlier.data ?? []) as { amount: number }[]).reduce((sum, x) => sum + Number(x.amount), 0),
+    },
+  };
+}
+
+export async function transferTenant(tenantId: string, newBedId: string, newRent?: number | null) {
+  const { error } = await supabase.rpc('rpc_transfer_tenant', {
+    p_tenant_id: tenantId,
+    p_new_bed_id: newBedId,
+    p_new_rent: newRent ?? null,
+  });
+  if (error) throw error;
+}
+
+export async function setMoveOut(tenantId: string, date: string | null) {
+  const { error } = await supabase.rpc('rpc_set_move_out', { p_tenant_id: tenantId, p_date: date });
+  if (error) throw error;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Enquiries (owner + caretaker) — same tables and rules on web and Android  */
+/* ------------------------------------------------------------------------- */
+
+export type EnquiryInput = {
+  fullName: string;
+  phone: string;
+  source: EnquirySource;
+  budget?: number | null;
+  sharing?: number | null;
+  moveInOn?: string | null;
+  visitOn?: string | null;
+  followUpOn?: string | null;
+  note?: string;
+};
+
+export async function fetchEnquiries(buildingId: string) {
+  const { data, error } = await supabase
+    .from('enquiries')
+    .select('*')
+    .eq('building_id', buildingId)
+    .order('created_at', { ascending: false })
+    .limit(300);
+  if (error) throw error;
+  return (data ?? []) as Enquiry[];
+}
+
+export async function addEnquiry(buildingId: string, input: EnquiryInput) {
+  const visitOn = input.visitOn || null;
+  const { data, error } = await supabase
+    .from('enquiries')
+    .insert({
+      building_id: buildingId,
+      full_name: input.fullName.trim(),
+      phone: input.phone,
+      source: input.source,
+      budget: input.budget || null,
+      sharing: input.sharing || null,
+      move_in_on: input.moveInOn || null,
+      visit_on: visitOn,
+      follow_up_on: input.followUpOn || null,
+      status: visitOn ? 'visit_booked' : 'new',
+      note: (input.note ?? '').trim(),
+    })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data as Enquiry;
+}
+
+export async function updateEnquiry(
+  id: string,
+  patch: Partial<Pick<Enquiry, 'status' | 'visit_on' | 'follow_up_on' | 'note' | 'converted_tenant_id'>>,
+) {
+  const { error } = await supabase.from('enquiries').update(patch).eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteEnquiry(id: string) {
+  const { error } = await supabase.from('enquiries').delete().eq('id', id);
+  if (error) throw error;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Tenant documents — private bucket, shown only through short-lived links   */
+/* ------------------------------------------------------------------------- */
+
+export async function fetchTenantDocuments(tenantId: string) {
+  const { data, error } = await supabase
+    .from('tenant_documents')
+    .select('*')
+    .eq('tenant_id', tenantId)
+    .order('created_at', { ascending: false });
+  // Before the migration is applied the table is missing: show an empty checklist.
+  if (error) return [] as TenantDocument[];
+  return (data ?? []) as TenantDocument[];
+}
+
+export async function uploadTenantDocument(input: {
+  buildingId: string;
+  tenantId: string;
+  kind: DocKind | 'other';
+  body: Blob | ArrayBuffer;
+  mime: string;
+  size: number;
+  fileName: string;
+}) {
+  if (!(DOC_MIME_TYPES as readonly string[]).includes(input.mime)) {
+    throw new Error('Only photos (JPG, PNG, WebP) or PDF files can be attached.');
+  }
+  if (input.size > MAX_DOC_BYTES) throw new Error('File must be under 5 MB.');
+  const path = docStoragePath(input.buildingId, input.tenantId, input.kind, input.mime);
+  const up = await supabase.storage
+    .from(TENANT_DOCS_BUCKET)
+    .upload(path, input.body, { contentType: input.mime, upsert: false });
+  if (up.error) throw up.error;
+  const { data, error } = await supabase
+    .from('tenant_documents')
+    .insert({
+      building_id: input.buildingId,
+      tenant_id: input.tenantId,
+      kind: input.kind,
+      storage_path: path,
+      file_name: input.fileName.slice(0, 120),
+      mime_type: input.mime,
+      size_bytes: input.size,
+    })
+    .select('*')
+    .single();
+  if (error) {
+    await supabase.storage.from(TENANT_DOCS_BUCKET).remove([path]);
+    throw error;
+  }
+  return data as TenantDocument;
+}
+
+/** A link that works for 5 minutes. */
+export async function tenantDocumentUrl(path: string) {
+  const { data, error } = await supabase.storage.from(TENANT_DOCS_BUCKET).createSignedUrl(path, 300);
+  if (error) throw error;
+  return data.signedUrl;
+}
+
+export async function deleteTenantDocument(doc: Pick<TenantDocument, 'id' | 'storage_path'>) {
+  const { error } = await supabase.from('tenant_documents').delete().eq('id', doc.id);
+  if (error) throw error;
+  await supabase.storage.from(TENANT_DOCS_BUCKET).remove([doc.storage_path]);
+}
+
+export async function setTenantDoc(tenantId: string, kind: DocKind, done: boolean) {
+  const { data, error } = await supabase.rpc('rpc_set_tenant_doc', { p_tenant_id: tenantId, p_kind: kind, p_done: done });
+  if (error) throw error;
+  return (data ?? []) as DocKind[];
+}
+
+/* ------------------------------------------------------------------------- */
+/* Staff & salaries (owner only). A salary is a 'salary' expense.            */
+/* ------------------------------------------------------------------------- */
+
+export type StaffMemberInput = {
+  fullName: string;
+  role: StaffRole;
+  phone?: string;
+  monthlySalary: number;
+  payDay: number;
+};
+
+export async function fetchStaffMembers(buildingId: string) {
+  const { data, error } = await supabase
+    .from('staff_members')
+    .select('*')
+    .eq('building_id', buildingId)
+    .order('active', { ascending: false })
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as StaffMember[];
+}
+
+export async function saveStaffMember(buildingId: string, input: StaffMemberInput, id?: string) {
+  const row = {
+    building_id: buildingId,
+    full_name: input.fullName.trim(),
+    role: input.role,
+    phone: input.phone?.trim() ? input.phone.trim() : null,
+    monthly_salary: input.monthlySalary,
+    pay_day: input.payDay,
+  };
+  const { error } = id
+    ? await supabase.from('staff_members').update(row).eq('id', id)
+    : await supabase.from('staff_members').insert(row);
+  if (error) throw error;
+}
+
+export async function setStaffMemberActive(id: string, active: boolean) {
+  const { error } = await supabase.from('staff_members').update({ active }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteStaffMember(id: string) {
+  const { error } = await supabase.from('staff_members').delete().eq('id', id);
+  if (error) throw error;
+}
+
+/** Salary expenses paid for `month` (YYYY-MM-01), keyed by staff member. */
+export async function fetchSalaryPayments(buildingId: string, month: string) {
+  const { data, error } = await supabase
+    .from('expenses')
+    .select('*')
+    .eq('building_id', buildingId)
+    .eq('salary_month', month)
+    .not('staff_member_id', 'is', null);
+  if (error) throw error;
+  return new Map(((data ?? []) as Expense[]).map((e) => [e.staff_member_id as string, e]));
+}
+
+export async function paySalary(input: { staffId: string; month: string; amount: number; paidOn: string }) {
+  const { data, error } = await supabase.rpc('rpc_pay_salary', {
+    p_staff_id: input.staffId,
+    p_month: input.month,
+    p_amount: input.amount,
+    p_paid_on: input.paidOn,
+  });
+  if (error) throw error;
+  return data as string;
 }

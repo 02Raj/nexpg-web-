@@ -48,7 +48,14 @@ export function BedGrid({ beds, selectableEmpty, selectedBedId, showRoomStats, o
                 >
                   <span className={styles.bedLabel}>{bed.label}</span>
                   {occupied && bed.tenant ? (
-                    <span className={styles.tenant}>{firstName(bed.tenant.full_name)}</span>
+                    <>
+                      <span className={styles.tenant}>{firstName(bed.tenant.full_name)}</span>
+                      {bed.tenant.move_out_on ? (
+                        <span className={styles.leaving} title="Planned move-out">
+                          Leaving {shortDate(bed.tenant.move_out_on)}
+                        </span>
+                      ) : null}
+                    </>
                   ) : (
                     <span className={styles.emptyHint}>Empty</span>
                   )}
@@ -60,6 +67,12 @@ export function BedGrid({ beds, selectableEmpty, selectedBedId, showRoomStats, o
         );
       })}
     </div>
+  );
+}
+
+function shortDate(iso: string) {
+  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(
+    new Date(`${iso}T00:00:00+05:30`),
   );
 }
 

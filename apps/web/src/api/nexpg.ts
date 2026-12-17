@@ -8,14 +8,35 @@ import type {
   Expense,
   ExpenseCategory,
   InvoiceCharge,
+  InvoicePayment,
   MonthlyInvoice,
+  PaymentMode,
+  TenantBedMove,
   OccupancyCell,
   Room,
   SecurityDeposit,
   SupportTicket,
   GuestStay,
   Tenant,
+  DocKind,
+  Enquiry,
+  EnquirySource,
+  StaffMember,
+  StaffRole,
+  TenantDocument,
 } from '@/types/database';
+import { DOC_MIME_TYPES, MAX_DOC_BYTES, TENANT_DOCS_BUCKET, docStoragePath } from '@nexpg/shared/frontdesk';
+
+/** Money received so far on a bill (older rows without amount_paid: all or nothing). */
+export function amountPaidOf(inv: Pick<MonthlyInvoice, 'amount' | 'status' | 'amount_paid'>): number {
+  if (inv.status === 'paid') return Number(inv.amount);
+  return Number(inv.amount_paid ?? 0);
+}
+
+/** What the tenant still owes on a bill. */
+export function balanceOf(inv: Pick<MonthlyInvoice, 'amount' | 'status' | 'amount_paid'>): number {
+  return Math.max(0, Math.round((Number(inv.amount) - amountPaidOf(inv)) * 100) / 100);
+}
 
 export async function fetchBuildings() {
   const supabase = getSupabase();
@@ -118,7 +139,7 @@ export async function fetchOccupancy(buildingId: string): Promise<OccupancyCell[
       supabase.from('pg_beds').select('id, room_id, label, status, building_id').eq('building_id', buildingId),
       supabase
         .from('tenants')
-        .select('id, full_name, monthly_rent, bed_id')
+        .select('id, full_name, monthly_rent, bed_id, move_out_on')
         .eq('building_id', buildingId)
         .eq('status', 'active'),
     ]);
@@ -128,7 +149,7 @@ export async function fetchOccupancy(buildingId: string): Promise<OccupancyCell[
 
   const roomMap = new Map((rooms as Room[]).map((r) => [r.id, r]));
   const tenantByBed = new Map(
-    (tenants as Pick<Tenant, 'id' | 'full_name' | 'monthly_rent' | 'bed_id'>[]).map((t) => [t.bed_id, t]),
+    (tenants as Pick<Tenant, 'id' | 'full_name' | 'monthly_rent' | 'bed_id' | 'move_out_on'>[]).map((t) => [t.bed_id, t]),
   );
 
   return (beds as Bed[])
@@ -139,7 +160,12 @@ export async function fetchOccupancy(buildingId: string): Promise<OccupancyCell[
         ...bed,
         room_name: room?.name ?? 'Room',
         tenant: tenant
-          ? { id: tenant.id, full_name: tenant.full_name, monthly_rent: tenant.monthly_rent }
+          ? {
+              id: tenant.id,
+              full_name: tenant.full_name,
+              monthly_rent: tenant.monthly_rent,
+              move_out_on: tenant.move_out_on ?? null,
+            }
           : null,
       };
     })
@@ -158,7 +184,7 @@ export async function fetchDashboard(buildingId: string) {
     fetchOccupancy(buildingId),
     supabase
       .from('monthly_invoices')
-      .select('id, tenant_id, amount, status, billing_period')
+      .select('id, tenant_id, amount, amount_paid, status, billing_period')
       .eq('building_id', buildingId)
       .eq('billing_period', period),
     supabase
@@ -177,19 +203,23 @@ export async function fetchDashboard(buildingId: string) {
 
   const occupied = occupancy.filter((b) => b.status === 'occupied').length;
   const empty = occupancy.filter((b) => b.status === 'empty').length;
-  const collected = invoices
-    .filter((i) => i.status === 'paid')
-    .reduce((sum, i) => sum + Number(i.amount), 0);
+  // Part payments count as collected; only the balance is pending.
+  const collected = invoices.reduce((sum, i) => sum + amountPaidOf(i), 0);
   const pendingList = invoices.filter((i) => i.status === 'pending');
-  const pending = pendingList.reduce((sum, i) => sum + Number(i.amount), 0);
+  const pending = pendingList.reduce((sum, i) => sum + balanceOf(i), 0);
   const refundDue = deposits.filter((d) => d.status === 'refund_due');
   const refundDueAmount = refundDue.reduce((sum, d) => sum + Number(d.amount), 0);
 
   const pendingInvoices = pendingList.map((inv) => ({
     id: inv.id,
     tenantName: tenantMap.get(inv.tenant_id) ?? 'Tenant',
-    amount: Number(inv.amount),
+    amount: balanceOf(inv),
   }));
+
+  const leavingSoon = occupancy
+    .filter((b) => b.tenant?.move_out_on)
+    .map((b) => ({ tenantId: b.tenant!.id, name: b.tenant!.full_name, bed: `${b.room_name} · ${b.label}`, date: b.tenant!.move_out_on! }))
+    .sort((a, b) => a.date.localeCompare(b.date));
 
   return {
     occupancy,
@@ -201,6 +231,7 @@ export async function fetchDashboard(buildingId: string) {
     pendingInvoices,
     refundDueAmount,
     refundDueCount: refundDue.length,
+    leavingSoon,
     period,
   };
 }
@@ -356,16 +387,16 @@ export async function fetchReports(buildingId: string) {
     const period = invoice.billing_period.slice(0, 7);
     const month = monthMap.get(period) ?? { billed: 0, collected: 0, pending: 0 };
     month.billed += Number(invoice.amount);
-    if (invoice.status === 'paid') month.collected += Number(invoice.amount);
-    else month.pending += Number(invoice.amount);
+    month.collected += amountPaidOf(invoice);
+    month.pending += balanceOf(invoice);
     monthMap.set(period, month);
   }
 
   const months = Array.from(monthMap.entries())
     .map(([period, totals]) => ({ period, ...totals }))
     .slice(-6);
-  const collected = rows.filter((row) => row.status === 'paid').reduce((sum, row) => sum + Number(row.amount), 0);
-  const pending = rows.filter((row) => row.status === 'pending').reduce((sum, row) => sum + Number(row.amount), 0);
+  const collected = rows.reduce((sum, row) => sum + amountPaidOf(row), 0);
+  const pending = rows.reduce((sum, row) => sum + balanceOf(row), 0);
   const totalBeds = occupancy.length;
   const occupiedBeds = occupancy.filter((bed) => bed.status === 'occupied').length;
 
@@ -647,4 +678,323 @@ export async function fetchOlderUnpaid(buildingId: string, period: string) {
   if (tErr) throw tErr;
   const map = new Map((tenants as Pick<Tenant, 'id' | 'full_name' | 'phone' | 'bed_id'>[]).map((t) => [t.id, t]));
   return ((invoices as MonthlyInvoice[]) ?? []).map((inv) => ({ ...inv, tenant: map.get(inv.tenant_id) ?? null }));
+}
+
+/* ── Payments & receipts ── */
+
+/** Record full or part payment on a bill. Returns the payment id (for its receipt). */
+export async function recordPayment(input: {
+  invoiceId: string;
+  amount: number;
+  mode: PaymentMode;
+  paidOn?: string;
+  note?: string;
+}) {
+  const { data, error } = await getSupabase().rpc('rpc_record_payment', {
+    p_invoice_id: input.invoiceId,
+    p_amount: input.amount,
+    p_payment_mode: input.mode,
+    p_paid_on: input.paidOn ?? null,
+    p_note: input.note ?? '',
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+/** Payments on the given bills, grouped by bill (oldest first). */
+export async function fetchInvoicePayments(invoiceIds: string[]) {
+  const map = new Map<string, InvoicePayment[]>();
+  if (invoiceIds.length === 0) return map;
+  const { data, error } = await getSupabase()
+    .from('invoice_payments')
+    .select('*')
+    .in('invoice_id', invoiceIds)
+    .order('created_at', { ascending: true });
+  // Before the migration runs the table is missing: bills must still load.
+  if (error) return map;
+  for (const p of (data ?? []) as InvoicePayment[]) {
+    const list = map.get(p.invoice_id) ?? [];
+    list.push(p);
+    map.set(p.invoice_id, list);
+  }
+  return map;
+}
+
+export async function fetchTenantPayments(tenantId: string) {
+  const { data, error } = await getSupabase()
+    .from('invoice_payments')
+    .select('*')
+    .eq('tenant_id', tenantId)
+    .order('created_at', { ascending: false });
+  if (error) return [] as InvoicePayment[];
+  return (data ?? []) as InvoicePayment[];
+}
+
+/** Everything a printable receipt needs. */
+export async function fetchReceipt(paymentId: string) {
+  const supabase = getSupabase();
+  const { data: payment, error } = await supabase.from('invoice_payments').select('*').eq('id', paymentId).single();
+  if (error) throw error;
+  const p = payment as InvoicePayment;
+  const [invRes, tenantRes, buildingRes, earlierRes] = await Promise.all([
+    supabase.from('monthly_invoices').select('*').eq('id', p.invoice_id).single(),
+    supabase.from('tenants').select('id, full_name, phone, bed_id').eq('id', p.tenant_id).single(),
+    supabase.from('pg_buildings').select('*').eq('id', p.building_id).single(),
+    supabase
+      .from('invoice_payments')
+      .select('amount, created_at')
+      .eq('invoice_id', p.invoice_id)
+      .lte('created_at', p.created_at),
+  ]);
+  if (invRes.error) throw invRes.error;
+  if (tenantRes.error) throw tenantRes.error;
+  if (buildingRes.error) throw buildingRes.error;
+  const tenant = tenantRes.data as Pick<Tenant, 'id' | 'full_name' | 'phone' | 'bed_id'>;
+  let bedLabel = '';
+  const { data: bed } = await supabase.from('pg_beds').select('label, room_id').eq('id', tenant.bed_id).maybeSingle();
+  if (bed) {
+    const { data: room } = await supabase.from('pg_rooms').select('name').eq('id', (bed as Bed).room_id).maybeSingle();
+    bedLabel = `${(room as Pick<Room, 'name'> | null)?.name ?? 'Room'} · Bed ${(bed as Bed).label}`;
+  }
+  const paidToDate = ((earlierRes.data ?? []) as { amount: number }[]).reduce((sum, x) => sum + Number(x.amount), 0);
+  return {
+    payment: p,
+    invoice: invRes.data as MonthlyInvoice,
+    tenant,
+    building: buildingRes.data as Building,
+    bedLabel,
+    paidToDate,
+  };
+}
+
+/* ── Bed transfer & move-out notice ── */
+
+export async function transferTenant(tenantId: string, newBedId: string, newRent?: number | null) {
+  const { error } = await getSupabase().rpc('rpc_transfer_tenant', {
+    p_tenant_id: tenantId,
+    p_new_bed_id: newBedId,
+    p_new_rent: newRent ?? null,
+  });
+  if (error) throw error;
+}
+
+export async function setMoveOut(tenantId: string, date: string | null) {
+  const { error } = await getSupabase().rpc('rpc_set_move_out', { p_tenant_id: tenantId, p_date: date });
+  if (error) throw error;
+}
+
+export async function fetchBedMoves(tenantId: string) {
+  const { data, error } = await getSupabase()
+    .from('tenant_bed_moves')
+    .select('*')
+    .eq('tenant_id', tenantId)
+    .order('moved_at', { ascending: false });
+  if (error) return [] as TenantBedMove[];
+  return (data ?? []) as TenantBedMove[];
+}
+
+/* ------------------------------------------------------------------------- */
+/* Enquiries (owner + caretaker) — same tables and rules on web and Android  */
+/* ------------------------------------------------------------------------- */
+
+export type EnquiryInput = {
+  fullName: string;
+  phone: string;
+  source: EnquirySource;
+  budget?: number | null;
+  sharing?: number | null;
+  moveInOn?: string | null;
+  visitOn?: string | null;
+  followUpOn?: string | null;
+  note?: string;
+};
+
+export async function fetchEnquiries(buildingId: string) {
+  const { data, error } = await getSupabase()
+    .from('enquiries')
+    .select('*')
+    .eq('building_id', buildingId)
+    .order('created_at', { ascending: false })
+    .limit(300);
+  if (error) throw error;
+  return (data ?? []) as Enquiry[];
+}
+
+export async function addEnquiry(buildingId: string, input: EnquiryInput) {
+  const visitOn = input.visitOn || null;
+  const { data, error } = await getSupabase()
+    .from('enquiries')
+    .insert({
+      building_id: buildingId,
+      full_name: input.fullName.trim(),
+      phone: input.phone,
+      source: input.source,
+      budget: input.budget || null,
+      sharing: input.sharing || null,
+      move_in_on: input.moveInOn || null,
+      visit_on: visitOn,
+      follow_up_on: input.followUpOn || null,
+      status: visitOn ? 'visit_booked' : 'new',
+      note: (input.note ?? '').trim(),
+    })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data as Enquiry;
+}
+
+export async function updateEnquiry(
+  id: string,
+  patch: Partial<Pick<Enquiry, 'status' | 'visit_on' | 'follow_up_on' | 'note' | 'converted_tenant_id'>>,
+) {
+  const { error } = await getSupabase().from('enquiries').update(patch).eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteEnquiry(id: string) {
+  const { error } = await getSupabase().from('enquiries').delete().eq('id', id);
+  if (error) throw error;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Tenant documents — private bucket, shown only through short-lived links   */
+/* ------------------------------------------------------------------------- */
+
+export async function fetchTenantDocuments(tenantId: string) {
+  const { data, error } = await getSupabase()
+    .from('tenant_documents')
+    .select('*')
+    .eq('tenant_id', tenantId)
+    .order('created_at', { ascending: false });
+  // Before the migration is applied the table is missing: show an empty checklist.
+  if (error) return [] as TenantDocument[];
+  return (data ?? []) as TenantDocument[];
+}
+
+export async function uploadTenantDocument(input: {
+  buildingId: string;
+  tenantId: string;
+  kind: DocKind | 'other';
+  body: Blob | ArrayBuffer;
+  mime: string;
+  size: number;
+  fileName: string;
+}) {
+  if (!(DOC_MIME_TYPES as readonly string[]).includes(input.mime)) {
+    throw new Error('Only photos (JPG, PNG, WebP) or PDF files can be attached.');
+  }
+  if (input.size > MAX_DOC_BYTES) throw new Error('File must be under 5 MB.');
+  const path = docStoragePath(input.buildingId, input.tenantId, input.kind, input.mime);
+  const up = await getSupabase().storage
+    .from(TENANT_DOCS_BUCKET)
+    .upload(path, input.body, { contentType: input.mime, upsert: false });
+  if (up.error) throw up.error;
+  const { data, error } = await getSupabase()
+    .from('tenant_documents')
+    .insert({
+      building_id: input.buildingId,
+      tenant_id: input.tenantId,
+      kind: input.kind,
+      storage_path: path,
+      file_name: input.fileName.slice(0, 120),
+      mime_type: input.mime,
+      size_bytes: input.size,
+    })
+    .select('*')
+    .single();
+  if (error) {
+    await getSupabase().storage.from(TENANT_DOCS_BUCKET).remove([path]);
+    throw error;
+  }
+  return data as TenantDocument;
+}
+
+/** A link that works for 5 minutes. */
+export async function tenantDocumentUrl(path: string) {
+  const { data, error } = await getSupabase().storage.from(TENANT_DOCS_BUCKET).createSignedUrl(path, 300);
+  if (error) throw error;
+  return data.signedUrl;
+}
+
+export async function deleteTenantDocument(doc: Pick<TenantDocument, 'id' | 'storage_path'>) {
+  const { error } = await getSupabase().from('tenant_documents').delete().eq('id', doc.id);
+  if (error) throw error;
+  await getSupabase().storage.from(TENANT_DOCS_BUCKET).remove([doc.storage_path]);
+}
+
+export async function setTenantDoc(tenantId: string, kind: DocKind, done: boolean) {
+  const { data, error } = await getSupabase().rpc('rpc_set_tenant_doc', { p_tenant_id: tenantId, p_kind: kind, p_done: done });
+  if (error) throw error;
+  return (data ?? []) as DocKind[];
+}
+
+/* ------------------------------------------------------------------------- */
+/* Staff & salaries (owner only). A salary is a 'salary' expense.            */
+/* ------------------------------------------------------------------------- */
+
+export type StaffMemberInput = {
+  fullName: string;
+  role: StaffRole;
+  phone?: string;
+  monthlySalary: number;
+  payDay: number;
+};
+
+export async function fetchStaffMembers(buildingId: string) {
+  const { data, error } = await getSupabase()
+    .from('staff_members')
+    .select('*')
+    .eq('building_id', buildingId)
+    .order('active', { ascending: false })
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as StaffMember[];
+}
+
+export async function saveStaffMember(buildingId: string, input: StaffMemberInput, id?: string) {
+  const row = {
+    building_id: buildingId,
+    full_name: input.fullName.trim(),
+    role: input.role,
+    phone: input.phone?.trim() ? input.phone.trim() : null,
+    monthly_salary: input.monthlySalary,
+    pay_day: input.payDay,
+  };
+  const { error } = id
+    ? await getSupabase().from('staff_members').update(row).eq('id', id)
+    : await getSupabase().from('staff_members').insert(row);
+  if (error) throw error;
+}
+
+export async function setStaffMemberActive(id: string, active: boolean) {
+  const { error } = await getSupabase().from('staff_members').update({ active }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteStaffMember(id: string) {
+  const { error } = await getSupabase().from('staff_members').delete().eq('id', id);
+  if (error) throw error;
+}
+
+/** Salary expenses paid for `month` (YYYY-MM-01), keyed by staff member. */
+export async function fetchSalaryPayments(buildingId: string, month: string) {
+  const { data, error } = await getSupabase()
+    .from('expenses')
+    .select('*')
+    .eq('building_id', buildingId)
+    .eq('salary_month', month)
+    .not('staff_member_id', 'is', null);
+  if (error) throw error;
+  return new Map(((data ?? []) as Expense[]).map((e) => [e.staff_member_id as string, e]));
+}
+
+export async function paySalary(input: { staffId: string; month: string; amount: number; paidOn: string }) {
+  const { data, error } = await getSupabase().rpc('rpc_pay_salary', {
+    p_staff_id: input.staffId,
+    p_month: input.month,
+    p_amount: input.amount,
+    p_paid_on: input.paidOn,
+  });
+  if (error) throw error;
+  return data as string;
 }

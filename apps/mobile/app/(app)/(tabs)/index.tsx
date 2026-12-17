@@ -1,11 +1,20 @@
-import { fetchDashboard, fetchProfit, generateInvoices, maybeGenerateInvoices } from '@/api/nexpg';
+import {
+  fetchDashboard,
+  fetchEnquiries,
+  fetchProfit,
+  fetchSalaryPayments,
+  fetchStaffMembers,
+  generateInvoices,
+  maybeGenerateInvoices,
+} from '@/api/nexpg';
+import { enquiriesNeedingAction, enquiryCounts, enquiryDue, salaryState } from '@nexpg/shared/frontdesk';
 import { BedGrid } from '@/components/BedGrid';
 import { Button } from '@/components/Button';
 import { ErrorText } from '@/components/ErrorText';
 import { LoadingState } from '@/components/LoadingState';
 import { PaperGrain } from '@/components/PaperGrain';
 import { Screen } from '@/components/Screen';
-import { inr, monthLabel, rpcMessage } from '@/lib/format';
+import { inr, monthLabel, prettyDate, rpcMessage, todayIST } from '@/lib/format';
 import { keys, queryClient } from '@/lib/query';
 import { useBuilding } from '@/providers/BuildingProvider';
 import { colors, radius } from '@/theme/tokens';
@@ -28,6 +37,25 @@ export default function DashboardScreen() {
     enabled: Boolean(buildingId) && isOwner,
   });
   const [flash, setFlash] = useState<string | null>(null);
+  const enquiries = useQuery({
+    queryKey: keys.enquiries(buildingId),
+    queryFn: () => fetchEnquiries(buildingId),
+    enabled: Boolean(buildingId),
+    retry: false,
+  });
+  const salaryMonth = `${todayIST().slice(0, 7)}-01`;
+  const staffMembers = useQuery({
+    queryKey: keys.staffMembers(buildingId),
+    queryFn: () => fetchStaffMembers(buildingId),
+    enabled: Boolean(buildingId) && isOwner,
+    retry: false,
+  });
+  const salaries = useQuery({
+    queryKey: keys.salaries(buildingId, salaryMonth),
+    queryFn: () => fetchSalaryPayments(buildingId, salaryMonth),
+    enabled: Boolean(buildingId) && isOwner && staffMembers.isSuccess,
+    retry: false,
+  });
 
   const dash = useQuery({
     queryKey: keys.dashboard(buildingId),
@@ -72,6 +100,14 @@ export default function DashboardScreen() {
   const totalBeds = d.occupied + d.empty;
   const occupancyRate = totalBeds ? Math.round((d.occupied / totalBeds) * 100) : 0;
   const thisMonth = profit.data?.[profit.data.length - 1];
+  const today = todayIST();
+  const enquiryList = enquiries.data ?? [];
+  const enquiryTodo = enquiriesNeedingAction(enquiryList, today).slice(0, 3);
+  const openEnquiries = enquiryCounts(enquiryList).open;
+  const salaryPaidIds = new Set<string>(salaries.data ? salaries.data.keys() : []);
+  const salaryDue = salaries.isSuccess
+    ? (staffMembers.data ?? []).filter((s) => s.active && salaryState(s, salaryMonth, salaryPaidIds, today) === 'due')
+    : [];
 
   return (
     <Screen scroll>
@@ -144,6 +180,13 @@ export default function DashboardScreen() {
             {d.refundDueCount ? ` · ${d.refundDueCount}` : ''}
           </Text>
         </View>
+        {salaryDue.length > 0 ? (
+          <Pressable onPress={() => router.push('/(app)/staff')}>
+            <Text style={[styles.alert, { color: colors.ochreDeep }]}>
+              Salary due {inr(salaryDue.reduce((sum, s) => sum + Number(s.monthly_salary), 0))} · {salaryDue.length} ›
+            </Text>
+          </Pressable>
+        ) : null}
         {thisMonth ? (
           <Pressable onPress={() => router.push('/(app)/expenses')} style={styles.profitRow}>
             <Text style={styles.profitLabel}>
@@ -176,6 +219,48 @@ export default function DashboardScreen() {
         )}
       </View>
       <ErrorText message={gen.error ? rpcMessage(gen.error) : flash} />
+
+      {enquiries.isSuccess ? (
+        <Pressable onPress={() => router.push('/(app)/enquiries')} style={styles.panel}>
+          <View style={styles.panelHead}>
+            <Text style={type.section}>Enquiries</Text>
+            <Text style={styles.panelLink}>{openEnquiries ? `${openEnquiries} open ›` : 'Add ›'}</Text>
+          </View>
+          {enquiryTodo.length === 0 ? (
+            <Text style={type.small}>
+              {openEnquiries ? 'No calls or visits due today.' : 'Note every call and walk-in so no lead is forgotten.'}
+            </Text>
+          ) : (
+            enquiryTodo.map((e) => {
+              const due = enquiryDue(e, today);
+              return (
+                <View key={e.id} style={styles.panelRow}>
+                  <Text style={styles.panelName}>{e.full_name}</Text>
+                  <Text style={[styles.panelMeta, due?.tone === 'overdue' && { color: colors.red }]}>{due?.text}</Text>
+                </View>
+              );
+            })
+          )}
+        </Pressable>
+      ) : null}
+
+      {d.leavingSoon.length > 0 ? (
+        <View style={styles.panel}>
+          <Text style={type.section}>Leaving soon</Text>
+          {d.leavingSoon.slice(0, 5).map((l) => (
+            <Pressable key={l.tenantId} onPress={() => router.push(`/(app)/tenant/${l.tenantId}`)} style={styles.panelRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.panelName}>{l.name}</Text>
+                <Text style={styles.panelMeta}>{l.bed}</Text>
+              </View>
+              <Text style={[styles.panelMeta, { color: l.date <= today ? colors.red : colors.ochreDeep }]}>
+                {prettyDate(l.date)}
+              </Text>
+            </Pressable>
+          ))}
+          <Text style={type.small}>Show these beds to new enquiries — they free up soon.</Text>
+        </View>
+      ) : null}
 
       <View style={styles.gridBlock}>
         <Text style={type.section}>Beds</Text>
@@ -303,6 +388,28 @@ const styles = StyleSheet.create({
   },
   profitLabel: { fontFamily: fonts.body, fontSize: 13, color: colors.inkMuted },
   profitValue: { fontFamily: fonts.monoBold, fontSize: 20 },
+  panel: {
+    padding: 18,
+    gap: 8,
+    marginTop: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.white,
+  },
+  panelHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  panelLink: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ochreDeep },
+  panelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  panelName: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  panelMeta: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   gridBlock: {
     marginTop: 20,
     gap: 14,

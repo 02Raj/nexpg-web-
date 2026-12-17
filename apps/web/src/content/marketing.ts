@@ -17,11 +17,17 @@ export const MARKETING_CAPABILITIES = [
   'Bed occupancy map',
   'Tenants & deposits',
   'Monthly bills',
+  'Part payments & receipts',
   'Electricity sub-meter',
   'WhatsApp reminders',
   'Expenses & profit',
   'Caretaker login',
   'Auto late fees',
+  'Bed transfer',
+  'Move-out notice',
+  'Enquiry tracker',
+  'Tenant documents',
+  'Staff salary',
 ] as const;
 
 /**
@@ -58,6 +64,30 @@ export const MARKETING_FAQS: { q: string; a: string }[] = [
     a: 'No. Tenants pay you directly by UPI, cash or bank transfer, and you mark the bill paid in RunMyPG. There is no payment gateway and no cut of your rent.',
   },
   {
+    q: 'What if a tenant pays only part of the rent?',
+    a: 'Record exactly what came in. RunMyPG keeps the bill open with the balance due, counts the part payment as collected, and closes the bill when the rest arrives. Each payment, full or part, gets its own numbered receipt.',
+  },
+  {
+    q: 'Can I give tenants a rent receipt?',
+    a: 'Yes. Every payment you record gets a numbered receipt with your PG name, the month, amount, mode and balance due. Send it to the tenant on WhatsApp in one tap, or print it and save it as a PDF from the web console.',
+  },
+  {
+    q: 'Can I shift a tenant to another room or bed?',
+    a: 'Yes. Open the tenant and tap Change room / bed, pick any empty bed in the same PG and optionally update the rent. Bills, deposit and payment history stay with the tenant, and the room history shows every move.',
+  },
+  {
+    q: 'Can I track enquiries and visits from new tenants?',
+    a: 'Yes. Log every call or walk-in with name, phone, budget and source, book a visit or a call-back date, and the dashboard shows who to call today. When someone joins, one tap opens check-in with their details already filled. Owners and caretakers can both use it on web and Android.',
+  },
+  {
+    q: 'Can I keep tenant ID proof and agreements in RunMyPG?',
+    a: 'Yes. Each tenant has a checklist for ID proof, photo, rent agreement and police verification. Attach a photo or PDF, or just tick an item as done. Files are stored privately and open only for you and your caretakers through a link that expires in 5 minutes.',
+  },
+  {
+    q: 'Can I pay staff salary from RunMyPG?',
+    a: 'You can record it. Add your cook, cleaner or guard with their monthly salary and pay day; RunMyPG shows whose salary is due, and one tap records the payment as a salary expense so your monthly profit stays right. The money itself is paid by you, as usual.',
+  },
+  {
     q: 'Does RunMyPG send WhatsApp reminders automatically?',
     a: 'No. Each pending bill has a WhatsApp reminder button that opens a pre-filled message, and you review and send it yourself. Nothing goes to a tenant without you.',
   },
@@ -67,7 +97,7 @@ export const MARKETING_FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Can my caretaker or tenants log in?',
-    a: 'Your caretaker can. Add them by email and they get their own login to check tenants in and out, see empty beds and update maintenance requests, without seeing rent or expenses. There is no tenant app, so tenants do not need to install anything.',
+    a: 'Your caretaker can. Add them by email and they get their own login to check tenants in and out, see empty beds, log enquiries, collect tenant documents and update maintenance requests, without seeing rent or expenses. There is no tenant app, so tenants do not need to install anything.',
   },
   {
     q: 'Can I track PG expenses and monthly profit?',
@@ -110,6 +140,21 @@ export const EXCEL_COMPARISON: { task: string; excel: string; runmypg: string }[
     runmypg: 'Pre-filled WhatsApp message from the pending bill',
   },
   {
+    task: 'Tenant pays half the rent',
+    excel: 'Overwrite the cell or keep a side note nobody reads',
+    runmypg: 'Part payment recorded; balance stays due on the bill',
+  },
+  {
+    task: 'Rent receipt',
+    excel: 'Handwritten slip or a screenshot of the UPI app',
+    runmypg: 'Numbered receipt per payment, shared on WhatsApp or PDF',
+  },
+  {
+    task: 'Tenant moves to another room',
+    excel: 'Cut and paste rows between tabs, history lost',
+    runmypg: 'Change bed in two taps; bills and history stay',
+  },
+  {
     task: 'Deposit at move-out',
     excel: 'Search old rows and chats for the amount',
     runmypg: 'Deposit stays on the tenant record until refunded',
@@ -123,6 +168,21 @@ export const EXCEL_COMPARISON: { task: string; excel: string; runmypg: string }[
     task: 'Monthly expenses & profit',
     excel: 'Separate diary for groceries, staff and power bills',
     runmypg: 'Owner-only expense log with monthly profit on dashboard',
+  },
+  {
+    task: 'New tenant enquiries',
+    excel: 'Numbers on paper slips, call-backs forgotten',
+    runmypg: 'Enquiry list with visit & call-back reminders, one-tap check-in',
+  },
+  {
+    task: 'Tenant ID proofs & agreement',
+    excel: 'Photocopies in a file, photos lost in WhatsApp',
+    runmypg: 'Per-tenant checklist with private photo/PDF upload',
+  },
+  {
+    task: 'Staff salary',
+    excel: 'Remember who was paid, write it in a diary',
+    runmypg: 'Salary due list; paying adds a salary expense automatically',
   },
   {
     task: 'Late fees on overdue rent',
@@ -158,6 +218,11 @@ export const PRICING_ITEMS = [
   'Unlimited beds & rooms',
   'Multi-property support',
   'Rent bills, electricity & payment tracking',
+  'Part payments with numbered rent receipts',
+  'Room / bed transfer & move-out notice',
+  'Enquiry tracker with visit & call-back reminders',
+  'Tenant documents checklist (private uploads)',
+  'Staff list with salary due & one-tap payment record',
   'Tenant onboarding & security deposits',
   'WhatsApp reminder messages',
   'Revenue & occupancy reports with CSV export',
@@ -165,7 +230,7 @@ export const PRICING_ITEMS = [
   'Support ticket inbox',
   'Guest & short-stay bookings',
   'Expense tracking & monthly profit',
-  'Caretaker login (beds, check-ins & tickets)',
+  'Caretaker login (beds, check-ins, enquiries & tickets)',
   'Automatic late fees with one-tap Waive',
   'Web owner console + Android app',
   'No credit card, no transaction fees',

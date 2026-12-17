@@ -14,9 +14,20 @@ import d from './interactive-demo.module.css';
 type Tab = 'dashboard' | 'beds' | 'bills' | 'expenses' | 'tickets';
 type Role = 'owner' | 'caretaker';
 type PayMethod = 'UPI' | 'Cash' | 'Bank';
-type TaskId = 'checkin' | 'paid' | 'reminder' | 'electricity' | 'expense' | 'caretaker';
+type TaskId = 'checkin' | 'part' | 'receipt' | 'reminder' | 'transfer' | 'expense' | 'caretaker' | 'paid' | 'electricity';
 
-type Tenant = { id: string; name: string; phone: string; rent: number; deposit: number; bedId: string; since: string };
+type Tenant = {
+  id: string;
+  name: string;
+  phone: string;
+  rent: number;
+  deposit: number;
+  bedId: string;
+  since: string;
+  /** Planned move-out date label, e.g. "31 Dec". */
+  leaving?: string;
+};
+type Receipt = { no: number; amount: number; method: PayMethod };
 type Bill = {
   tenantId: string;
   units: number | null;
@@ -25,6 +36,9 @@ type Bill = {
   daysLate: number;
   waived: boolean;
   reminded: boolean;
+  /** Received so far on an unpaid bill (part payments). */
+  paidAmt: number;
+  receipts: Receipt[];
 };
 type Expense = { id: string; label: string; amount: number };
 type Ticket = { id: string; title: string; room: string; priority: 'High' | 'Medium' | 'Low'; status: 'Open' | 'In progress' | 'Resolved' };
@@ -49,17 +63,18 @@ const INITIAL_TENANTS: Tenant[] = [
   { id: 't3', name: 'Priya Rao', phone: '97170 88990', rent: 9000, deposit: 9000, bedId: '102-A', since: 'Jan 2026' },
   { id: 't4', name: 'Rahul Kumar', phone: '99580 44556', rent: 7500, deposit: 7500, bedId: '103-A', since: 'Aug 2026' },
   { id: 't5', name: 'Neha Gupta', phone: '98730 66778', rent: 7500, deposit: 7500, bedId: '103-B', since: 'Oct 2026' },
-  { id: 't6', name: 'Sameer Khan', phone: '96500 33445', rent: 7500, deposit: 15000, bedId: '103-C', since: 'Feb 2026' },
+  { id: 't6', name: 'Sameer Khan', phone: '96500 33445', rent: 7500, deposit: 15000, bedId: '103-C', since: 'Feb 2026', leaving: '31 Dec' },
 ];
 
 const INITIAL_BILLS: Bill[] = [
-  { tenantId: 't1', units: 42, status: 'paid', method: 'UPI', daysLate: 0, waived: false, reminded: false },
-  { tenantId: 't2', units: 38, status: 'paid', method: 'Cash', daysLate: 0, waived: false, reminded: false },
-  { tenantId: 't3', units: null, status: 'overdue', daysLate: 7, waived: false, reminded: false },
-  { tenantId: 't4', units: null, status: 'pending', daysLate: 0, waived: false, reminded: false },
-  { tenantId: 't5', units: 29, status: 'paid', method: 'UPI', daysLate: 0, waived: false, reminded: false },
-  { tenantId: 't6', units: null, status: 'overdue', daysLate: 15, waived: false, reminded: false },
+  { tenantId: 't1', units: 42, status: 'paid', method: 'UPI', daysLate: 0, waived: false, reminded: false, paidAmt: 0, receipts: [{ no: 38, amount: 8920, method: 'UPI' }] },
+  { tenantId: 't2', units: 38, status: 'paid', method: 'Cash', daysLate: 0, waived: false, reminded: false, paidAmt: 0, receipts: [{ no: 39, amount: 8880, method: 'Cash' }] },
+  { tenantId: 't3', units: null, status: 'overdue', daysLate: 7, waived: false, reminded: false, paidAmt: 0, receipts: [] },
+  { tenantId: 't4', units: null, status: 'pending', daysLate: 0, waived: false, reminded: false, paidAmt: 3000, receipts: [{ no: 41, amount: 3000, method: 'Cash' }] },
+  { tenantId: 't5', units: 29, status: 'paid', method: 'UPI', daysLate: 0, waived: false, reminded: false, paidAmt: 0, receipts: [{ no: 40, amount: 7790, method: 'UPI' }] },
+  { tenantId: 't6', units: null, status: 'overdue', daysLate: 15, waived: false, reminded: false, paidAmt: 0, receipts: [] },
 ];
+const FIRST_RECEIPT_NO = 42;
 
 const INITIAL_EXPENSES: Expense[] = [
   { id: 'e1', label: 'Groceries & kitchen', amount: 18000 },
@@ -83,9 +98,10 @@ const SAMPLE_NAMES = ['Ananya Iyer', 'Rohit Verma', 'Simran Kaur', 'Vikram Ratho
 
 const TASKS: { id: TaskId; label: string; hint: string; tab: Tab }[] = [
   { id: 'checkin', label: 'Check a tenant into an empty bed', hint: 'Beds → tap any dashed “Empty” bed', tab: 'beds' },
-  { id: 'paid', label: 'Mark a rent bill as paid', hint: 'Bills → “Mark paid” on a pending row', tab: 'bills' },
+  { id: 'part', label: 'Record a part payment', hint: 'Bills → Record payment → enter less than due', tab: 'bills' },
+  { id: 'receipt', label: 'Send a rent receipt on WhatsApp', hint: 'Bills → tap any 🧾 receipt number', tab: 'bills' },
   { id: 'reminder', label: 'Send a WhatsApp rent reminder', hint: 'Bills → WhatsApp on an unpaid row', tab: 'bills' },
-  { id: 'electricity', label: 'Add an electricity reading', hint: 'Bills → “+ Units” on any row', tab: 'bills' },
+  { id: 'transfer', label: 'Move a tenant to another bed', hint: 'Beds → tap a filled bed → Change bed', tab: 'beds' },
   { id: 'expense', label: 'Log an expense and see profit', hint: 'Expenses → tap a quick-add chip', tab: 'expenses' },
   { id: 'caretaker', label: 'Preview the caretaker login', hint: 'Top bar → switch to Caretaker', tab: 'dashboard' },
 ];
@@ -100,6 +116,14 @@ function lateFee(b: Bill): number {
 
 function billTotal(b: Bill, t: Tenant): number {
   return t.rent + (b.units ?? 0) * UNIT_RATE + lateFee(b);
+}
+
+function paidOf(b: Bill, t: Tenant): number {
+  return b.status === 'paid' ? billTotal(b, t) : Math.min(b.paidAmt, billTotal(b, t));
+}
+
+function dueOf(b: Bill, t: Tenant): number {
+  return Math.max(0, billTotal(b, t) - paidOf(b, t));
 }
 
 export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: string }) {
@@ -117,7 +141,9 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
   const [payFor, setPayFor] = useState<string | null>(null);
   const [unitsFor, setUnitsFor] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<TaskId | null>(null);
+  const [receiptView, setReceiptView] = useState<{ tenantId: string; no: number } | null>(null);
   const idSeq = useRef(100);
+  const receiptSeq = useRef(FIRST_RECEIPT_NO);
 
   const isOwner = role === 'owner';
 
@@ -140,12 +166,10 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
 
   const totalBeds = ROOMS.reduce((n, r) => n + r.beds.length, 0);
   const occupied = tenants.length;
-  const collected = bills
-    .filter((b) => b.status === 'paid')
-    .reduce((n, b) => n + billTotal(b, tenantById.get(b.tenantId)!), 0);
-  const pending = bills
-    .filter((b) => b.status !== 'paid')
-    .reduce((n, b) => n + billTotal(b, tenantById.get(b.tenantId)!), 0);
+  const collected = bills.reduce((n, b) => n + paidOf(b, tenantById.get(b.tenantId)!), 0);
+  const pending = bills.reduce((n, b) => n + dueOf(b, tenantById.get(b.tenantId)!), 0);
+  const leaving = tenants.filter((t) => t.leaving);
+  const emptyBeds = ROOMS.flatMap((r) => r.beds.map((b) => `${r.no}-${b}`)).filter((id) => !tenantByBed.has(id));
   const spent = expenses.reduce((n, e) => n + e.amount, 0);
   const profit = collected - spent;
   const overdue = bills.filter((b) => b.status === 'overdue');
@@ -194,6 +218,8 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
     setReminderFor(null);
     setPayFor(null);
     setUnitsFor(null);
+    setReceiptView(null);
+    receiptSeq.current = FIRST_RECEIPT_NO;
     setToast('Demo reset to sample data.');
   };
 
@@ -201,7 +227,10 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
   const doCheckIn = (bedId: string, form: { name: string; phone: string; rent: number; deposit: number }) => {
     const id = `t${idSeq.current++}`;
     setTenants((prev) => [...prev, { id, bedId, since: 'Dec 2026', ...form }]);
-    setBills((prev) => [...prev, { tenantId: id, units: null, status: 'pending', daysLate: 0, waived: false, reminded: false }]);
+    setBills((prev) => [
+      ...prev,
+      { tenantId: id, units: null, status: 'pending', daysLate: 0, waived: false, reminded: false, paidAmt: 0, receipts: [] },
+    ]);
     setCheckInBed(null);
     complete('checkin');
     setToast(`${form.name.split(' ')[0]} checked in to ${bedId}. December bill created.`);
@@ -216,11 +245,52 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
     setToast(`${t.name.split(' ')[0]} vacated ${t.bedId}. Deposit ${inr(t.deposit)} marked refunded.`);
   };
 
-  const doPay = (tenantId: string, method: PayMethod) => {
-    setBills((prev) => prev.map((b) => (b.tenantId === tenantId ? { ...b, status: 'paid', method } : b)));
+  const doPay = (tenantId: string, method: PayMethod, amount: number) => {
+    const bill = bills.find((b) => b.tenantId === tenantId);
+    const t = tenantById.get(tenantId);
+    if (!bill || !t) return;
+    const due = dueOf(bill, t);
+    const pay = Math.min(amount, due);
+    const no = receiptSeq.current++;
+    const full = pay >= due;
+    setBills((prev) =>
+      prev.map((b) =>
+        b.tenantId === tenantId
+          ? {
+              ...b,
+              paidAmt: b.paidAmt + pay,
+              receipts: [...b.receipts, { no, amount: pay, method }],
+              ...(full ? { status: 'paid' as const, method } : {}),
+            }
+          : b,
+      ),
+    );
     setPayFor(null);
     complete('paid');
-    setToast(`Paid by ${method}. Synced to web and Android.`);
+    if (!full) complete('part');
+    setReceiptView({ tenantId, no });
+    setToast(full ? `Paid in full by ${method}. Receipt #${String(no).padStart(4, '0')} ready.` : `Part payment saved — ${inr(due - pay)} still due.`);
+  };
+
+  const doTransfer = (tenantId: string, bedId: string) => {
+    const t = tenantById.get(tenantId);
+    if (!t) return;
+    setTenants((prev) => prev.map((x) => (x.id === tenantId ? { ...x, bedId } : x)));
+    complete('transfer');
+    setToast(`${t.name.split(' ')[0]} moved ${t.bedId} → ${bedId}. Bills and deposit moved too.`);
+  };
+
+  const doLeaving = (tenantId: string) => {
+    const t = tenantById.get(tenantId);
+    if (!t) return;
+    setTenants((prev) => prev.map((x) => (x.id === tenantId ? { ...x, leaving: x.leaving ? undefined : '31 Jan' } : x)));
+    setToast(t.leaving ? 'Move-out notice cancelled.' : `${t.name.split(' ')[0]} leaving 31 Jan — bed ${t.bedId} shows “Leaving soon”.`);
+  };
+
+  const doSendReceipt = () => {
+    complete('receipt');
+    setReceiptView(null);
+    setToast('In the real app this opens WhatsApp with the receipt ready — or print it as a PDF.');
   };
 
   const doUnits = (tenantId: string, units: number) => {
@@ -273,7 +343,7 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
       <aside className={d.tour} aria-label="Try these in the demo">
         <div className={d.tourHead}>
           <p className={d.tourKicker}>Try it yourself</p>
-          <p className={d.tourTitle}>6 things owners do every week</p>
+          <p className={d.tourTitle}>{TASKS.length} things owners do every week</p>
           <div className={d.progress} role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
             <span style={{ width: `${progress}%` }} />
           </div>
@@ -423,6 +493,15 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
                       </button>
                     </li>
                   ) : null}
+                  {leaving.map((t) => (
+                    <li key={`leave-${t.id}`}>
+                      <span className={d.dotOchre} />
+                      Bed {t.bedId} frees up {t.leaving} ({t.name.split(' ')[0]} leaving)
+                      <button type="button" className={d.linkBtn} onClick={() => go('beds')}>
+                        View →
+                      </button>
+                    </li>
+                  ))}
                   {openTickets.slice(0, 2).map((t) => (
                     <li key={t.id}>
                       <span className={d.dotGrey} />
@@ -470,7 +549,7 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
                             <button
                               key={bedId}
                               type="button"
-                              className={`${d.bed} ${d.bedOn} ${viewTenant === t.id ? d.bedSelected : ''}`}
+                              className={`${d.bed} ${d.bedOn} ${viewTenant === t.id ? d.bedSelected : ''} ${highlight === 'transfer' ? d.pulse : ''}`}
                               onClick={() => {
                                 setCheckInBed(null);
                                 setViewTenant(t.id);
@@ -478,6 +557,7 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
                             >
                               <b>{b}</b>
                               {t.name.split(' ')[0]}
+                              {t.leaving ? <span className={d.leavingTag}>Leaving {t.leaving}</span> : null}
                             </button>
                           ) : (
                             <button
@@ -511,8 +591,11 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
                     tenant={tenantById.get(viewTenant)!}
                     bill={bills.find((b) => b.tenantId === viewTenant)}
                     isOwner={isOwner}
+                    emptyBeds={emptyBeds}
                     onClose={() => setViewTenant(null)}
                     onVacate={() => doVacate(viewTenant)}
+                    onMove={(bedId) => doTransfer(viewTenant, bedId)}
+                    onLeaving={() => doLeaving(viewTenant)}
                   />
                 ) : null}
                 {!checkInBed && !viewTenant ? (
@@ -539,6 +622,8 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
                     const t = tenantById.get(b.tenantId)!;
                     const fee = lateFee(b);
                     const unpaid = b.status !== 'paid';
+                    const due = dueOf(b, t);
+                    const partPaid = unpaid && b.paidAmt > 0;
                     return (
                       <div key={b.tenantId} className={d.bill}>
                         <div className={d.billWho}>
@@ -547,6 +632,25 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
                             Bed {t.bedId} · Rent {inr(t.rent)}
                             {b.units != null ? ` · ⚡ ${b.units} units ${inr(b.units * UNIT_RATE)}` : ''}
                           </span>
+                          {partPaid ? (
+                            <span className={d.partLine}>
+                              {inr(paidOf(b, t))} of {inr(billTotal(b, t))} paid
+                            </span>
+                          ) : null}
+                          {b.receipts.length ? (
+                            <span className={d.receiptRow}>
+                              {b.receipts.map((r) => (
+                                <button
+                                  key={r.no}
+                                  type="button"
+                                  className={`${d.receiptLink} ${highlight === 'receipt' ? d.pulse : ''}`}
+                                  onClick={() => setReceiptView({ tenantId: b.tenantId, no: r.no })}
+                                >
+                                  🧾 #{String(r.no).padStart(4, '0')}
+                                </button>
+                              ))}
+                            </span>
+                          ) : null}
                           {fee > 0 ? (
                             <span className={d.fee}>
                               Late fee {inr(fee)} ({b.daysLate} days)
@@ -557,26 +661,26 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
                           ) : null}
                         </div>
                         <div className={d.billRight}>
-                          <strong className={d.billAmt}>{inr(billTotal(b, t))}</strong>
+                          <strong className={d.billAmt}>{inr(unpaid ? due : billTotal(b, t))}</strong>
                           <span className={b.status === 'paid' ? d.tagPaid : b.status === 'overdue' ? d.tagOverdue : d.tagPending}>
-                            {b.status === 'paid' ? `Paid · ${b.method}` : b.status === 'overdue' ? 'Overdue' : 'Pending'}
+                            {b.status === 'paid'
+                              ? `Paid · ${b.method}`
+                              : partPaid
+                                ? 'Part-paid'
+                                : b.status === 'overdue'
+                                  ? 'Overdue'
+                                  : 'Pending'}
                           </span>
                         </div>
                         <div className={d.billActions}>
                           {unitsFor === b.tenantId ? (
                             <UnitsInput onCancel={() => setUnitsFor(null)} onSave={(u) => doUnits(b.tenantId, u)} />
                           ) : payFor === b.tenantId ? (
-                            <span className={d.payPick}>
-                              Paid by:
-                              {(['UPI', 'Cash', 'Bank'] as PayMethod[]).map((m) => (
-                                <button key={m} type="button" className={d.chip} onClick={() => doPay(b.tenantId, m)}>
-                                  {m}
-                                </button>
-                              ))}
-                              <button type="button" className={d.linkBtn} onClick={() => setPayFor(null)}>
-                                Cancel
-                              </button>
-                            </span>
+                            <PayForm
+                              due={due}
+                              onCancel={() => setPayFor(null)}
+                              onPay={(amount, m) => doPay(b.tenantId, m, amount)}
+                            />
                           ) : (
                             <>
                               <button
@@ -597,10 +701,10 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
                                   </button>
                                   <button
                                     type="button"
-                                    className={`${d.actBtn} ${d.actPrimary} ${highlight === 'paid' ? d.pulse : ''}`}
+                                    className={`${d.actBtn} ${d.actPrimary} ${highlight === 'part' ? d.pulse : ''}`}
                                     onClick={() => setPayFor(b.tenantId)}
                                   >
-                                    Mark paid
+                                    Record payment
                                   </button>
                                 </>
                               ) : null}
@@ -700,6 +804,16 @@ export function InteractiveDemo({ signupHref = '/signup' }: { signupHref?: strin
             ) : null}
           </div>
         </div>
+
+        {receiptView && tenantById.get(receiptView.tenantId) ? (
+          <ReceiptModal
+            tenant={tenantById.get(receiptView.tenantId)!}
+            bill={bills.find((b) => b.tenantId === receiptView.tenantId)!}
+            no={receiptView.no}
+            onClose={() => setReceiptView(null)}
+            onSend={doSendReceipt}
+          />
+        ) : null}
 
         {reminderFor ? (
           <ReminderModal
@@ -808,15 +922,22 @@ function TenantCard({
   tenant,
   bill,
   isOwner,
+  emptyBeds,
   onClose,
   onVacate,
+  onMove,
+  onLeaving,
 }: {
   tenant: Tenant;
   bill?: Bill;
   isOwner: boolean;
+  emptyBeds: string[];
   onClose: () => void;
   onVacate: () => void;
+  onMove: (bedId: string) => void;
+  onLeaving: () => void;
 }) {
+  const [moving, setMoving] = useState(false);
   return (
     <div className={d.panel}>
       <div className={d.tenantHead}>
@@ -848,9 +969,30 @@ function TenantCard({
       ) : (
         <p className={d.muted}>Rent and deposit are hidden in the caretaker login.</p>
       )}
+      {tenant.leaving ? <p className={d.leavingNote}>Move-out notice: leaving {tenant.leaving}</p> : null}
+      {moving ? (
+        <div className={d.movePick}>
+          <span>Move to:</span>
+          {emptyBeds.length === 0 ? <span className={d.muted}>No empty beds</span> : null}
+          {emptyBeds.map((bedId) => (
+            <button key={bedId} type="button" className={d.chip} onClick={() => onMove(bedId)}>
+              {bedId}
+            </button>
+          ))}
+          <button type="button" className={d.linkBtn} onClick={() => setMoving(false)}>
+            Cancel
+          </button>
+        </div>
+      ) : null}
       <div className={d.panelActions}>
         <button type="button" className={d.actBtn} onClick={onClose}>
           Close
+        </button>
+        <button type="button" className={d.actBtn} onClick={onLeaving}>
+          {tenant.leaving ? 'Cancel notice' : 'Set move-out'}
+        </button>
+        <button type="button" className={`${d.actBtn} ${d.actPrimary}`} onClick={() => setMoving(true)}>
+          Change bed
         </button>
         <button type="button" className={d.actBtn} onClick={onVacate}>
           {isOwner ? 'Vacate & refund deposit' : 'Check out'}
@@ -890,6 +1032,128 @@ function UnitsInput({ onSave, onCancel }: { onSave: (units: number) => void; onC
   );
 }
 
+function PayForm({
+  due,
+  onPay,
+  onCancel,
+}: {
+  due: number;
+  onPay: (amount: number, method: PayMethod) => void;
+  onCancel: () => void;
+}) {
+  const [amount, setAmount] = useState(String(Math.round(due / 2)));
+  const n = Number(amount) || 0;
+  const valid = n > 0 && n <= due;
+  return (
+    <div className={d.payForm}>
+      <div className={d.payPick}>
+        <span>Received ₹</span>
+        <input
+          className={d.amountInput}
+          value={amount}
+          inputMode="numeric"
+          aria-label="Amount received"
+          autoFocus
+          onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 6))}
+        />
+        <button type="button" className={d.linkBtn} onClick={() => setAmount(String(due))}>
+          Full {inr(due)}
+        </button>
+      </div>
+      <div className={d.payPick}>
+        <span className={valid && n < due ? d.ochre : d.muted}>
+          {!valid ? `Enter ₹1 – ${inr(due)}` : n < due ? `Part payment · ${inr(due - n)} stays due` : 'Pays the bill in full'}
+        </span>
+      </div>
+      <div className={d.payPick}>
+        Paid by:
+        {(['UPI', 'Cash', 'Bank'] as PayMethod[]).map((m) => (
+          <button key={m} type="button" className={d.chip} disabled={!valid} onClick={() => onPay(n, m)}>
+            {m}
+          </button>
+        ))}
+        <button type="button" className={d.linkBtn} onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ReceiptModal({
+  tenant,
+  bill,
+  no,
+  onClose,
+  onSend,
+}: {
+  tenant: Tenant;
+  bill: Bill;
+  no: number;
+  onClose: () => void;
+  onSend: () => void;
+}) {
+  const r = bill.receipts.find((x) => x.no === no);
+  if (!r) return null;
+  const upTo = bill.receipts.filter((x) => x.no <= no).reduce((n, x) => n + x.amount, 0);
+  const total = billTotal(bill, tenant);
+  const balance = Math.max(0, total - upTo);
+  return (
+    <div className={d.modalBack} role="dialog" aria-modal="true" aria-label="Rent receipt" onClick={onClose}>
+      <div className={d.modal} onClick={(e) => e.stopPropagation()}>
+        <div className={d.receipt}>
+          <div className={d.receiptHead}>
+            <div>
+              <strong>{PG_NAME}</strong>
+              <small>Noida</small>
+            </div>
+            <div className={d.receiptNo}>
+              <small>Rent receipt</small>
+              <strong>#{String(no).padStart(4, '0')}</strong>
+            </div>
+          </div>
+          <div className={d.receiptAmt}>
+            <small>Amount received</small>
+            <strong>{inr(r.amount)}</strong>
+            <span className={balance > 0 ? d.tagPending : d.tagPaid}>{balance > 0 ? 'Part payment' : 'Paid in full'}</span>
+          </div>
+          <dl className={d.receiptRows}>
+            <div>
+              <dt>From</dt>
+              <dd>
+                {tenant.name} · Bed {tenant.bedId}
+              </dd>
+            </div>
+            <div>
+              <dt>For</dt>
+              <dd>{MONTH} rent</dd>
+            </div>
+            <div>
+              <dt>Mode</dt>
+              <dd>{r.method}</dd>
+            </div>
+            <div>
+              <dt>Balance due</dt>
+              <dd>{inr(balance)}</dd>
+            </div>
+          </dl>
+        </div>
+        <div className={d.panelActions}>
+          <button type="button" className={d.actBtn} onClick={onClose}>
+            Close
+          </button>
+          <button type="button" className={d.actBtn} onClick={onSend}>
+            Print / PDF
+          </button>
+          <button type="button" className={`${d.actBtn} ${d.actWa}`} onClick={onSend}>
+            Send on WhatsApp →
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ReminderModal({
   tenant,
   bill,
@@ -906,7 +1170,11 @@ function ReminderModal({
   const parts = [`rent ${inr(tenant.rent)}`];
   if (units) parts.push(`electricity ${inr(units)}`);
   if (fee) parts.push(`late fee ${inr(fee)}`);
-  const message = `Hi ${tenant.name.split(' ')[0]}, your ${MONTH} bill at ${PG_NAME} is ${inr(billTotal(bill, tenant))} (${parts.join(' + ')}). Please pay by UPI to sharmapg@upi and share the screenshot. Thank you! — ${PG_NAME}`;
+  const paid = paidOf(bill, tenant);
+  const message =
+    paid > 0
+      ? `Hi ${tenant.name.split(' ')[0]}, thanks for the ${inr(paid)} received. ${inr(dueOf(bill, tenant))} is still due on your ${MONTH} bill at ${PG_NAME}. Please pay by UPI to sharmapg@upi. Thank you! — ${PG_NAME}`
+      : `Hi ${tenant.name.split(' ')[0]}, your ${MONTH} bill at ${PG_NAME} is ${inr(billTotal(bill, tenant))} (${parts.join(' + ')}). Please pay by UPI to sharmapg@upi and share the screenshot. Thank you! — ${PG_NAME}`;
 
   return (
     <div className={d.modalBack} role="dialog" aria-modal="true" aria-label="WhatsApp reminder preview" onClick={onClose}>
@@ -947,9 +1215,9 @@ export function DemoSection({
           Try RunMyPG right here, with a sample PG.
         </h2>
         <p className={c.lead}>
-          This is the real owner workflow on sample data: check a tenant into an empty bed, add electricity, send a
-          WhatsApp reminder, mark rent paid and watch your profit update. Switch to the caretaker view to see what
-          your staff can and can&apos;t see.
+          This is the real owner workflow on sample data: check a tenant into an empty bed, record a part payment and
+          send the receipt on WhatsApp, move a tenant to another bed, set a move-out date and watch your profit
+          update. Switch to the caretaker view to see what your staff can and can&apos;t see.
         </p>
         <InteractiveDemo signupHref={signupHref} />
       </div>

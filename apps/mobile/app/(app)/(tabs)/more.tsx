@@ -1,3 +1,5 @@
+import { fetchMyFeedback } from '@/api/feedback';
+import { unseenReplies } from '@nexpg/shared/feedback';
 import { addRoomWithBeds, fetchRefundDue, markSecurityRefunded, updateBillingDate } from '@/api/nexpg';
 import { describeLateFee, lateFeeRulesOf } from '@nexpg/shared/operations';
 import { Button } from '@/components/Button';
@@ -24,6 +26,10 @@ export default function MoreScreen() {
   const [roomName, setRoomName] = useState('');
   const [beds, setBeds] = useState('2');
   const [msg, setMsg] = useState<string | null>(null);
+
+  const myFeedback = useQuery({ queryKey: ['my-feedback'], queryFn: fetchMyFeedback });
+  const replies = unseenReplies(myFeedback.data ?? []);
+  const feedbackLabel = replies > 0 ? `Feedback · ${replies} new repl${replies === 1 ? 'y' : 'ies'}` : 'Send feedback';
 
   const refunds = useQuery({
     queryKey: ['refunds', building?.id],
@@ -71,9 +77,10 @@ export default function MoreScreen() {
           You can check tenants in and out from the Beds tab, and handle maintenance requests and guest stays here.
         </Text>
         <View style={{ gap: 10 }}>
+          <Button label="Enquiries & visits" variant="secondary" onPress={() => router.push('/(app)/enquiries')} />
           <Button label="Maintenance requests" variant="secondary" onPress={() => router.push('/(app)/tickets')} />
           <Button label="Guest & short stays" variant="secondary" onPress={() => router.push('/(app)/guests')} />
-          <Button label="Send feedback" variant="secondary" onPress={() => router.push('/(app)/feedback')} />
+          <Button label={feedbackLabel} variant="secondary" onPress={() => router.push('/(app)/feedback')} />
         </View>
         <View style={styles.hr} />
         <Button label="Sign out" variant="ghost" onPress={() => signOut()} />
@@ -89,9 +96,11 @@ export default function MoreScreen() {
         <Text style={[type.small, { marginTop: 6 }]}>{user?.email}</Text>
       </View>
 
-      <Text style={type.section}>Money & team</Text>
+      <Text style={type.section}>Leads, money & team</Text>
       <View style={{ gap: 10, marginTop: 10 }}>
+        <Button label="Enquiries & visits" variant="secondary" onPress={() => router.push('/(app)/enquiries')} />
         <Button label="Expenses & monthly profit" variant="secondary" onPress={() => router.push('/(app)/expenses')} />
+        <Button label="Staff & salary" variant="secondary" onPress={() => router.push('/(app)/staff')} />
         <Button
           label={`Late fee · ${describeLateFee(lateFeeRulesOf(building), building.billing_date) === 'Off' ? 'Off' : 'On'}`}
           variant="secondary"
@@ -170,7 +179,7 @@ export default function MoreScreen() {
       <Text style={[type.bodyMuted, { marginVertical: 8 }]}>
         Bug, feature idea, or something feels hectic — we read every note.
       </Text>
-      <Button label="Send feedback" variant="secondary" onPress={() => router.push('/(app)/feedback')} />
+      <Button label={feedbackLabel} variant="secondary" onPress={() => router.push('/(app)/feedback')} />
 
       <View style={styles.hr} />
       <Button label="Add another PG" variant="secondary" onPress={() => router.push('/(app)/setup/building')} />

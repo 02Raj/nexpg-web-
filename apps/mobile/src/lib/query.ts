@@ -23,4 +23,8 @@ export const keys = {
   expenses: (buildingId: string, month: string) => ['expenses', buildingId, month] as const,
   profit: (buildingId: string) => ['profit', buildingId] as const,
   staff: (buildingId: string) => ['staff', buildingId] as const,
+  enquiries: (buildingId: string) => ['enquiries', buildingId] as const,
+  staffMembers: (buildingId: string) => ['staff-members', buildingId] as const,
+  salaries: (buildingId: string, month: string) => ['salaries', buildingId, month] as const,
+  tenantDocs: (tenantId: string) => ['tenant-docs', tenantId] as const,
 };

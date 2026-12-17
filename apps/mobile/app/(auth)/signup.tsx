@@ -9,7 +9,7 @@ import { fonts } from '@/theme/fonts';
 import { type } from '@/theme/type';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 export default function SignupScreen() {
   const { signUp, signInWithGoogle } = useAuth();
@@ -100,6 +100,9 @@ export default function SignupScreen() {
               onPress={onSubmit}
               disabled={busy || name.length < 2 || !email || password.length < 8}
             />
+            <Text style={type.bodyMuted} onPress={() => void Linking.openURL('https://www.runmypg.in/privacy')}>
+              Read the Privacy Policy, including how app usage is counted.
+            </Text>
             <Link href="/(auth)/login" style={styles.link}>
               Already have an account
             </Link>

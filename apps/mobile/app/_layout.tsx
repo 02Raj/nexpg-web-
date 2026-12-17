@@ -2,6 +2,7 @@ import { ConfigGate } from '@/components/ConfigGate';
 import { APP_DISPLAY_NAME } from '@/lib/brand';
 import { LoadingState } from '@/components/LoadingState';
 import { env } from '@/lib/env';
+import { supabase } from '@/lib/supabase';
 import { queryClient } from '@/lib/query';
 import { AuthProvider, useAuth } from '@/providers/AuthProvider';
 import { colors } from '@/theme/tokens';
@@ -20,6 +21,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 
@@ -29,6 +31,22 @@ function Gate() {
   const { session, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+
+  useEffect(() => {
+    if (!session?.user.id || Platform.OS === 'web') return;
+    const platform = Platform.OS;
+    if (platform !== 'android' && platform !== 'ios') return;
+    const record = () => {
+      if (AppState.currentState === 'active') {
+        // Usage is aggregated by owner and India day; failures must not block the app.
+        void supabase.rpc('rpc_record_mobile_usage', { p_platform: platform });
+      }
+    };
+    record();
+    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') record(); });
+    const interval = setInterval(record, 5 * 60_000);
+    return () => { sub.remove(); clearInterval(interval); };
+  }, [session?.user.id]);
 
   useEffect(() => {
     if (loading || !env.isConfigured) return;

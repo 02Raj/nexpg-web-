@@ -1,6 +1,22 @@
 'use client';
 
-import { fetchTenantDetail, markInvoicePaid, markSecurityRefunded, vacateTenant } from '@/api/nexpg';
+import {
+  amountPaidOf,
+  balanceOf,
+  fetchBedMoves,
+  fetchTenantDetail,
+  fetchTenantPayments,
+  markSecurityRefunded,
+  vacateTenant,
+} from '@/api/nexpg';
+import { TenantDocuments } from '@/components/TenantDocuments';
+import { PaymentDialog, ReceiptLinks } from '@/components/payments/PaymentDialog';
+import { MoveOutDialog, TransferDialog } from '@/components/payments/TenantMoveDialogs';
+import { monthLabel } from '@/lib/format';
+import { paymentModeLabel, receiptNumber } from '@nexpg/shared/receipt';
+import Link from 'next/link';
+import { useState } from 'react';
+import type { MonthlyInvoice } from '@/types/database';
 import { Button } from '@/components/Button';
 import { PageSkeleton } from '@/components/Loading';
 import { inrExact, prettyDate, rpcMessage } from '@/lib/format';
@@ -10,7 +26,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { keys, queryClient } from '@/lib/query';
 import { useBuilding } from '@/providers/BuildingProvider';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Calendar, CheckCircle2, Clock, Phone, ShieldCheck, UserX, Wallet } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Calendar, CalendarClock, CheckCircle2, Clock, Phone, ShieldCheck, UserX, Wallet } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import styles from './tenant.module.css';
 
@@ -26,11 +42,27 @@ export default function TenantPage() {
     enabled: Boolean(id),
   });
 
+  const payments = useQuery({
+    queryKey: ['tenant-payments', id],
+    queryFn: () => fetchTenantPayments(id),
+    enabled: Boolean(id) && isOwner,
+  });
+  const moves = useQuery({ queryKey: ['tenant-moves', id], queryFn: () => fetchBedMoves(id), enabled: Boolean(id) });
+
+  const [payInvoice, setPayInvoice] = useState<MonthlyInvoice | null>(null);
+  const [showTransfer, setShowTransfer] = useState(false);
+  const [showMoveOut, setShowMoveOut] = useState(false);
+
   const invalidate = async () => {
+    const b = building?.id ?? '';
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: keys.tenant(id) }),
-      queryClient.invalidateQueries({ queryKey: keys.dashboard(building?.id ?? '') }),
-      queryClient.invalidateQueries({ queryKey: keys.occupancy(building?.id ?? '') }),
+      queryClient.invalidateQueries({ queryKey: ['tenant-payments', id] }),
+      queryClient.invalidateQueries({ queryKey: ['tenant-moves', id] }),
+      queryClient.invalidateQueries({ queryKey: keys.dashboard(b) }),
+      queryClient.invalidateQueries({ queryKey: keys.occupancy(b) }),
+      queryClient.invalidateQueries({ queryKey: keys.tenants(b) }),
+      queryClient.invalidateQueries({ queryKey: ['invoices', b] }),
     ]);
   };
 
@@ -49,15 +81,6 @@ export default function TenantPage() {
       await invalidate();
     },
     onError: (err) => toast.error(rpcMessage(err, 'Could not update refund')),
-  });
-  const pay = useMutation({
-    mutationFn: ({ invoiceId, mode }: { invoiceId: string; mode: 'upi' | 'bank' | 'cash' }) =>
-      markInvoicePaid(invoiceId, mode),
-    onSuccess: async () => {
-      toast.success('Payment recorded.');
-      await invalidate();
-    },
-    onError: (err) => toast.error(rpcMessage(err, 'Could not record payment')),
   });
 
   useToastOnError(q.error, 'Tenant not found');
@@ -112,7 +135,22 @@ export default function TenantPage() {
           <span className={styles.metaItem}>
             <Calendar size={14} /> Joined {prettyDate(tenant.join_date)}
           </span>
+          {tenant.status === 'active' && tenant.move_out_on ? (
+            <span className={`${styles.metaItem} ${styles.leaving}`}>
+              <CalendarClock size={14} /> Leaving {prettyDate(tenant.move_out_on)}
+            </span>
+          ) : null}
         </div>
+        {tenant.status === 'active' && building ? (
+          <div className={styles.quickActions}>
+            <button type="button" className={styles.quickBtn} onClick={() => setShowTransfer(true)}>
+              <ArrowRightLeft size={15} /> Change room / bed
+            </button>
+            <button type="button" className={styles.quickBtn} onClick={() => setShowMoveOut(true)}>
+              <CalendarClock size={15} /> {tenant.move_out_on ? 'Edit move-out date' : 'Set move-out date'}
+            </button>
+          </div>
+        ) : null}
       </div>
 
       <div className={styles.financialGrid}>
@@ -145,6 +183,8 @@ export default function TenantPage() {
         ) : null}
       </div>
 
+      <TenantDocuments tenant={tenant} />
+
       {isOwner ? (
       <div className={styles.billsSection}>
         <h2 className="section">Bills</h2>
@@ -152,41 +192,117 @@ export default function TenantPage() {
           <p className="bodyMuted">No rent invoices yet.</p>
         ) : (
           <div className={styles.invoiceList}>
-            {invoices.map((inv) => (
-              <div key={inv.id} className={styles.invoiceCard}>
-                <div className={styles.invInfo}>
-                  <div className={styles.invAmount}>{inrExact(inv.amount)}</div>
-                  <div className={styles.invPeriod}>{inv.billing_period}</div>
-                </div>
-                
-                <div className={styles.invAction}>
-                  {inv.status === 'pending' ? (
-                    <div className={styles.invPending}>
-                      <Clock size={14} className={styles.iconPending} />
-                      <div className={styles.payButtons}>
-                        <Button label="UPI" variant="success" onClick={() => pay.mutate({ invoiceId: inv.id, mode: 'upi' })} />
-                        <Button label="Cash" variant="secondary" onClick={() => pay.mutate({ invoiceId: inv.id, mode: 'cash' })} />
-                        <Button label="Bank" variant="secondary" onClick={() => pay.mutate({ invoiceId: inv.id, mode: 'bank' })} />
+            {invoices.map((inv) => {
+              const due = balanceOf(inv);
+              const paidSoFar = amountPaidOf(inv);
+              const invPayments = (payments.data ?? []).filter((p) => p.invoice_id === inv.id);
+              return (
+                <div key={inv.id} className={styles.invoiceCard}>
+                  <div className={styles.invInfo}>
+                    <div className={styles.invAmount}>{inrExact(inv.amount)}</div>
+                    <div className={styles.invPeriod}>
+                      {monthLabel(inv.billing_period)}
+                      {inv.status === 'pending' && paidSoFar > 0 ? ` · ${inrExact(paidSoFar)} paid` : ''}
+                    </div>
+                    <ReceiptLinks payments={invPayments} />
+                  </div>
+
+                  <div className={styles.invAction}>
+                    {inv.status === 'pending' ? (
+                      <div className={styles.invPending}>
+                        <Clock size={14} className={styles.iconPending} />
+                        <span className={styles.dueText}>Due {inrExact(due)}</span>
+                        <Button label="Record payment" variant="success" onClick={() => setPayInvoice(inv)} />
                       </div>
-                    </div>
-                  ) : (
-                    <div className={styles.invPaid}>
-                      <CheckCircle2 size={16} className={styles.iconPaid} />
-                      <span>Paid · {inv.payment_mode?.toUpperCase()}</span>
-                    </div>
-                  )}
+                    ) : (
+                      <div className={styles.invPaid}>
+                        <CheckCircle2 size={16} className={styles.iconPaid} />
+                        <span>Paid · {inv.payment_mode ? paymentModeLabel(inv.payment_mode) : ''}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
+        {(payments.data ?? []).length > 0 ? (
+          <>
+            <h3 className={styles.subTitle}>Payment history</h3>
+            <ul className={styles.history}>
+              {(payments.data ?? []).map((p) => (
+                <li key={p.id}>
+                  <span>{prettyDate(p.paid_on)}</span>
+                  <span>{paymentModeLabel(p.payment_mode)}</span>
+                  <strong>{inrExact(p.amount)}</strong>
+                  <Link href={`/receipt/${p.id}`} target="_blank">
+                    Receipt {receiptNumber(p.receipt_no)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
       </div>
+      ) : null}
+
+      {(moves.data ?? []).length > 0 ? (
+        <div className={styles.billsSection}>
+          <h2 className="section">Room history</h2>
+          <ul className={styles.history}>
+            {(moves.data ?? []).map((m) => (
+              <li key={m.id}>
+                <span>{prettyDate(m.moved_at.slice(0, 10))}</span>
+                <span>
+                  {m.from_label || 'Old bed'} → {m.to_label || 'New bed'}
+                </span>
+                {isOwner && Number(m.old_rent) !== Number(m.new_rent) ? (
+                  <strong>
+                    {inrExact(m.old_rent)} → {inrExact(m.new_rent)}
+                  </strong>
+                ) : (
+                  <span />
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
 
       {tenant.status === 'active' ? (
         <div className={styles.dangerZone}>
           <Button label={vacate.isPending ? 'Checking out…' : isOwner ? 'Vacate tenant' : 'Check out tenant'} variant="danger" onClick={confirmVacate} className={styles.fullWidth} />
         </div>
+      ) : null}
+
+      {payInvoice ? (
+        <PaymentDialog
+          invoice={payInvoice}
+          tenantName={tenant.full_name}
+          onClose={() => setPayInvoice(null)}
+          onRecorded={invalidate}
+        />
+      ) : null}
+      {showTransfer && building ? (
+        <TransferDialog
+          tenantId={tenant.id}
+          tenantName={tenant.full_name}
+          buildingId={building.id}
+          currentBedId={tenant.bed_id}
+          currentRent={Number(tenant.monthly_rent)}
+          canChangeRent={isOwner}
+          onClose={() => setShowTransfer(false)}
+          onDone={invalidate}
+        />
+      ) : null}
+      {showMoveOut ? (
+        <MoveOutDialog
+          tenantId={tenant.id}
+          tenantName={tenant.full_name}
+          current={tenant.move_out_on}
+          onClose={() => setShowMoveOut(false)}
+          onDone={invalidate}
+        />
       ) : null}
     </div>
   );

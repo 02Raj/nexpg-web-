@@ -1,9 +1,22 @@
-import { fetchTenantDetail, markInvoicePaid, markSecurityRefunded, vacateTenant } from '@/api/nexpg';
+import {
+  balanceOf,
+  fetchOccupancy,
+  fetchTenantDetail,
+  markSecurityRefunded,
+  recordPayment,
+  setMoveOut,
+  transferTenant,
+  vacateTenant,
+} from '@/api/nexpg';
+import { todayIST } from '@/lib/format';
+import { useState } from 'react';
+import type { PaymentMode } from '@/types/database';
 import { Button } from '@/components/Button';
 import { ErrorText } from '@/components/ErrorText';
 import { LoadingState } from '@/components/LoadingState';
 import { Screen } from '@/components/Screen';
 import { SecurityChip } from '@/components/SecurityChip';
+import { TenantDocuments } from '@/components/TenantDocuments';
 import { inrExact, prettyDate, rpcMessage } from '@/lib/format';
 import { keys, queryClient } from '@/lib/query';
 import { useBuilding } from '@/providers/BuildingProvider';
@@ -12,7 +25,7 @@ import { fonts } from '@/theme/fonts';
 import { type } from '@/theme/type';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 
 export default function TenantProfileScreen() {
@@ -30,8 +43,34 @@ export default function TenantProfileScreen() {
       queryClient.invalidateQueries({ queryKey: keys.tenant(id) }),
       queryClient.invalidateQueries({ queryKey: keys.dashboard(building?.id ?? '') }),
       queryClient.invalidateQueries({ queryKey: keys.occupancy(building?.id ?? '') }),
+      queryClient.invalidateQueries({ queryKey: ['invoices', building?.id ?? ''] }),
     ]);
   };
+
+  const [showMove, setShowMove] = useState(false);
+  const [showLeave, setShowLeave] = useState(false);
+  const beds = useQuery({
+    queryKey: keys.occupancy(building?.id ?? ''),
+    queryFn: () => fetchOccupancy(building!.id),
+    enabled: showMove && Boolean(building?.id),
+  });
+
+  const move = useMutation({
+    mutationFn: (bedId: string) => transferTenant(id, bedId),
+    onSuccess: async () => {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setShowMove(false);
+      await invalidate();
+    },
+  });
+
+  const leave = useMutation({
+    mutationFn: (date: string | null) => setMoveOut(id, date),
+    onSuccess: async () => {
+      setShowLeave(false);
+      await invalidate();
+    },
+  });
 
   const vacate = useMutation({
     mutationFn: () => vacateTenant(id),
@@ -47,8 +86,8 @@ export default function TenantProfileScreen() {
   });
 
   const pay = useMutation({
-    mutationFn: ({ invoiceId, mode }: { invoiceId: string; mode: 'upi' | 'bank' | 'cash' }) =>
-      markInvoicePaid(invoiceId, mode),
+    mutationFn: ({ invoiceId, amount, mode }: { invoiceId: string; amount: number; mode: PaymentMode }) =>
+      recordPayment({ invoiceId, amount, mode }),
     onSuccess: invalidate,
   });
 
@@ -87,11 +126,27 @@ export default function TenantProfileScreen() {
       <Text style={[type.small, { marginTop: 6 }]}>
         {tenant.status === 'active' ? 'Active' : 'Vacated'} · Joined {prettyDate(tenant.join_date)}
       </Text>
+      {tenant.status === 'active' && tenant.move_out_on ? (
+        <Text style={[type.small, { marginTop: 4, color: colors.ochreDeep }]}>Leaving {prettyDate(tenant.move_out_on)}</Text>
+      ) : null}
+      {tenant.status === 'active' ? (
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+          <Button label="Change bed" variant="secondary" style={{ flex: 1 }} onPress={() => setShowMove(true)} />
+          <Button
+            label={tenant.move_out_on ? 'Move-out date' : 'Set move-out'}
+            variant="secondary"
+            style={{ flex: 1 }}
+            onPress={() => setShowLeave(true)}
+          />
+        </View>
+      ) : null}
 
       <View style={styles.rentBox}>
         <Text style={type.kicker}>Monthly rent</Text>
         <Text style={type.amountLg}>{inrExact(tenant.monthly_rent)}</Text>
       </View>
+
+      <TenantDocuments tenant={tenant} />
 
       {isOwner ? (
       <>
@@ -119,7 +174,11 @@ export default function TenantProfileScreen() {
         invoices.map((inv) => (
           <View key={inv.id} style={styles.inv}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.invAmt}>{inrExact(inv.amount)}</Text>
+              <Text style={styles.invAmt}>
+                {inv.status === 'pending' && balanceOf(inv) < Number(inv.amount)
+                  ? `${inrExact(balanceOf(inv))} due of ${inrExact(inv.amount)}`
+                  : inrExact(inv.amount)}
+              </Text>
               <Text style={type.small}>
                 {inv.billing_period.slice(0, 7)}
                 {inv.is_prorated ? ' · Pro-rated' : ''} · {inv.status === 'paid' ? inv.payment_mode?.toUpperCase() : 'Pending'}
@@ -130,14 +189,14 @@ export default function TenantProfileScreen() {
                 <Button
                   label="UPI"
                   variant="success"
-                  onPress={() => pay.mutate({ invoiceId: inv.id, mode: 'upi' })}
+                  onPress={() => pay.mutate({ invoiceId: inv.id, amount: balanceOf(inv), mode: 'upi' })}
                 />
                 <Button
                   label="Cash"
                   variant="ghost"
-                  onPress={() => pay.mutate({ invoiceId: inv.id, mode: 'cash' })}
+                  onPress={() => pay.mutate({ invoiceId: inv.id, amount: balanceOf(inv), mode: 'cash' })}
                 />
-                <Button label="Bank" variant="ghost" onPress={() => pay.mutate({ invoiceId: inv.id, mode: 'bank' })} />
+                <Button label="Bank" variant="ghost" onPress={() => pay.mutate({ invoiceId: inv.id, amount: balanceOf(inv), mode: 'bank' })} />
               </View>
             ) : null}
           </View>
@@ -156,13 +215,116 @@ export default function TenantProfileScreen() {
         />
       ) : null}
       <ErrorText
-        message={vacate.error || refund.error || pay.error ? rpcMessage(vacate.error || refund.error || pay.error) : null}
+        message={
+          vacate.error || refund.error || pay.error || move.error || leave.error
+            ? rpcMessage(vacate.error || refund.error || pay.error || move.error || leave.error)
+            : null
+        }
       />
+
+      {showMove ? (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setShowMove(false)}>
+          <View style={styles.backdrop}>
+            <View style={styles.sheet}>
+              <Text style={type.section}>Move {tenant.full_name.split(' ')[0]} to an empty bed</Text>
+              <Text style={[type.small, { marginTop: 4 }]}>Bills, deposit and history stay with the tenant.</Text>
+              <ScrollView style={{ maxHeight: 320, marginTop: 12 }} contentContainerStyle={{ gap: 8 }}>
+                {beds.isLoading ? <Text style={type.bodyMuted}>Loading beds…</Text> : null}
+                {(beds.data ?? []).filter((b) => b.status === 'empty').length === 0 && !beds.isLoading ? (
+                  <Text style={type.bodyMuted}>No empty beds in this property.</Text>
+                ) : null}
+                {(beds.data ?? [])
+                  .filter((b) => b.status === 'empty')
+                  .map((b) => (
+                    <Pressable
+                      key={b.id}
+                      style={styles.bedOpt}
+                      disabled={move.isPending}
+                      onPress={() =>
+                        Alert.alert('Move tenant?', `${tenant.full_name} → ${b.room_name} · Bed ${b.label}`, [
+                          { text: 'Cancel', style: 'cancel' },
+                          { text: 'Move', onPress: () => move.mutate(b.id) },
+                        ])
+                      }
+                    >
+                      <Text style={styles.bedOptText}>
+                        {b.room_name} · Bed {b.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+              </ScrollView>
+              <Button label="Close" variant="secondary" style={{ marginTop: 14 }} onPress={() => setShowMove(false)} />
+            </View>
+          </View>
+        </Modal>
+      ) : null}
+
+      {showLeave ? (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setShowLeave(false)}>
+          <View style={styles.backdrop}>
+            <View style={styles.sheet}>
+              <Text style={type.section}>When is {tenant.full_name.split(' ')[0]} leaving?</Text>
+              <Text style={[type.small, { marginTop: 4 }]}>
+                The bed shows “Leaving soon” so you can find the next tenant early.
+              </Text>
+              <View style={{ gap: 8, marginTop: 14 }}>
+                {moveOutOptions().map((o) => (
+                  <Pressable key={o.date} style={styles.bedOpt} disabled={leave.isPending} onPress={() => leave.mutate(o.date)}>
+                    <Text style={styles.bedOptText}>
+                      {o.label} · {prettyDate(o.date)}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              {tenant.move_out_on ? (
+                <Button
+                  label="Cancel notice"
+                  variant="ghost"
+                  style={{ marginTop: 10 }}
+                  onPress={() => leave.mutate(null)}
+                  disabled={leave.isPending}
+                />
+              ) : null}
+              <Button label="Close" variant="secondary" style={{ marginTop: 10 }} onPress={() => setShowLeave(false)} />
+            </View>
+          </View>
+        </Modal>
+      ) : null}
     </Screen>
   );
 }
 
+function addDays(iso: string, days: number) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function moveOutOptions() {
+  const today = todayIST();
+  const [y, m] = today.split('-').map(Number);
+  const endOfMonth = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  const endOfNext = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
+  return [
+    { label: 'In 15 days', date: addDays(today, 15) },
+    { label: 'In 30 days', date: addDays(today, 30) },
+    { label: 'End of this month', date: endOfMonth },
+    { label: 'End of next month', date: endOfNext },
+  ].filter((o, i, all) => o.date >= today && all.findIndex((x) => x.date === o.date) === i);
+}
+
 const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 },
+  sheet: { backgroundColor: colors.white, borderRadius: radius.md, padding: 18 },
+  bedOpt: {
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.paper,
+  },
+  bedOptText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
   rentBox: {
     marginTop: 22,
     paddingVertical: 16,

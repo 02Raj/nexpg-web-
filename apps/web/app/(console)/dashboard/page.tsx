@@ -1,13 +1,22 @@
 'use client';
 
-import { fetchDashboard, fetchProfit, generateInvoices, maybeGenerateInvoices } from '@/api/nexpg';
+import {
+  fetchDashboard,
+  fetchEnquiries,
+  fetchProfit,
+  fetchSalaryPayments,
+  fetchStaffMembers,
+  generateInvoices,
+  maybeGenerateInvoices,
+} from '@/api/nexpg';
+import { enquiriesNeedingAction, enquiryCounts, enquiryDue, salaryState, staffRoleLabel } from '@nexpg/shared/frontdesk';
 import { BedGrid } from '@/components/BedGrid';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { PageSkeleton } from '@/components/Loading';
 import { NoBuilding } from '@/components/NoBuilding';
 import { formatBuildingLocation } from '@/lib/locations';
-import { inr, monthLabel, rpcMessage } from '@/lib/format';
+import { inr, monthLabel, prettyDate, rpcMessage, todayIST } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useToastOnError } from '@/hooks/useToastOnError';
 import { keys, queryClient } from '@/lib/query';
@@ -108,6 +117,7 @@ export default function DashboardPage() {
                 <Button label="Maintenance requests" variant="secondary" onClick={() => router.push('/tickets')} />
               </div>
             </section>
+            <EnquiryPanel buildingId={buildingId} />
           </div>
           <section className={`panel ${styles.bedsPanel}`}>
             <h2 className="panelTitle">Room availability</h2>
@@ -240,6 +250,28 @@ export default function DashboardPage() {
             )}
           </section>
 
+          <EnquiryPanel buildingId={buildingId} />
+          <SalaryPanel buildingId={buildingId} />
+
+          {d.leavingSoon.length > 0 ? (
+            <section className="panel">
+              <h2 className="panelTitle">Leaving soon</h2>
+              <p className="panelMuted">
+                {d.leavingSoon.length} bed{d.leavingSoon.length === 1 ? '' : 's'} will free up — line up the next tenant
+              </p>
+              <div className={styles.pendingList}>
+                {d.leavingSoon.map((t) => (
+                  <Link key={t.tenantId} href={`/tenant/${t.tenantId}`} className={styles.pendingItem}>
+                    <span className={styles.pendingName}>
+                      {t.name} · {t.bed}
+                    </span>
+                    <span className={styles.pendingAmt}>{prettyDate(t.date)}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
           <section className={`panel ${styles.panelCompact}`}>
             <h2 className="panelTitle">Occupancy</h2>
             <p className="panelMuted">{d.occupied} of {totalBeds} beds · <span className={styles.occupancyPct}>{occupancyPct}%</span></p>
@@ -273,5 +305,89 @@ export default function DashboardPage() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** Calls and visits due today. Hidden until the enquiries table exists. */
+function EnquiryPanel({ buildingId }: { buildingId: string }) {
+  const today = todayIST();
+  const q = useQuery({
+    queryKey: keys.enquiries(buildingId),
+    queryFn: () => fetchEnquiries(buildingId),
+    enabled: Boolean(buildingId),
+    retry: false,
+  });
+  if (!q.isSuccess) return null;
+  const todo = enquiriesNeedingAction(q.data, today).slice(0, 4);
+  const open = enquiryCounts(q.data).open;
+  return (
+    <section className="panel">
+      <h2 className="panelTitle">Enquiries</h2>
+      <p className="panelMuted">
+        {todo.length
+          ? `${todo.length} call${todo.length === 1 ? '' : 's'} or visit${todo.length === 1 ? '' : 's'} due`
+          : open
+            ? `${open} open · nothing due today`
+            : 'Log every call and walk-in so no lead is forgotten'}
+      </p>
+      {todo.length ? (
+        <div className={styles.pendingList}>
+          {todo.map((e) => {
+            const due = enquiryDue(e, today);
+            return (
+              <Link key={e.id} href="/enquiries" className={styles.pendingItem}>
+                <span className={styles.pendingName}>{e.full_name}</span>
+                <span className={styles.pendingAmt} style={due?.tone === 'overdue' ? { color: 'var(--red)' } : undefined}>
+                  {due?.text}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      ) : null}
+      <Link href="/enquiries" className="panelMuted" style={{ color: 'var(--ochre-deep)', fontWeight: 700 }}>
+        {open ? 'Open enquiries →' : '+ Add an enquiry'}
+      </Link>
+    </section>
+  );
+}
+
+/** Staff whose salary is due this month (owner only). */
+function SalaryPanel({ buildingId }: { buildingId: string }) {
+  const today = todayIST();
+  const month = `${today.slice(0, 7)}-01`;
+  const staff = useQuery({
+    queryKey: keys.staffMembers(buildingId),
+    queryFn: () => fetchStaffMembers(buildingId),
+    enabled: Boolean(buildingId),
+    retry: false,
+  });
+  const paid = useQuery({
+    queryKey: keys.salaries(buildingId, month),
+    queryFn: () => fetchSalaryPayments(buildingId, month),
+    enabled: Boolean(buildingId) && staff.isSuccess,
+    retry: false,
+  });
+  if (!staff.isSuccess || !paid.isSuccess) return null;
+  const paidIds = new Set<string>(paid.data.keys());
+  const due = staff.data.filter((s) => s.active && salaryState(s, month, paidIds, today) === 'due');
+  if (due.length === 0) return null;
+  return (
+    <section className="panel">
+      <h2 className="panelTitle">Salary due</h2>
+      <p className="panelMuted">
+        {inr(due.reduce((sum, s) => sum + Number(s.monthly_salary), 0))} for {monthLabel(month)}
+      </p>
+      <div className={styles.pendingList}>
+        {due.map((s) => (
+          <Link key={s.id} href="/staff" className={styles.pendingItem}>
+            <span className={styles.pendingName}>
+              {s.full_name} · {staffRoleLabel(s.role)}
+            </span>
+            <span className={styles.pendingAmt}>{inr(s.monthly_salary)}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }

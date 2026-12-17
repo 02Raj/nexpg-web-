@@ -2,14 +2,19 @@
 
 import {
   addInvoiceCharge,
+  amountPaidOf,
   applyLateFees,
+  balanceOf,
   fetchInvoiceCharges,
+  fetchInvoicePayments,
   fetchInvoices,
   fetchOlderUnpaid,
   generateInvoices,
-  markInvoicePaid,
+  recordPayment,
   waiveLateFee,
 } from '@/api/nexpg';
+import { PaymentDialog, ReceiptLinks } from '@/components/payments/PaymentDialog';
+import type { PaymentMode } from '@/types/database';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { PageSkeleton } from '@/components/Loading';
@@ -25,6 +30,8 @@ import { Receipt } from 'lucide-react';
 import { rentReminderUrl } from '@nexpg/shared/reminder';
 import Link from 'next/link';
 import styles from './bills.module.css';
+
+type Row = Awaited<ReturnType<typeof fetchInvoices>>[number];
 
 export default function BillsPage() {
   const { building } = useBuilding();
@@ -50,11 +57,18 @@ export default function BillsPage() {
     enabled: invoiceIds.length > 0,
   });
 
+  const payments = useQuery({
+    queryKey: ['invoice-payments', buildingId, invoiceIds.join(',')],
+    queryFn: () => fetchInvoicePayments(invoiceIds),
+    enabled: invoiceIds.length > 0,
+  });
+
   const refreshBills = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: keys.invoices(buildingId, period) }),
       queryClient.invalidateQueries({ queryKey: keys.olderUnpaid(buildingId) }),
       queryClient.invalidateQueries({ queryKey: ['invoice-charges', buildingId] }),
+      queryClient.invalidateQueries({ queryKey: ['invoice-payments', buildingId] }),
       queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) }),
     ]);
 
@@ -80,10 +94,16 @@ export default function BillsPage() {
 
   useToastOnError(q.error, 'Could not load bills');
 
+  type PayTarget = { invoice: Row; tenantName: string; paymentId?: string };
+  const [payTarget, setPayTarget] = useState<PayTarget | null>(null);
+
+  // One tap = the whole balance; then show the receipt.
   const pay = useMutation({
-    mutationFn: ({ id, mode }: { id: string; mode: 'upi' | 'bank' | 'cash' }) => markInvoicePaid(id, mode),
-    onSuccess: () => {
+    mutationFn: ({ inv, mode }: { inv: Row; mode: PaymentMode }) =>
+      recordPayment({ invoiceId: inv.id, amount: balanceOf(inv), mode }),
+    onSuccess: (paymentId, { inv }) => {
       toast.success('Payment recorded.');
+      setPayTarget({ invoice: inv, tenantName: inv.tenant?.full_name ?? 'Tenant', paymentId });
       void refreshBills();
     },
     onError: (err) => toast.error(rpcMessage(err, 'Could not record payment')),
@@ -142,7 +162,7 @@ export default function BillsPage() {
 
   const chargeMap = charges.data ?? new Map();
   const olderRows = older.data ?? [];
-  type Row = (typeof olderRows)[number];
+  const paymentMap = payments.data ?? new Map();
 
   const notesFor = (inv: Row, allowWaive: boolean) => {
     const lateFee = (chargeMap.get(inv.id) ?? []).find((c: { kind?: string }) => c.kind === 'late_fee');
@@ -193,7 +213,7 @@ export default function BillsPage() {
                 ? rentReminderUrl({
                     phone: inv.tenant.phone,
                     tenantName: inv.tenant.full_name,
-                    amount: inv.amount,
+                    amount: balanceOf(inv),
                     period: inv.billing_period,
                     buildingName: building.name,
                   })
@@ -202,23 +222,39 @@ export default function BillsPage() {
                 <tr key={inv.id}>
                   <td className={styles.name}>{inv.tenant?.full_name ?? 'Tenant'}</td>
                   <td className="small">{monthPeriod ? (inv.tenant?.phone ?? '—') : monthLabel(inv.billing_period)}</td>
-                  <td className={styles.amt}>{inrExact(inv.amount)}</td>
-                  <td>{notesFor(inv, true)}</td>
+                  <td className={styles.amt}>
+                    {inrExact(balanceOf(inv))}
+                    {amountPaidOf(inv) > 0 ? (
+                      <span className={styles.partPaid}>
+                        {inrExact(amountPaidOf(inv))} of {inrExact(inv.amount)} paid
+                      </span>
+                    ) : null}
+                  </td>
+                  <td>
+                    {notesFor(inv, true)}
+                    <ReceiptLinks payments={paymentMap.get(inv.id) ?? []} />
+                  </td>
                   <td>
                     <div className={styles.payRow}>
+                      <span className={styles.payLabel}>Paid in full:</span>
                       <Button
                         label="UPI"
                         variant="success"
-                        onClick={() => pay.mutate({ id: inv.id, mode: 'upi' })}
+                        onClick={() => pay.mutate({ inv, mode: 'upi' })}
                         disabled={pay.isPending}
                       />
                       <Button
                         label="Cash"
                         variant="secondary"
-                        onClick={() => pay.mutate({ id: inv.id, mode: 'cash' })}
+                        onClick={() => pay.mutate({ inv, mode: 'cash' })}
                         disabled={pay.isPending}
                       />
-                      <Button label="Bank" variant="secondary" onClick={() => pay.mutate({ id: inv.id, mode: 'bank' })} disabled={pay.isPending} />
+                      <Button label="Bank" variant="secondary" onClick={() => pay.mutate({ inv, mode: 'bank' })} disabled={pay.isPending} />
+                      <Button
+                        label="Part payment…"
+                        variant="secondary"
+                        onClick={() => setPayTarget({ invoice: inv, tenantName: inv.tenant?.full_name ?? 'Tenant' })}
+                      />
                       <Button
                         label="⚡ + Electricity / Charge"
                         variant="ghost"
@@ -244,8 +280,9 @@ export default function BillsPage() {
   const rows = q.data ?? [];
   const pending = rows.filter((r) => r.status === 'pending');
   const paid = rows.filter((r) => r.status === 'paid');
-  const pendingTotal = pending.reduce((sum, r) => sum + r.amount, 0);
-  const collectedTotal = paid.reduce((sum, r) => sum + r.amount, 0);
+  const pendingTotal = pending.reduce((sum, r) => sum + balanceOf(r), 0);
+  const collectedTotal = rows.reduce((sum, r) => sum + amountPaidOf(r), 0);
+  const partCount = pending.filter((r) => amountPaidOf(r) > 0).length;
 
   return (
     <div className={styles.page}>
@@ -258,7 +295,9 @@ export default function BillsPage() {
         <div className={styles.summaryCard}>
           <p className={styles.summaryLabel}>Collected</p>
           <p className={`${styles.summaryValue} ${styles.summaryGreen}`}>{inrExact(collectedTotal)}</p>
-          <p className={styles.summaryHint}>{paid.length} paid</p>
+          <p className={styles.summaryHint}>
+            {paid.length} paid{partCount ? ` · ${partCount} part-paid` : ''}
+          </p>
         </div>
         <div className={styles.summaryCard}>
           <p className={styles.summaryLabel}>Period</p>
@@ -269,7 +308,7 @@ export default function BillsPage() {
 
       <div className={styles.toolbar}>
         <p className="bodyMuted">
-          Mark payments as UPI or cash when tenants pay.
+          Tap UPI, Cash or Bank when a tenant pays in full, or Part payment for less. Every payment gets a receipt.
           {building.late_fee_enabled ? ' Late fees are added automatically.' : ' '}
           {!building.late_fee_enabled ? <Link href="/more">Set up automatic late fees →</Link> : null}
         </p>
@@ -314,6 +353,7 @@ export default function BillsPage() {
                       <th>Amount</th>
                       <th>Mode</th>
                       <th>Notes</th>
+                      <th>Receipt</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -323,6 +363,9 @@ export default function BillsPage() {
                         <td className={styles.amt}>{inrExact(inv.amount)}</td>
                         <td className={styles.paid}>{inv.payment_mode === 'upi' ? 'UPI' : inv.payment_mode === 'bank' ? 'Bank transfer' : 'Cash'}</td>
                         <td>{notesFor(inv, false)}</td>
+                        <td>
+                          <ReceiptLinks payments={paymentMap.get(inv.id) ?? []} />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -332,6 +375,17 @@ export default function BillsPage() {
           ) : null}
         </div>
       )}
+
+      {payTarget ? (
+        <PaymentDialog
+          key={payTarget.paymentId ?? payTarget.invoice.id}
+          invoice={payTarget.invoice}
+          tenantName={payTarget.tenantName}
+          initialPaymentId={payTarget.paymentId ?? null}
+          onClose={() => setPayTarget(null)}
+          onRecorded={refreshBills}
+        />
+      ) : null}
 
       {chargeModal ? (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 1000, padding: '16px' }}>

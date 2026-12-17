@@ -1154,3 +1154,169 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* ── Part payments, receipts, transfers, move-out ── */
+.partLine {
+  color: var(--ochre-deep) !important;
+  font-weight: 600;
+}
+
+.receiptRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.receiptLink {
+  border: none;
+  background: none;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ochre-deep);
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.receiptLink:hover {
+  text-decoration: underline;
+}
+
+.payForm {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.amountInput {
+  width: 90px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(22, 48, 43, 0.18);
+  background: var(--white);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.amountInput:focus {
+  outline: 2px solid var(--ochre);
+  outline-offset: 1px;
+}
+
+.chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.leavingTag {
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--ochre);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.leavingNote {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ochre-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ochre-deep);
+}
+
+.movePick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.receipt {
+  margin-bottom: 4px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px dashed rgba(22, 48, 43, 0.25);
+  background: var(--paper);
+}
+
+.receiptHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed rgba(22, 48, 43, 0.2);
+}
+
+.receiptHead strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--ink);
+}
+
+.receiptHead small,
+.receiptAmt small {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.receiptNo {
+  text-align: right;
+}
+
+.receiptNo strong {
+  font-family: var(--font-mono);
+}
+
+.receiptAmt {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 12px 0;
+}
+
+.receiptAmt small {
+  grid-column: 1 / -1;
+}
+
+.receiptAmt strong {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  color: var(--ink);
+}
+
+.receiptRows {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.receiptRows div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.receiptRows dt {
+  color: var(--ink-muted);
+}
+
+.receiptRows dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: right;
+}

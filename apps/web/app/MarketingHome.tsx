@@ -198,7 +198,8 @@ export function MarketingHome() {
               <Reveal className={`${s.bentoCard} ${s.bentoMedium}`} delay={80}>
                 <h3 className={s.bentoCardTitle}>Rent, bills &amp; electricity</h3>
                 <p className={s.bentoCardDesc}>
-                  Generate monthly bills, add sub-meter electricity charges, and see paid vs pending at a glance.
+                  Generate monthly bills, add sub-meter electricity, record full or part payments and send a numbered
+                  receipt on WhatsApp.
                 </p>
                 <div className={s.featureVisual}>
                   <RentVisual />
@@ -262,7 +263,13 @@ export function MarketingHome() {
               <div className={s.operationsGrid}>
                 {[
                   ['Tenant management', 'Profiles, bed assignment, rent and stay history.'],
-                  ['Payment tracking', 'UPI and cash records with pending dues.'],
+                  ['Payment tracking', 'UPI, cash and bank records — full or part payment, balance always visible.'],
+                  ['Rent receipts', 'Numbered receipt for every payment. Share on WhatsApp or save as PDF.'],
+                  ['Room / bed transfer', 'Shift a tenant to another bed; bills, deposit and history move with them.'],
+                  ['Move-out notice', 'Set a leaving date; the bed shows “Leaving soon” so you can refill it early.'],
+                  ['Enquiry tracker', 'Log calls and walk-ins, book visits, get call-back reminders, convert in one tap.'],
+                  ['Tenant documents', 'ID proof, photo, agreement and police verification — private uploads, checklist per tenant.'],
+                  ['Staff salary', 'See whose salary is due; paying records it as an expense automatically.'],
                   ['Monthly bills', 'Generate rent bills for every active tenant, plus electricity.'],
                   ['Financial reports', 'Revenue, collections and occupancy with CSV export (web).'],
                   ['Support tickets', 'Triage maintenance and billing issues by priority and status.'],
@@ -270,7 +277,7 @@ export function MarketingHome() {
                   ['Bulk import & export', 'Move tenant data in and out of Excel-compatible CSV (web).'],
                   ['WhatsApp reminders & notices', 'Pre-filled messages you review and send yourself.'],
                   ['Expenses & monthly profit', 'Owner-only expense log; profit after expenses on the dashboard.'],
-                  ['Caretaker login', 'Staff handle beds, check-ins and tickets — never see rent or expenses.'],
+                  ['Caretaker login', 'Staff handle beds, check-ins, enquiries and tickets — never see rent or expenses.'],
                   ['Automatic late fees', 'One-time or per-day fee with grace days, a cap and one-tap Waive.'],
                   ['Security deposits', 'Held on the tenant record, refunded with deductions at move-out.'],
                 ].map(([title, description]) => (

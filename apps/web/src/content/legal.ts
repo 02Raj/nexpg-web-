@@ -1,4 +1,4 @@
-export const LEGAL_UPDATED = '11 December 2026';
+export const LEGAL_UPDATED = '15 December 2026';
 
 export type LegalSection = { heading: string; paragraphs: string[] };
 
@@ -18,6 +18,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'If you email or WhatsApp us, we receive whatever you send (for example a screenshot of an error). We use that only to reply and fix the issue.',
       'Technical logs: browser type, approximate time of requests, and crash or error messages needed to keep the service up. We do not sell this.',
       'If you submit a Meta lead form or allow optional analytics, we may store the contact details you submitted, ad source and campaign tags, click ID, page path, and visit times to understand whether a lead created an account. Platform admins can review these records.',
+      'When you use the signed-in Android or iOS app, we record your owner account, platform, India calendar day, and latest activity time for that day. Platform admins use these daily records to count active and repeat users. We do not record your device ID or location for this report.',
     ],
   },
   {

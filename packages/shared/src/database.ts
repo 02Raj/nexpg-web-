@@ -67,6 +67,10 @@ export type Tenant = {
   join_date: string;
   status: TenantStatus;
   vacated_at: string | null;
+  /** Planned move-out date (migration 20261216100000). */
+  move_out_on?: string | null;
+  /** KYC checklist items marked done (migration 20261217100000). */
+  docs_done?: DocKind[];
   created_at: string;
   updated_at: string;
 };
@@ -95,8 +99,39 @@ export type MonthlyInvoice = {
   payment_mode: PaymentMode | null;
   paid_at: string | null;
   late_fee_waived?: boolean;
+  /** Money received so far; a part-paid bill stays 'pending' (migration 20261216100000). */
+  amount_paid?: number;
   created_at: string;
   updated_at: string;
+};
+
+/** One payment (full or part) against a bill; each has a per-property receipt number. */
+export type InvoicePayment = {
+  id: string;
+  owner_id: string;
+  building_id: string;
+  invoice_id: string;
+  tenant_id: string;
+  amount: number;
+  payment_mode: PaymentMode;
+  paid_on: string;
+  note: string;
+  receipt_no: number;
+  created_at: string;
+};
+
+export type TenantBedMove = {
+  id: string;
+  owner_id: string;
+  building_id: string;
+  tenant_id: string;
+  from_bed_id: string | null;
+  to_bed_id: string | null;
+  from_label: string;
+  to_label: string;
+  old_rent: number;
+  new_rent: number;
+  moved_at: string;
 };
 
 export type InvoiceCharge = {
@@ -118,6 +153,77 @@ export type Expense = {
   amount: number;
   spent_on: string;
   note: string;
+  /** Set when the expense is a staff salary (migration 20261217100000). */
+  staff_member_id?: string | null;
+  salary_month?: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PlatformOwnerEmail = {
+  id: string;
+  owner_id: string;
+  to_email: string;
+  stage: string;
+  subject: string;
+  headline: string;
+  body: string;
+  cta_label: string | null;
+  cta_path: string | null;
+  resend_id: string | null;
+  sent_by: string | null;
+  sent_at: string;
+};
+
+export type EnquirySource = 'walk_in' | 'call' | 'whatsapp' | 'online' | 'referral' | 'other';
+export type EnquiryStatus = 'new' | 'visit_booked' | 'visited' | 'converted' | 'lost';
+
+export type Enquiry = {
+  id: string;
+  owner_id: string;
+  building_id: string;
+  full_name: string;
+  phone: string;
+  source: EnquirySource;
+  budget: number | null;
+  sharing: number | null;
+  move_in_on: string | null;
+  status: EnquiryStatus;
+  visit_on: string | null;
+  follow_up_on: string | null;
+  note: string;
+  converted_tenant_id: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DocKind = 'id_proof' | 'photo' | 'agreement' | 'police';
+
+export type TenantDocument = {
+  id: string;
+  owner_id: string;
+  building_id: string;
+  tenant_id: string;
+  kind: DocKind | 'other';
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  created_at: string;
+};
+
+export type StaffRole = 'cook' | 'cleaner' | 'security' | 'manager' | 'caretaker' | 'other';
+
+export type StaffMember = {
+  id: string;
+  owner_id: string;
+  building_id: string;
+  full_name: string;
+  role: StaffRole;
+  phone: string | null;
+  monthly_salary: number;
+  pay_day: number;
+  active: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -193,7 +299,17 @@ export type UserFeedback = {
   kind: 'bug' | 'feature' | 'problem' | 'ux';
   message: string;
   app_source: 'web' | 'android' | 'ios' | 'unknown';
-  status: 'new' | 'read' | 'archived';
+  status: 'new' | 'read' | 'in_progress' | 'resolved' | 'wont_fix' | 'archived';
+  /** Issue-inbox fields (migration 20261218100000). */
+  priority?: 'low' | 'normal' | 'high';
+  admin_reply?: string | null;
+  admin_note?: string | null;
+  replied_at?: string | null;
+  reply_seen_at?: string | null;
+  resolved_at?: string | null;
+  page_path?: string | null;
+  app_version?: string | null;
+  updated_at?: string;
   created_at: string;
 };
 
@@ -204,6 +320,8 @@ export type UserFeedbackInsert = {
   message: string;
   app_source: UserFeedback['app_source'];
   status?: UserFeedback['status'];
+  page_path?: string | null;
+  app_version?: string | null;
 };
 
 export type GrowthLead = {
@@ -245,7 +363,7 @@ export type PlatformMarketingSettings = {
 
 export type OccupancyCell = Bed & {
   room_name: string;
-  tenant?: Pick<Tenant, 'id' | 'full_name' | 'monthly_rent'> | null;
+  tenant?: (Pick<Tenant, 'id' | 'full_name' | 'monthly_rent'> & { move_out_on?: string | null }) | null;
 };
 
 type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
@@ -267,7 +385,13 @@ export type Database = {
       support_tickets: Table<SupportTicket>;
       guest_stays: Table<GuestStay>;
       invoice_charges: Table<InvoiceCharge>;
+      invoice_payments: Table<InvoicePayment>;
+      tenant_bed_moves: Table<TenantBedMove>;
       expenses: Table<Expense>;
+      enquiries: Table<Enquiry>;
+      tenant_documents: Table<TenantDocument>;
+      staff_members: Table<StaffMember>;
+      platform_owner_emails: Table<PlatformOwnerEmail>;
       building_staff: Table<BuildingStaff>;
       apk_download_requests: Table<ApkDownloadRequest>;
       owner_profiles: Table<OwnerProfile>;
@@ -304,9 +428,29 @@ export type Database = {
       rpc_maybe_generate_invoices: { Args: { p_building_id: string }; Returns: number };
       rpc_apply_late_fees: { Args: { p_building_id: string }; Returns: number };
       rpc_waive_late_fee: { Args: { p_invoice_id: string }; Returns: undefined };
+      rpc_record_payment: {
+        Args: { p_invoice_id: string; p_amount: number; p_payment_mode: string; p_paid_on?: string | null; p_note?: string };
+        Returns: string;
+      };
+      rpc_transfer_tenant: { Args: { p_tenant_id: string; p_new_bed_id: string; p_new_rent?: number | null }; Returns: undefined };
+      rpc_set_move_out: { Args: { p_tenant_id: string; p_date: string | null }; Returns: undefined };
+      rpc_platform_owner_checkin_context: { Args: { p_owner_id: string }; Returns: Json };
+      rpc_platform_feedback_list: { Args: Record<string, never>; Returns: Json };
+      rpc_platform_update_feedback: {
+        Args: { p_id: string; p_status?: string | null; p_priority?: string | null; p_reply?: string | null; p_note?: string | null };
+        Returns: undefined;
+      };
+      rpc_my_feedback: { Args: Record<string, never>; Returns: Json };
+      rpc_mark_feedback_replies_seen: { Args: Record<string, never>; Returns: undefined };
+      rpc_set_tenant_doc: { Args: { p_tenant_id: string; p_kind: string; p_done: boolean }; Returns: string[] };
+      rpc_pay_salary: {
+        Args: { p_staff_id: string; p_month: string; p_amount?: number | null; p_paid_on?: string | null };
+        Returns: string;
+      };
       rpc_add_invoice_charge: { Args: { p_invoice_id: string; p_label: string; p_amount: number }; Returns: undefined };
       rpc_platform_dashboard: { Args: Record<string, never>; Returns: Json };
       rpc_platform_activity: { Args: Record<string, never>; Returns: Json };
+      rpc_record_mobile_usage: { Args: { p_platform: string }; Returns: undefined };
       rpc_platform_marketing_funnel: { Args: Record<string, never>; Returns: Json };
       rpc_record_marketing_touch: { Args: { p_visitor_id: string; p_source: string; p_medium: string; p_campaign: string; p_fbclid: string }; Returns: undefined };
       rpc_claim_signup_attribution: { Args: { p_source: string; p_medium: string; p_campaign: string; p_fbclid: string; p_landed_at: string }; Returns: undefined };

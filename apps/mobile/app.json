@@ -38,6 +38,13 @@
       "expo-secure-store",
       "expo-font",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "RunMyPG needs your photos to attach tenant ID proofs and agreements.",
+          "cameraPermission": "RunMyPG uses the camera to photograph tenant ID proofs and agreements."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#F7F5F1",

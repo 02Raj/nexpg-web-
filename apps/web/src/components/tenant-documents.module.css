@@ -1,0 +1,181 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.head :global(.section) {
+  margin: 0;
+}
+
+.count,
+.countDone {
+  font: 700 13px var(--font-mono);
+  color: var(--ochre-deep);
+}
+
+.countDone {
+  color: var(--green);
+}
+
+.privacy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.itemHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.check,
+.checkOn {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.5px solid var(--line);
+  background: var(--white);
+  color: var(--white);
+  cursor: pointer;
+}
+
+.checkOn {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.check:disabled,
+.checkOn:disabled {
+  cursor: default;
+}
+
+.itemText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.itemText strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.itemText span {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ochre-deep);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.attach:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 36px;
+}
+
+.file {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  max-width: 100%;
+}
+
+.fileOpen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 4px 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 260px;
+}
+
+.fileOpen:hover {
+  text-decoration: underline;
+}
+
+.fileDelete {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+.fileDelete:hover {
+  color: var(--red);
+}
+
+.check:focus-visible,
+.checkOn:focus-visible,
+.attach:focus-visible,
+.fileOpen:focus-visible,
+.fileDelete:focus-visible {
+  outline: 2px solid var(--ochre-deep);
+  outline-offset: 2px;
+}

@@ -40,6 +40,7 @@ export function FeedbackForm({ appSource, onSent }: Props) {
         message,
         buildingId: building?.id,
         appSource,
+        pagePath: previousPath(),
       });
       setSent(true);
       setMessage('');
@@ -57,8 +58,8 @@ export function FeedbackForm({ appSource, onSent }: Props) {
       <div className={styles.card}>
         <h2 className={styles.title}>Got it</h2>
         <p className={styles.lead}>
-          Your feedback is in our inbox. We use it to fix bugs and plan improvements — no auto-reply, but we do read
-          it.
+          Your note is with the RunMyPG team. You will see its status and our reply right below, under “Your
+          feedback”.
         </p>
         <Button label="Send another" variant="secondary" onClick={() => setSent(false)} />
       </div>
@@ -110,4 +111,16 @@ export function FeedbackForm({ appSource, onSent }: Props) {
       <Button type="submit" label={busy ? 'Sending…' : 'Send feedback'} disabled={busy} />
     </form>
   );
+}
+
+/** Console page the owner came from (same site only), so the team knows where the problem was. */
+function previousPath(): string | null {
+  if (typeof document === 'undefined' || !document.referrer) return null;
+  try {
+    const url = new URL(document.referrer);
+    if (url.origin !== window.location.origin || url.pathname === '/feedback') return null;
+    return url.pathname.slice(0, 160);
+  } catch {
+    return null;
+  }
 }

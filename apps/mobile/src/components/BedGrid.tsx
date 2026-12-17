@@ -39,9 +39,16 @@ export function BedGrid({ beds, selectableEmpty, selectedBedId, onSelect }: Prop
                     {bed.label}
                   </Text>
                   {occupied && bed.tenant ? (
-                    <Text numberOfLines={1} style={styles.tenant}>
-                      {firstName(bed.tenant.full_name)}
-                    </Text>
+                    <View>
+                      <Text numberOfLines={1} style={styles.tenant}>
+                        {firstName(bed.tenant.full_name)}
+                      </Text>
+                      {bed.tenant.move_out_on ? (
+                        <Text numberOfLines={1} style={styles.leaving}>
+                          Leaving {shortDate(bed.tenant.move_out_on)}
+                        </Text>
+                      ) : null}
+                    </View>
                   ) : (
                     <Text style={styles.emptyHint}>Empty</Text>
                   )}
@@ -53,6 +60,13 @@ export function BedGrid({ beds, selectableEmpty, selectedBedId, onSelect }: Prop
       ))}
     </View>
   );
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function shortDate(iso: string) {
+  const [, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return `${d} ${MONTHS[(m || 1) - 1]}`;
 }
 
 function firstName(name: string) {
@@ -126,6 +140,12 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyMedium,
     fontSize: 12,
     color: colors.paper,
+  },
+  leaving: {
+    fontFamily: fonts.bodyMedium,
+    fontSize: 10,
+    color: '#E6A35D',
+    marginTop: 2,
   },
   emptyHint: {
     fontFamily: fonts.body,

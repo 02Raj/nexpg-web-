@@ -4,9 +4,15 @@ import {
   fetchInvoiceCharges,
   fetchInvoices,
   generateInvoices,
-  markInvoicePaid,
+  amountPaidOf,
+  balanceOf,
+  fetchInvoicePayments,
+  fetchReceiptInput,
+  recordPayment,
   waiveLateFee,
 } from '@/api/nexpg';
+import { receiptNumber, receiptText } from '@nexpg/shared/receipt';
+import type { PaymentMode } from '@/types/database';
 import { Button } from '@/components/Button';
 import { ErrorText } from '@/components/ErrorText';
 import { LoadingState } from '@/components/LoadingState';
@@ -19,7 +25,7 @@ import { fonts } from '@/theme/fonts';
 import { type } from '@/theme/type';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Linking } from 'react-native';
 import { rentReminderUrl } from '@nexpg/shared/reminder';
 import { useEffect, useState } from 'react';
@@ -53,12 +59,33 @@ export default function BillsScreen() {
     enabled: invoiceIds.length > 0,
   });
 
+  const payments = useQuery({
+    queryKey: ['invoice-payments', buildingId, invoiceIds.join(',')],
+    queryFn: () => fetchInvoicePayments(invoiceIds),
+    enabled: invoiceIds.length > 0,
+  });
+
   const refreshBills = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: keys.invoices(buildingId, period) }),
       queryClient.invalidateQueries({ queryKey: ['invoice-charges', buildingId] }),
+      queryClient.invalidateQueries({ queryKey: ['invoice-payments', buildingId] }),
       queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) }),
     ]);
+
+  /** Opens the Android share sheet (WhatsApp, SMS…) with the receipt text. */
+  const shareReceipt = async (paymentId: string) => {
+    try {
+      const r = await fetchReceiptInput(paymentId);
+      await Share.share({ message: receiptText(r.input) });
+    } catch (err) {
+      Alert.alert('Could not prepare receipt', rpcMessage(err));
+    }
+  };
+
+  const [partModal, setPartModal] = useState<{ id: string; tenantName: string; balance: number } | null>(null);
+  const [partAmount, setPartAmount] = useState('');
+  const [partMode, setPartMode] = useState<PaymentMode>('upi');
 
   // Late fees are added on the server; check whenever the Bills tab opens.
   useEffect(() => {
@@ -77,11 +104,17 @@ export default function BillsScreen() {
   });
 
   const pay = useMutation({
-    mutationFn: ({ id, mode }: { id: string; mode: 'upi' | 'bank' | 'cash' }) => markInvoicePaid(id, mode),
-    onSuccess: async () => {
+    mutationFn: ({ id, amount, mode }: { id: string; amount: number; mode: PaymentMode }) =>
+      recordPayment({ invoiceId: id, amount, mode }),
+    onSuccess: async (paymentId, { amount }) => {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      queryClient.invalidateQueries({ queryKey: keys.invoices(buildingId, period) });
-      queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) });
+      setPartModal(null);
+      setPartAmount('');
+      void refreshBills();
+      Alert.alert('Payment recorded', `${inrExact(amount)} saved with a receipt.`, [
+        { text: 'Done', style: 'cancel' },
+        { text: 'Share receipt', onPress: () => void shareReceipt(paymentId) },
+      ]);
     },
   });
 
@@ -146,8 +179,13 @@ export default function BillsScreen() {
         <View key={inv.id} style={styles.card}>
           <View style={styles.cardTop}>
             <Text style={styles.name}>{inv.tenant?.full_name ?? 'Tenant'}</Text>
-            <Text style={styles.amt}>{inrExact(inv.amount)}</Text>
+            <Text style={styles.amt}>{inrExact(balanceOf(inv))}</Text>
           </View>
+          {amountPaidOf(inv) > 0 ? (
+            <Text style={styles.partText}>
+              {inrExact(amountPaidOf(inv))} of {inrExact(inv.amount)} paid · balance due
+            </Text>
+          ) : null}
           {inv.is_prorated ? <Text style={styles.prorate}>Pro-rated first month</Text> : null}
           {(() => {
             const fee = (charges.data?.get(inv.id) ?? []).find((c) => c.kind === 'late_fee');
@@ -178,18 +216,27 @@ export default function BillsScreen() {
               variant="success"
               style={{ flex: 1 }}
               disabled={pay.isPending}
-              onPress={() => pay.mutate({ id: inv.id, mode: 'upi' })}
+              onPress={() => pay.mutate({ id: inv.id, amount: balanceOf(inv), mode: 'upi' })}
             />
             <Button
               label="Paid — Cash"
               variant="secondary"
               style={{ flex: 1 }}
               disabled={pay.isPending}
-              onPress={() => pay.mutate({ id: inv.id, mode: 'cash' })}
+              onPress={() => pay.mutate({ id: inv.id, amount: balanceOf(inv), mode: 'cash' })}
             />
-            <Button label="Bank" variant="secondary" disabled={pay.isPending} onPress={() => pay.mutate({ id: inv.id, mode: 'bank' })} />
+            <Button label="Bank" variant="secondary" disabled={pay.isPending} onPress={() => pay.mutate({ id: inv.id, amount: balanceOf(inv), mode: 'bank' })} />
           </View>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+            <Button
+              label="Part payment"
+              variant="secondary"
+              style={{ flex: 1 }}
+              onPress={() => {
+                setPartAmount('');
+                setPartModal({ id: inv.id, tenantName: inv.tenant?.full_name ?? 'Tenant', balance: balanceOf(inv) });
+              }}
+            />
             <Button
               label="⚡ + Electricity / Extra"
               variant="secondary"
@@ -197,9 +244,9 @@ export default function BillsScreen() {
               onPress={() => setChargeModal({ id: inv.id, tenantName: inv.tenant?.full_name ?? 'Tenant' })}
             />
           </View>
-          {inv.tenant?.phone && rentReminderUrl({ phone: inv.tenant.phone, tenantName: inv.tenant.full_name, amount: inv.amount, period, buildingName: building.name }) ? (
+          {inv.tenant?.phone && rentReminderUrl({ phone: inv.tenant.phone, tenantName: inv.tenant.full_name, amount: balanceOf(inv), period, buildingName: building.name }) ? (
             <Button label="Remind on WhatsApp" variant="secondary" style={{ marginTop: 6 }} onPress={() => {
-              const url = rentReminderUrl({ phone: inv.tenant!.phone, tenantName: inv.tenant!.full_name, amount: inv.amount, period, buildingName: building.name });
+              const url = rentReminderUrl({ phone: inv.tenant!.phone, tenantName: inv.tenant!.full_name, amount: balanceOf(inv), period, buildingName: building.name });
               if (url) void Linking.openURL(url);
             }} />
           ) : null}
@@ -217,8 +264,67 @@ export default function BillsScreen() {
             {inv.payment_mode === 'upi' ? 'UPI' : inv.payment_mode === 'bank' ? 'Bank transfer' : 'Cash'}
             {inv.is_prorated ? ' · Pro-rated' : ''}
           </Text>
+          {(payments.data?.get(inv.id) ?? []).map((p) => (
+            <Pressable key={p.id} onPress={() => void shareReceipt(p.id)} hitSlop={6}>
+              <Text style={styles.receiptLink}>
+                🧾 Share receipt {receiptNumber(p.receipt_no)} · {inrExact(p.amount)}
+              </Text>
+            </Pressable>
+          ))}
         </View>
       ))}
+
+      {partModal ? (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setPartModal(null)}>
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalCard}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Part payment</Text>
+                <Pressable onPress={() => setPartModal(null)} hitSlop={12}>
+                  <Text style={styles.closeBtn}>✕</Text>
+                </Pressable>
+              </View>
+              <Text style={styles.modalSub}>
+                {partModal.tenantName} · due {inrExact(partModal.balance)}
+              </Text>
+              <Text style={styles.inputLabel}>Amount received (₹)</Text>
+              <TextInput
+                style={styles.input}
+                keyboardType="number-pad"
+                placeholder={String(Math.round(partModal.balance / 2))}
+                placeholderTextColor="#777"
+                value={partAmount}
+                onChangeText={(v) => setPartAmount(v.replace(/[^\d.]/g, ''))}
+                autoFocus
+              />
+              <View style={[styles.tabRow, { marginTop: 12 }]}>
+                {(['upi', 'cash', 'bank'] as PaymentMode[]).map((m) => (
+                  <Pressable key={m} onPress={() => setPartMode(m)} style={[styles.tab, partMode === m && styles.tabActive]}>
+                    <Text style={[styles.tabText, partMode === m && styles.tabTextActive]}>
+                      {m === 'upi' ? 'UPI' : m === 'cash' ? 'Cash' : 'Bank'}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              {Number(partAmount) > 0 && Number(partAmount) <= partModal.balance ? (
+                <Text style={[styles.modalSub, { marginTop: 10 }]}>
+                  {inrExact(partModal.balance - Number(partAmount))} will stay due on this bill.
+                </Text>
+              ) : null}
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
+                <Button label="Cancel" variant="secondary" style={{ flex: 1 }} onPress={() => setPartModal(null)} />
+                <Button
+                  label={pay.isPending ? 'Saving…' : 'Record'}
+                  variant="primary"
+                  style={{ flex: 1 }}
+                  disabled={pay.isPending || !(Number(partAmount) > 0 && Number(partAmount) <= partModal.balance)}
+                  onPress={() => pay.mutate({ id: partModal.id, amount: Number(partAmount), mode: partMode })}
+                />
+              </View>
+            </View>
+          </View>
+        </Modal>
+      ) : null}
       <ErrorText message={pay.error || waive.error ? rpcMessage(pay.error || waive.error) : null} />
 
       {chargeModal ? (
@@ -342,6 +448,8 @@ export default function BillsScreen() {
 }
 
 const styles = StyleSheet.create({
+  partText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.ochreDeep, marginTop: 2 },
+  receiptLink: { fontFamily: fonts.bodySemi, fontSize: 12.5, color: colors.ochreDeep, marginTop: 6 },
   lateRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,6 +1,6 @@
 'use client';
 
-import { addTenant, fetchOccupancy } from '@/api/nexpg';
+import { addTenant, fetchOccupancy, updateEnquiry } from '@/api/nexpg';
 import { BedGrid } from '@/components/BedGrid';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
@@ -30,9 +30,11 @@ export default function NewTenantPage() {
   });
 
   const [bedId, setBedId] = useState<string | null>(bedParam);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [rent, setRent] = useState('');
+  // Prefilled when converting an enquiry into a tenant.
+  const enquiryId = params.get('enquiryId');
+  const [name, setName] = useState(params.get('name') ?? '');
+  const [phone, setPhone] = useState(params.get('phone') ?? '');
+  const [rent, setRent] = useState(params.get('rent') ?? '');
   const [security, setSecurity] = useState('');
   const [join, setJoin] = useState(todayIST());
 
@@ -54,6 +56,10 @@ export default function NewTenantPage() {
       }),
     onSuccess: async (id) => {
       toast.success('Tenant added.');
+      if (enquiryId) {
+        await updateEnquiry(enquiryId, { status: 'converted', converted_tenant_id: id }).catch(() => undefined);
+        await queryClient.invalidateQueries({ queryKey: keys.enquiries(buildingId) });
+      }
       await queryClient.invalidateQueries({ queryKey: keys.occupancy(buildingId) });
       await queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) });
       router.replace(`/tenant/${id}`);

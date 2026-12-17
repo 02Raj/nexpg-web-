@@ -9,7 +9,11 @@
     "./format": "./src/format.ts",
     "./locations": "./src/locations.ts",
     "./reminder": "./src/reminder.ts",
-    "./operations": "./src/operations.ts"
+    "./operations": "./src/operations.ts",
+    "./receipt": "./src/receipt.ts",
+    "./frontdesk": "./src/frontdesk.ts",
+    "./feedback": "./src/feedback.ts",
+    "./owner-checkin": "./src/owner-checkin.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -6,8 +6,12 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useBuilding } from '@/providers/BuildingProvider';
 import { formatBuildingLocation } from '@/lib/locations';
 import { isPlatformAdminEmail } from '@/lib/platform-admin';
-import { LayoutDashboard, BedDouble, MessageSquare, Receipt, Settings, Menu, X, Users, ChartNoAxesCombined, Wrench, CalendarDays, Upload, Wallet, UserCog, Lock } from 'lucide-react';
+import { LayoutDashboard, BedDouble, MessageSquare, Receipt, Settings, Menu, X, Users, ChartNoAxesCombined, Wrench, CalendarDays, Upload, Wallet, UserCog, Lock, PhoneIncoming, HandCoins } from 'lucide-react';
 import { EmptyState } from '@/components/EmptyState';
+import { fetchMyFeedback } from '@/api/feedback';
+import { keys } from '@/lib/query';
+import { unseenReplies } from '@nexpg/shared/feedback';
+import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
 import styles from './console-shell.module.css';
 
@@ -27,8 +31,10 @@ const NAV: NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', desc: 'Business overview', icon: LayoutDashboard, mobile: true, staff: true, caretakerMobile: true },
   { href: '/beds', label: 'Rooms & beds', desc: 'Live occupancy map', icon: BedDouble, mobile: true, staff: true, caretakerMobile: true },
   { href: '/tenants', label: 'Tenants', desc: 'Check-in & check-out', icon: Users, mobile: false, staff: true, caretakerMobile: true },
+  { href: '/enquiries', label: 'Enquiries', desc: 'Calls, visits & new leads', icon: PhoneIncoming, mobile: false, staff: true, caretakerMobile: true },
   { href: '/bills', label: 'Payments', desc: 'Invoices & collections', icon: Receipt, mobile: true },
   { href: '/expenses', label: 'Expenses', desc: 'Spend & monthly profit', icon: Wallet, mobile: true },
+  { href: '/staff', label: 'Staff & salary', desc: 'Cook, cleaner, guard pay', icon: HandCoins, mobile: false },
   { href: '/reports', label: 'Reports', desc: 'Revenue & occupancy', icon: ChartNoAxesCombined, mobile: false },
   { href: '/tickets', label: 'Maintenance', desc: 'Repair & complaint tickets', icon: Wrench, mobile: false, staff: true, caretakerMobile: true },
   { href: '/guests', label: 'Guest stays', desc: 'Short-stay bookings', icon: CalendarDays, mobile: false, staff: true },
@@ -39,7 +45,7 @@ const NAV: NavItem[] = [
 ];
 
 /** Pages a caretaker can open; everything else in the console is owner-only. */
-const CARETAKER_PATHS = ['/dashboard', '/beds', '/tenants', '/tenant/', '/tickets', '/guests', '/feedback'];
+const CARETAKER_PATHS = ['/dashboard', '/beds', '/tenants', '/tenant/', '/enquiries', '/tickets', '/guests', '/feedback'];
 
 export function caretakerCanOpen(pathname: string) {
   return CARETAKER_PATHS.some((p) => pathname === p || pathname.startsWith(p.endsWith('/') ? p : `${p}/`));
@@ -62,6 +68,8 @@ function pageMeta(pathname: string, buildingName?: string) {
     return { kicker: 'Insights', title: 'Financial reports', showActions: true };
   }
   if (pathname.startsWith('/tickets')) return { kicker: 'Operations', title: 'Maintenance requests', showActions: true };
+  if (pathname.startsWith('/enquiries')) return { kicker: 'Leads', title: 'Enquiries & visits', showActions: true };
+  if (pathname.startsWith('/staff')) return { kicker: 'Team', title: 'Staff & salary', showActions: false };
   if (pathname.startsWith('/expenses')) return { kicker: 'Money', title: 'Expenses & profit', showActions: false };
   if (pathname.startsWith('/team')) return { kicker: 'Team', title: 'Caretaker logins', showActions: false };
   if (pathname.startsWith('/guests')) return { kicker: 'Revenue', title: 'Guest & short stays', showActions: true };
@@ -96,6 +104,8 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
   const bottomNav = isOwner ? NAV.filter((item) => item.mobile) : NAV.filter((item) => item.caretakerMobile);
   const blocked = !isOwner && !caretakerCanOpen(pathname);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const myFeedback = useQuery({ queryKey: keys.myFeedback, queryFn: fetchMyFeedback, enabled: Boolean(user) });
+  const feedbackReplies = unseenReplies(myFeedback.data ?? []);
 
   // Close sidebar on route change
   useEffect(() => {
@@ -225,8 +235,17 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
                 className={[styles.navItem, active ? styles.navItemActive : ''].filter(Boolean).join(' ')}
               >
                 <span className={styles.navIcon}><Icon size={20} /></span>
-                <span className={styles.navLabel}>{item.label}</span>
-                <span className={styles.navDesc}>{item.desc}</span>
+                <span className={styles.navLabel}>
+                  {item.label}
+                  {item.href === '/feedback' && feedbackReplies > 0 ? (
+                    <span className={styles.navBadge} aria-label={`${feedbackReplies} new repl${feedbackReplies === 1 ? 'y' : 'ies'}`}>
+                      {feedbackReplies}
+                    </span>
+                  ) : null}
+                </span>
+                <span className={styles.navDesc}>
+                  {item.href === '/feedback' && feedbackReplies > 0 ? 'Team replied — tap to read' : item.desc}
+                </span>
               </Link>
             );
           })}
@@ -272,7 +291,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
               <EmptyState
                 icon={<Lock size={28} />}
                 title="Only the owner can open this"
-                message="You are signed in as a caretaker. You can check tenants in and out, see empty beds and update maintenance requests."
+                message="You are signed in as a caretaker. You can check tenants in and out, see empty beds, log enquiries and update maintenance requests."
                 action={{ label: 'Go to dashboard', onClick: () => router.push('/dashboard') }}
               />
             ) : (

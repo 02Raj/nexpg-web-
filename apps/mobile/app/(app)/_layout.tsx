@@ -64,6 +64,8 @@ export default function AppLayout() {
           <Stack.Screen name="expenses" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="team" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="late-fees" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="enquiries" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="staff" options={{ animation: 'slide_from_right' }} />
         </Stack>
       </AppGate>
     </BuildingProvider>

@@ -14,8 +14,30 @@ import { toast } from '@/lib/toast';
 import { useToastOnError } from '@/hooks/useToastOnError';
 import { useAuth } from '@/providers/AuthProvider';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { getSupabase } from '@/lib/supabase/client';
 import { Fragment, useMemo, useState } from 'react';
 import layout from '../platform.module.css';
+import { CheckinEmailDialog } from './CheckinEmailDialog';
+
+/** Latest check-in email per owner (empty until the migration is applied). */
+async function fetchLastEmails(): Promise<Map<string, string>> {
+  const { data, error } = await getSupabase()
+    .from('platform_owner_emails')
+    .select('owner_id, sent_at')
+    .order('sent_at', { ascending: false })
+    .limit(1000);
+  const map = new Map<string, string>();
+  if (error) return map;
+  for (const row of (data ?? []) as { owner_id: string; sent_at: string }[]) {
+    if (!map.has(row.owner_id)) map.set(row.owner_id, row.sent_at);
+  }
+  return map;
+}
+
+function emailedAgo(iso: string) {
+  const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d}d ago`;
+}
 
 function StatusPill({ active }: { active: boolean }) {
   return (
@@ -35,6 +57,8 @@ export default function PlatformOwnersPage() {
   const [filter, setFilter] = useState<'all' | 'active' | 'inactive' | 'new'>('all');
   const [openId, setOpenId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [emailFor, setEmailFor] = useState<PlatformOwnerRow | null>(null);
+  const lastEmails = useQuery({ queryKey: ['platform-owner-last-emails'], queryFn: fetchLastEmails });
 
   const list = useQuery({
     queryKey: keys.platformOwners,
@@ -90,7 +114,8 @@ export default function PlatformOwnersPage() {
   return (
     <div className={layout.panel}>
       <p className={layout.hint}>
-        Click a row for PG address and contact. <strong>Deactivate</strong> is soft only — login blocked, data kept.
+        Click a row for PG address and contact. <strong>Check-in email</strong> drafts a personal email from the
+        owner’s usage (where they are stuck) — you edit and preview it before it goes. <strong>Deactivate</strong> is soft only — login blocked, data kept.
         Phone shows only if the owner entered it at signup (this user may only have email).
       </p>
 
@@ -158,6 +183,14 @@ export default function PlatformOwnersPage() {
                             <span className="small">{row.phone}</span>
                           </>
                         ) : null}
+                        {lastEmails.data?.get(row.id) ? (
+                          <>
+                            <br />
+                            <span className="small" style={{ color: 'var(--green)' }}>
+                              ✉ Emailed {emailedAgo(lastEmails.data.get(row.id)!)}
+                            </span>
+                          </>
+                        ) : null}
                       </td>
                       <td className="small">{prettyDate(row.created_at.slice(0, 10))}</td>
                       <td>{row.building_count}</td>
@@ -168,6 +201,7 @@ export default function PlatformOwnersPage() {
                       </td>
                       <td onClick={(e) => e.stopPropagation()}>
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                          <Button label="Check-in email" variant="secondary" onClick={() => setEmailFor(row)} />
                           {row.is_active ? (
                             <Button
                               label={toggle.isPending ? '…' : 'Deactivate'}
@@ -247,6 +281,14 @@ export default function PlatformOwnersPage() {
           </tbody>
         </table>
       </div>
+      {emailFor ? (
+        <CheckinEmailDialog
+          ownerId={emailFor.id}
+          ownerLabel={emailFor.full_name || emailFor.email}
+          onClose={() => setEmailFor(null)}
+          onSent={() => queryClient.invalidateQueries({ queryKey: ['platform-owner-last-emails'] })}
+        />
+      ) : null}
     </div>
   );
 }
