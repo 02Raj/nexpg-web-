@@ -1,0 +1,200 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 860px;
+}
+
+.hero {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.heroReady {
+  border-color: #6ee7b7;
+  background: #ecfdf5;
+}
+
+.kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ochre-deep);
+}
+
+.heroTitle {
+  margin: 4px 0 6px;
+  font-size: 22px;
+  color: var(--ink);
+}
+
+.heroText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.meter,
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.meter {
+  margin: 14px 0 10px;
+  height: 10px;
+}
+
+.meter span,
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--green, #3c7a5e);
+  border-radius: 999px;
+}
+
+.bar span {
+  background: var(--ochre, #c97a2b);
+}
+
+.goalDone .bar span {
+  background: var(--green, #3c7a5e);
+}
+
+.revenue {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.revenue span {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: #b91c1c;
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+}
+
+.goal {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.goalDone {
+  border-color: #a7f3d0;
+}
+
+.goalHead {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.iconDone {
+  color: var(--green, #3c7a5e);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.iconTodo {
+  color: var(--ink-muted);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.goalText {
+  flex: 1;
+  min-width: 0;
+}
+
+.goalText h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.goalText p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.goalNumber {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.goalNumber strong {
+  font-size: 22px;
+  color: var(--ink);
+}
+
+.goalNumber span {
+  margin-left: 4px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.goalFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.counter button {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.counter button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.counter em {
+  font-style: normal;
+  font-size: 11px;
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}

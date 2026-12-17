@@ -1,3 +1,4 @@
+import { FEATURE_POSTS } from './blog-feature-posts';
 import { INTENT_POSTS } from './blog-intent-posts';
 
 export const BLOG_CATEGORIES = ['All', 'Guides', 'Operations', 'Rent & Bills'] as const;
@@ -20,7 +21,78 @@ export type BlogPost = {
 };
 
 export const BLOG_POSTS: BlogPost[] = [
+  ...FEATURE_POSTS,
   ...INTENT_POSTS,
+  {
+    slug: 'pg-electricity-submeter-billing-guide',
+    title: 'PG Electricity Sub-Meter Billing: Stop Losing Money',
+    description:
+      'Learn how to calculate room-wise electricity sub-meter units, split shared bills fairly, and add meter charges to monthly PG rent in RunMyPG.',
+    category: 'Rent & Bills',
+    date: '2026-12-17',
+    readMins: 4,
+    blocks: [
+      {
+        type: 'p',
+        text: 'Electricity is one of the fastest ways a PG loses profit every month. When AC rooms and non-AC rooms are charged a flat rate, or sub-meter readings are written in a notebook and forgotten, owners end up paying the difference out of pocket.',
+      },
+      {
+        type: 'h2',
+        text: 'How to structure sub-meter billing cleanly',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Record opening and closing meter readings on the same date every month (for example, the 1st).',
+          'Multiply consumed units by your per-unit electricity slab and split equally among active beds in that room.',
+          'Add the calculated electricity charge directly onto the monthly rent bill so tenants see one clear total.',
+        ],
+      },
+      {
+        type: 'h2',
+        text: 'How RunMyPG handles electricity charges',
+      },
+      {
+        type: 'p',
+        text: 'In RunMyPG, you can log room electricity charges alongside monthly rent, keep a clear audit trail for every tenant, and send the combined bill reminder on WhatsApp in one click.',
+      },
+    ],
+  },
+  {
+    slug: 'pg-short-stay-guest-booking-management',
+    title: 'Short-Stay & Nightly PG Guest Bookings: How to Track',
+    description:
+      'Manage short-stay interns, visiting parents, and nightly PG guests without messing up your monthly bed occupancy or rent ledger.',
+    category: 'Operations',
+    date: '2026-12-17',
+    readMins: 4,
+    blocks: [
+      {
+        type: 'p',
+        text: 'Many PGs near colleges and IT parks get short-stay requests for 3 to 10 nights—interns, exam candidates, or visiting parents. Mixing them into your monthly rent register creates confusion and double-booked beds.',
+      },
+      {
+        type: 'h2',
+        text: 'Keep nightly stays separate from monthly tenants',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Track check-in and check-out dates explicitly so a bed is never promised to two people at once.',
+          'Record nightly rate and advance payment separately from monthly security deposits.',
+          'Let your caretaker view and book guest stays without exposing full monthly rent financials.',
+        ],
+      },
+      {
+        type: 'h2',
+        text: 'Track guest stays in RunMyPG',
+      },
+      {
+        type: 'p',
+        text: 'RunMyPG includes date-checked guest stay bookings on both web and Android, so your bed map stays accurate and your caretaker can handle check-ins smoothly.',
+      },
+    ],
+  },
   {
     slug: 'pg-owner-android-app',
     title: 'PG owner app on Android: occupancy and rent when you are at the gate',
@@ -524,6 +596,12 @@ export function getRelatedPosts(slug: string, count = 3): BlogPost[] {
  * <title> must be ≤50 chars (so " | RunMyPG" fits in 60) and descriptions 120–158 chars.
  */
 const BLOG_SEO: Record<string, { title?: string; description?: string }> = {
+  'runmypg-features-guide-pg-owners': { title: 'RunMyPG Features: Complete Guide for PG Owners' },
+  'set-up-pg-on-runmypg-first-evening': { title: 'Set Up Your PG on RunMyPG in One Evening' },
+  'pg-part-payments-receipts-late-fees': { title: 'PG Part Payments, Rent Receipts & Late Fees' },
+  'pg-enquiry-tracker-fill-beds-faster': { title: 'PG Enquiry Tracker: Fill Empty Beds Faster' },
+  'pg-tenant-documents-transfer-move-out': { title: 'PG Tenant Documents, Transfers & Move-Outs' },
+  'pg-caretaker-staff-salary-expenses-profit': { title: 'PG Caretaker Login, Salary & Real Profit' },
   'how-to-manage-pg-tenants-collect-rent-india-2026': {
     title: 'Manage PG Tenants & Collect Rent on Time (2026)',
     description:
@@ -619,6 +697,30 @@ type PostLinks = { solution: { href: string; label: string }; tool: string };
 
 /** Every post routes readers to one money page and one free tool (slug from free-tools.ts). */
 const BLOG_LINKS: Record<string, PostLinks> = {
+  'runmypg-features-guide-pg-owners': {
+    solution: { href: '/pg-management-software', label: 'PG management software' },
+    tool: 'pg-profit-calculator',
+  },
+  'set-up-pg-on-runmypg-first-evening': {
+    solution: { href: '/room-and-bed-management', label: 'Room and bed management' },
+    tool: 'pg-admission-form-generator',
+  },
+  'pg-part-payments-receipts-late-fees': {
+    solution: { href: '/pg-rent-collection-software', label: 'PG rent collection software' },
+    tool: 'pg-rent-receipt-generator',
+  },
+  'pg-enquiry-tracker-fill-beds-faster': {
+    solution: { href: '/room-and-bed-management', label: 'See vacant beds at a glance' },
+    tool: 'pg-whatsapp-message-generator',
+  },
+  'pg-tenant-documents-transfer-move-out': {
+    solution: { href: '/tenant-management-software', label: 'Tenant management software' },
+    tool: 'pg-deposit-settlement-calculator',
+  },
+  'pg-caretaker-staff-salary-expenses-profit': {
+    solution: { href: '/hostel-management-software', label: 'Hostel management software' },
+    tool: 'pg-profit-calculator',
+  },
   'how-to-manage-pg-tenants-collect-rent-india-2026': {
     solution: { href: '/pg-rent-collection-software', label: 'PG rent collection software' },
     tool: 'pg-whatsapp-message-generator',
