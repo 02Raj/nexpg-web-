@@ -1,4 +1,6 @@
 .page {
+  /* The platform has no global --brand; match btnPrimary's fallback so brand-coloured buttons stay visible. */
+  --brand: #1e3a8a;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -461,6 +463,10 @@
 .mailBtn {
   background: var(--brand);
   color: #fff;
+}
+
+.mailBtn:not(:disabled):hover {
+  background: #172e6e;
 }
 
 .waBtn:disabled,
