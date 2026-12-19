@@ -1,4 +1,4 @@
-import { isPublicTrackedPath, pixelEnvironmentOk, trackCompleteRegistration, trackPageView } from '@/lib/meta-pixel';
+import { isPixelHost, isPublicTrackedPath, pixelEnvironmentOk, trackCompleteRegistration, trackPageView } from '@/lib/meta-pixel';
 
 describe('isPublicTrackedPath', () => {
   it.each(['/', '/signup', '/login', '/blog', '/blog/pg-rent-collection', '/cities/kota', '/free-tools/pg-profit-calculator', '/pg-management-software', '/privacy'])(
@@ -24,4 +24,15 @@ describe('outside production', () => {
     expect((window as unknown as { fbq?: unknown }).fbq).toBeUndefined();
     expect(document.querySelector('script[src*="fbevents"]')).toBeNull();
   });
+});
+
+describe('isPixelHost', () => {
+  it.each(['www.runmypg.in', 'runmypg.in', 'WWW.RUNMYPG.IN'])('allows the live site %s', (host) => {
+    expect(isPixelHost(host)).toBe(true);
+  });
+
+  it.each(['localhost', '127.0.0.1', 'nexpg-web-git-main.vercel.app', 'nexpg-web.vercel.app', 'app.runmypg.in', 'staging.runmypg.in', 'evil-runmypg.in', 'runmypg.in.evil.com', ''])(
+    'never allows %s',
+    (host) => expect(isPixelHost(host)).toBe(false),
+  );
 });

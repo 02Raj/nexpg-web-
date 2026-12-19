@@ -57,21 +57,22 @@ export function isPublicTrackedPath(pathname: string | null | undefined): boolea
   return PUBLIC_PREFIXES.some((p) => path === p.replace(/\/$/, '') || path.startsWith(p.endsWith('/') ? p : `${p}/`));
 }
 
-function bareHost(host: string) {
-  return host.toLowerCase().replace(/^www\./, '');
+/**
+ * The only hosts the Pixel may run on. Fixed in code on purpose: NEXT_PUBLIC_SITE_URL has shipped as
+ * localhost in production builds, so an env value must never widen (or break) this list.
+ * localhost, *.vercel.app previews and every other domain are always excluded.
+ */
+const PIXEL_HOSTS = new Set(['www.runmypg.in', 'runmypg.in']);
+
+export function isPixelHost(hostname: string): boolean {
+  return PIXEL_HOSTS.has(hostname.trim().toLowerCase().replace(/\.$/, ''));
 }
 
-/** Production build, Pixel ID present, and running on the configured public site host. */
+/** Production build, Pixel ID present, and running on the live site (never localhost or previews). */
 export function pixelEnvironmentOk(): boolean {
   if (typeof window === 'undefined') return false;
   if (process.env.NODE_ENV !== 'production' || !/^\d{6,20}$/.test(META_PIXEL_ID)) return false;
-  try {
-    const site = process.env.NEXT_PUBLIC_SITE_URL;
-    if (!site) return false;
-    return bareHost(new URL(site).hostname) === bareHost(window.location.hostname);
-  } catch {
-    return false;
-  }
+  return isPixelHost(window.location.hostname);
 }
 
 export function pixelAllowed(): boolean {
