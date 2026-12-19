@@ -127,7 +127,9 @@ export function trackPageView(pathname: string) {
     const fbq = ensurePixel();
     if (!fbq) return;
     lastPageViewPath = pathname;
-    fbq('track', 'PageView');
+    // trackSingle, not track: fbevents silently drops a second fbq('track','PageView') in one page load
+    // when pushState tracking is off, so client-side route changes would never reach Meta.
+    fbq('trackSingle', META_PIXEL_ID, 'PageView');
   } catch {
     // ignore
   }
@@ -201,7 +203,7 @@ export function trackCompleteRegistration(eventId: string, method: 'email' | 'go
         const fbq = ensurePixel();
         if (!fbq) return;
         markSent(eventId);
-        fbq('track', 'CompleteRegistration', { content_name: 'Owner account', status: true, registration_method: method }, { eventID: eventId });
+        fbq('trackSingle', META_PIXEL_ID, 'CompleteRegistration', { content_name: 'Owner account', status: true, registration_method: method }, { eventID: eventId });
       } catch {
         // ignore
       }
