@@ -33,14 +33,15 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     heading: 'Processors',
     paragraphs: [
       'Hosting, authentication and database currently run on our cloud providers. They process data on our instructions, not as a public directory of your tenants.',
+      'Meta Platforms (Facebook and Instagram ads): only if you allow Optional cookies, the Meta Pixel on our public pages tells Meta that a page was viewed or that a new account was created, so we can measure our ads. Meta receives the page address, browser details and its own cookie or ad click ID. We do not send your name, email, phone, PG details, tenant data or payments to Meta, and the Pixel never runs inside the owner console. Meta’s own privacy policy applies to the data it receives.',
       'WhatsApp and email are third-party networks. If you contact us there, those providers’ terms also apply to the message in transit.',
     ],
   },
   {
     heading: 'Cookies',
     paragraphs: [
-      'We use strictly necessary cookies or similar storage so you stay signed in and so the site remembers cookie choices you make. We do not run advertising pixels on the marketing site today.',
-      'If you allow optional analytics, we store a browser ID, visited page path, visit times, and ad tags such as UTM parameters or fbclid. The platform admin can see this activity and your account name when you are signed in. We do not store IP addresses in the analytics tables.',
+      'We use strictly necessary cookies or similar storage so you stay signed in and so the site remembers cookie choices you make. We load the Meta Pixel (an advertising measurement tool) only on public pages and only after you allow Optional cookies.',
+      'If you allow optional analytics, we store a browser ID, visited page path, visit times, and ad tags such as UTM parameters or fbclid. The platform admin can see this activity and your account name when you are signed in. We do not store IP addresses in the analytics tables. Meta, if the Pixel runs, receives your IP address and browser details under its own policy.',
       'You can review choices on the Cookie preferences page. Turning off necessary storage will stop login from working.',
     ],
   },
@@ -171,7 +172,7 @@ export const COOKIE_SECTIONS: LegalSection[] = [
   {
     heading: 'Optional',
     paragraphs: [
-      'With Optional on, our first-party analytics records a browser ID, page path, visit times, and any ad tags in the URL for admin activity reports. Signed-in visits can be linked to your owner account. Tracking stops when you turn Optional off. We do not load third-party analytics or ads on the marketing site.',
+      'With Optional on, our first-party analytics records a browser ID, page path, visit times, and any ad tags in the URL for admin activity reports. Signed-in visits can be linked to your owner account. Optional also turns on the Meta Pixel on public pages (never in the owner console). It reports page views and new account sign-ups to Meta so we can measure Facebook and Instagram ads; it does not receive your name, email, phone, PG or tenant data. Tracking stops when you turn Optional off.',
     ],
   },
   {

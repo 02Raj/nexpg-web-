@@ -2,6 +2,7 @@
 
 import { env } from '@/lib/env';
 import { getAttribution } from '@/lib/attribution';
+import { registrationEventId, trackCompleteRegistration } from '@/lib/meta-pixel';
 import { getSupabase } from '@/lib/supabase/client';
 import type { Session, User } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -119,8 +120,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           },
         });
         if (error) throw error;
-        if (data.session) return 'signed_in';
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return 'exists';
+        // Meta CompleteRegistration only for an account created just now (not a repeat signup of an
+        // unconfirmed email). Fire-and-forget: never blocks or fails the signup.
+        const created = data.user?.created_at ? Date.parse(data.user.created_at) : NaN;
+        if (data.user && Date.now() - created < 10 * 60 * 1000) {
+          const userId = data.user.id;
+          void registrationEventId(userId).then((id) => id && trackCompleteRegistration(id, 'email'));
+        }
+        if (data.session) return 'signed_in';
         return 'confirm';
       },
       resendConfirmation: async (email) => {

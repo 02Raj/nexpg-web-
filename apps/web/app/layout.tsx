@@ -4,6 +4,7 @@ import { QueryProvider } from '@/providers/QueryProvider';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { ToastViewport } from '@/components/ToastViewport';
 import { VisitTracker } from '@/components/VisitTracker';
+import { MetaPixel } from '@/components/MetaPixel';
 import { CookieBanner } from '@/components/marketing/CookieBanner';
 import type { Metadata, Viewport } from 'next';
 import {
@@ -101,6 +102,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <QueryProvider>
           <AuthProvider>
             <VisitTracker />
+            <MetaPixel />
             {children}
             <CookieBanner />
             <ToastViewport />

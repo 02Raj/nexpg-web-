@@ -20,7 +20,7 @@ export function CookieBanner() {
   return (
     <div className={c.bar} role="dialog" aria-label="Cookie choices">
       <p className={c.text}>
-        We use necessary cookies so login works. Optional analytics stay off until you allow them.{' '}
+        We use necessary cookies so login works. Optional analytics and Meta ad measurement stay off until you allow them.{' '}
         <Link href="/cookies">Cookie policy</Link>
       </p>
       <div className={c.actions}>

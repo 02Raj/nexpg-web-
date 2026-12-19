@@ -57,13 +57,3 @@ export function getAttribution(): AttributionData | null {
     return null;
   }
 }
-
-/** Fire Meta Pixel event if fbq is loaded on the page. */
-export function trackMetaPixelEvent(event: 'Lead' | 'CompleteRegistration', params?: Record<string, unknown>) {
-  if (typeof window === 'undefined') return;
-  if (!readCookieConsent().optional) return;
-  const fbq = (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq;
-  if (typeof fbq === 'function') {
-    fbq('track', event, params);
-  }
-}

@@ -3,6 +3,7 @@
 import { Field } from '@/components/Field';
 import { PageSkeleton } from '@/components/Loading';
 import { sanitizeAuthNext } from '@/lib/auth-redirect';
+import { claimOAuthRegistration } from '@/lib/meta-pixel';
 import { rpcMessage } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase/client';
 import { toast } from '@/lib/toast';
@@ -94,6 +95,8 @@ export default function AuthCallbackPage() {
       const { data } = await supabase.auth.getSession();
       if (data.session) {
         void fetch('/api/auth/welcome', { method: 'POST', keepalive: true }).catch(() => {});
+        // Meta CompleteRegistration for a brand-new Google account (server decides, once per account).
+        claimOAuthRegistration();
         router.replace(target);
         return;
       }

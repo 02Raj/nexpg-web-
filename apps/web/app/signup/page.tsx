@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { sanitizeAuthNext } from '@/lib/auth-redirect';
-import { captureAttribution, trackMetaPixelEvent } from '@/lib/attribution';
+import { captureAttribution } from '@/lib/attribution';
 import styles from '../auth.module.css';
 
 function GoogleIcon() {
@@ -111,7 +111,6 @@ export default function SignupPage() {
         setDone('exists');
         return;
       }
-      trackMetaPixelEvent('CompleteRegistration', { content_name: pgName });
       if (result === 'signed_in') {
         // Email confirmation is off: there is a session, so the welcome email can go now.
         void fetch('/api/auth/welcome', { method: 'POST', keepalive: true }).catch(() => {});

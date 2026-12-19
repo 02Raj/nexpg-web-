@@ -24,8 +24,8 @@ export function CookiePreferences() {
       <label className={p.row}>
         <input type="checkbox" checked={optional} onChange={(e) => { setOptional(e.target.checked); setSaved(false); }} />
         <span>
-          <strong>Optional analytics</strong>
-          <span className={p.hint}>Off by default. When enabled, we record a browser ID, page path, visit times and ad tags in the URL for the admin portal. Signed-in visits can show your owner account. We do not store IP addresses in analytics.</span>
+          <strong>Optional analytics &amp; ad measurement</strong>
+          <span className={p.hint}>Off by default. When enabled, we record a browser ID, page path, visit times and ad tags in the URL for the admin portal. Signed-in visits can show your owner account. We do not store IP addresses in analytics. This also turns on the Meta Pixel on public pages to measure our Facebook and Instagram ads (page views and new sign-ups only, never your PG or tenant data).</span>
         </span>
       </label>
       <button
