@@ -11,6 +11,7 @@
     "./reminder": "./src/reminder.ts",
     "./operations": "./src/operations.ts",
     "./receipt": "./src/receipt.ts",
+    "./money-docs": "./src/money-docs.ts",
     "./frontdesk": "./src/frontdesk.ts",
     "./feedback": "./src/feedback.ts",
     "./owner-checkin": "./src/owner-checkin.ts"

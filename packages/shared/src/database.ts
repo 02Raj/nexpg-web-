@@ -32,6 +32,10 @@ export type Building = {
   late_fee_amount?: number;
   late_fee_cap?: number | null;
   late_fee_since?: string | null;
+  /** Where tenants pay rent by UPI (migration 20261223100000). */
+  upi_id?: string | null;
+  /** Name shown on the pay page; defaults to the PG name. */
+  upi_payee_name?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -75,6 +79,8 @@ export type Tenant = {
   updated_at: string;
 };
 
+export type DepositDeduction = { label: string; amount: number };
+
 export type SecurityDeposit = {
   id: string;
   owner_id: string;
@@ -83,6 +89,12 @@ export type SecurityDeposit = {
   amount: number;
   status: SecurityStatus;
   refunded_at: string | null;
+  /** Settlement details (migration 20261223100000). */
+  received_on?: string | null;
+  deductions?: DepositDeduction[];
+  refund_amount?: number | null;
+  refund_mode?: PaymentMode | null;
+  settlement_note?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -99,6 +111,8 @@ export type MonthlyInvoice = {
   payment_mode: PaymentMode | null;
   paid_at: string | null;
   late_fee_waived?: boolean;
+  /** Public pay-page token (migration 20261223100000). */
+  pay_token?: string;
   /** Money received so far; a part-paid bill stays 'pending' (migration 20261216100000). */
   amount_paid?: number;
   created_at: string;
@@ -551,6 +565,23 @@ export type Database = {
         Returns: undefined;
       };
       rpc_mark_security_refunded: { Args: { p_deposit_id: string }; Returns: undefined };
+      rpc_settle_security_deposit: {
+        Args: { p_deposit_id: string; p_deductions: DepositDeduction[]; p_refund_mode: PaymentMode | null; p_note: string | null };
+        Returns: SecurityDeposit;
+      };
+      rpc_pay_page: {
+        Args: { p_token: string };
+        Returns: {
+          building_name: string;
+          upi_id: string | null;
+          upi_payee_name: string;
+          tenant_first_name: string;
+          billing_period: string;
+          bill_amount: number;
+          balance_due: number;
+          status: string;
+        }[];
+      };
       rpc_generate_invoices: { Args: { p_building_id: string }; Returns: number };
       rpc_maybe_generate_invoices: { Args: { p_building_id: string }; Returns: number };
       rpc_apply_late_fees: { Args: { p_building_id: string }; Returns: number };

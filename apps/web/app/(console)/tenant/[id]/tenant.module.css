@@ -320,6 +320,7 @@
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
+  text-decoration: none;
 }
 
 .quickBtn:hover {
@@ -373,4 +374,31 @@
   .history li {
     grid-template-columns: 1fr auto;
   }
+}
+
+.depNote {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.depLink {
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.depLink:hover {
+  border-color: var(--green);
+  color: var(--green);
 }

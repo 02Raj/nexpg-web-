@@ -9,7 +9,7 @@ const createJestConfig = nextJest({
 const config: Config = {
   rootDir: '.',
   testEnvironment: 'node',
-  testMatch: ['<rootDir>/__tests__/server/**/*.test.ts'],
+  testMatch: ['<rootDir>/__tests__/server/**/*.test.ts', '<rootDir>/__tests__/server/**/*.test.tsx'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },

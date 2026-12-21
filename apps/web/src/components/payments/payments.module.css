@@ -329,3 +329,19 @@
   background: var(--green);
   color: #fff;
 }
+
+/* Deposit settlement */
+.deductRow {
+  display: grid;
+  grid-template-columns: 1fr 110px auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 12px;
+}

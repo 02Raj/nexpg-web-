@@ -3,7 +3,6 @@
 import {
   addRoomWithBeds,
   fetchRefundDue,
-  markSecurityRefunded,
   updateBillingDate,
   updateBuildingLogo,
   uploadImageFile,
@@ -11,6 +10,7 @@ import {
 import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { LateFeeSettings } from '@/components/LateFeeSettings';
+import { UpiSettings } from '@/components/UpiSettings';
 import { NoBuilding } from '@/components/NoBuilding';
 import { formatBuildingLocation } from '@/lib/locations';
 import { inr, rpcMessage } from '@/lib/format';
@@ -81,16 +81,6 @@ export default function MorePage() {
       queryClient.invalidateQueries({ queryKey: keys.dashboard(building!.id) });
     },
     onError: (err) => toast.error(rpcMessage(err, 'Could not add room')),
-  });
-
-  const refund = useMutation({
-    mutationFn: (id: string) => markSecurityRefunded(id),
-    onSuccess: () => {
-      toast.success('Security deposit marked as refunded.');
-      queryClient.invalidateQueries({ queryKey: ['refunds', building?.id] });
-      queryClient.invalidateQueries({ queryKey: keys.dashboard(building!.id) });
-    },
-    onError: (err) => toast.error(rpcMessage(err, 'Could not update refund')),
   });
 
   useToastOnError(refunds.error, 'Could not load refunds');
@@ -170,6 +160,8 @@ export default function MorePage() {
           />
         </section>
 
+        <UpiSettings building={building} />
+
         <LateFeeSettings building={building} />
 
         <section className="panel">
@@ -199,7 +191,7 @@ export default function MorePage() {
 
       <section className="panel">
         <h2 className="panelTitle">Security refund due</h2>
-        <p className="panelMuted">After vacate — never mixed with rent invoices.</p>
+        <p className="panelMuted">After vacate — never mixed with rent invoices. Settle each one with any deductions to send a settlement slip.</p>
         {(refunds.data ?? []).length === 0 ? (
           <p className={styles.inlineOk}>All clear — no security refunds pending.</p>
         ) : (
@@ -218,9 +210,9 @@ export default function MorePage() {
                     <td className={styles.rName}>{d.tenant_name}</td>
                     <td className={styles.rAmt}>{inr(d.amount)}</td>
                     <td>
-                      <button type="button" onClick={() => refund.mutate(d.id)} className={styles.refundBtn}>
-                        Mark refunded
-                      </button>
+                      <Link href={`/tenant/${d.tenant_id}#deposit`} className={styles.refundBtn}>
+                        Settle deposit
+                      </Link>
                     </td>
                   </tr>
                 ))}

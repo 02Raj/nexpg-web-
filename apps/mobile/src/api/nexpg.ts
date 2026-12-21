@@ -3,6 +3,7 @@ import { todayIST } from '@/lib/format';
 import { addMonths, monthlyProfit, type LateFeeRules } from '@nexpg/shared/operations';
 import type {
   Bed,
+  DepositDeduction,
   Building,
   BuildingStaff,
   Expense,
@@ -238,6 +239,46 @@ export async function markInvoicePaid(invoiceId: string, mode: 'upi' | 'bank' | 
     p_payment_mode: mode,
   });
   if (error) throw error;
+}
+
+/** Settle a refund-due deposit with itemised deductions; refund = deposit − deductions. */
+export async function settleSecurityDeposit(input: {
+  depositId: string;
+  deductions: DepositDeduction[];
+  refundMode: PaymentMode | null;
+  note: string | null;
+}) {
+  const { data, error } = await supabase.rpc('rpc_settle_security_deposit', {
+    p_deposit_id: input.depositId,
+    p_deductions: input.deductions,
+    p_refund_mode: input.refundMode,
+    p_note: input.note,
+  });
+  if (error) throw error;
+  return data as unknown as SecurityDeposit;
+}
+
+/** UPI details tenants pay rent to; null clears them. */
+export async function updateBuildingUpi(buildingId: string, upiId: string | null, payeeName: string | null) {
+  const { data, error } = await supabase
+    .from('pg_buildings')
+    .update({ upi_id: upiId, upi_payee_name: payeeName })
+    .eq('id', buildingId)
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data as Building;
+}
+
+/** All payments for one tenant (for the account statement). */
+export async function fetchTenantPayments(tenantId: string) {
+  const { data, error } = await supabase
+    .from('invoice_payments')
+    .select('*')
+    .eq('tenant_id', tenantId)
+    .order('created_at', { ascending: false });
+  if (error) return [] as InvoicePayment[];
+  return (data ?? []) as InvoicePayment[];
 }
 
 export async function markSecurityRefunded(depositId: string) {

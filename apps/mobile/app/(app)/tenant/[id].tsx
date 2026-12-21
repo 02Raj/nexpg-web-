@@ -2,7 +2,7 @@ import {
   balanceOf,
   fetchOccupancy,
   fetchTenantDetail,
-  markSecurityRefunded,
+  fetchTenantPayments,
   recordPayment,
   setMoveOut,
   transferTenant,
@@ -16,6 +16,8 @@ import { ErrorText } from '@/components/ErrorText';
 import { LoadingState } from '@/components/LoadingState';
 import { Screen } from '@/components/Screen';
 import { SecurityChip } from '@/components/SecurityChip';
+import { SettleDepositSheet } from '@/components/SettleDepositSheet';
+import { billPayUrl, buildStatement, depositReceiptText, settlementText, statementText, whatsAppUrl } from '@nexpg/shared/money-docs';
 import { TenantDocuments } from '@/components/TenantDocuments';
 import { inrExact, prettyDate, rpcMessage } from '@/lib/format';
 import { keys, queryClient } from '@/lib/query';
@@ -25,7 +27,7 @@ import { fonts } from '@/theme/fonts';
 import { type } from '@/theme/type';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 
 export default function TenantProfileScreen() {
@@ -38,9 +40,17 @@ export default function TenantProfileScreen() {
     enabled: Boolean(id),
   });
 
+  const payments = useQuery({
+    queryKey: ['tenant-payments', id],
+    queryFn: () => fetchTenantPayments(id),
+    enabled: Boolean(id) && isOwner,
+  });
+
   const invalidate = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: keys.tenant(id) }),
+      queryClient.invalidateQueries({ queryKey: ['tenant-payments', id] }),
+      queryClient.invalidateQueries({ queryKey: ['refunds', building?.id] }),
       queryClient.invalidateQueries({ queryKey: keys.dashboard(building?.id ?? '') }),
       queryClient.invalidateQueries({ queryKey: keys.occupancy(building?.id ?? '') }),
       queryClient.invalidateQueries({ queryKey: ['invoices', building?.id ?? ''] }),
@@ -49,6 +59,7 @@ export default function TenantProfileScreen() {
 
   const [showMove, setShowMove] = useState(false);
   const [showLeave, setShowLeave] = useState(false);
+  const [showSettle, setShowSettle] = useState(false);
   const beds = useQuery({
     queryKey: keys.occupancy(building?.id ?? ''),
     queryFn: () => fetchOccupancy(building!.id),
@@ -80,11 +91,6 @@ export default function TenantProfileScreen() {
     },
   });
 
-  const refund = useMutation({
-    mutationFn: (depositId: string) => markSecurityRefunded(depositId),
-    onSuccess: invalidate,
-  });
-
   const pay = useMutation({
     mutationFn: ({ invoiceId, amount, mode }: { invoiceId: string; amount: number; mode: PaymentMode }) =>
       recordPayment({ invoiceId, amount, mode }),
@@ -103,6 +109,57 @@ export default function TenantProfileScreen() {
   }
 
   const { tenant, deposit, invoices, bedLabel } = q.data;
+
+  const buildingName = building?.name ?? 'PG';
+  /** WhatsApp when the number is a valid Indian mobile; otherwise the share sheet. */
+  const sendText = (text: string) => {
+    const url = whatsAppUrl(tenant.phone, text);
+    if (url) void Linking.openURL(url);
+    else void Share.share({ message: text });
+  };
+  const sendStatement = () => {
+    const st = buildStatement(invoices, payments.data ?? []);
+    const pending = invoices.filter((i) => i.status === 'pending');
+    sendText(
+      statementText({
+        buildingName,
+        tenantName: tenant.full_name,
+        bedLabel,
+        asOf: todayIST(),
+        statement: st,
+        deposit,
+        payUrl: pending.length === 1 ? billPayUrl(building, pending[0]) : null,
+      }),
+    );
+  };
+  const sendDepositDoc = () => {
+    if (!deposit) return;
+    if (deposit.status === 'refunded') {
+      sendText(
+        settlementText({
+          buildingName,
+          tenantName: tenant.full_name,
+          bedLabel,
+          amount: Number(deposit.amount),
+          deductions: deposit.deductions ?? [],
+          refundAmount: deposit.refund_amount,
+          refundMode: deposit.refund_mode,
+          refundedOn: deposit.refunded_at,
+          note: deposit.settlement_note,
+        }),
+      );
+    } else {
+      sendText(
+        depositReceiptText({
+          buildingName,
+          tenantName: tenant.full_name,
+          bedLabel,
+          amount: Number(deposit.amount),
+          receivedOn: deposit.received_on ?? tenant.join_date,
+        }),
+      );
+    }
+  };
 
   const confirmVacate = () => {
     Alert.alert(
@@ -156,16 +213,26 @@ export default function TenantProfileScreen() {
           {deposit ? <SecurityChip status={deposit.status} /> : null}
         </View>
         <Text style={type.amount}>{inrExact(deposit?.amount ?? 0)}</Text>
+        {deposit?.status === 'refunded' ? (
+          <Text style={type.small}>
+            Refunded {inrExact(Number(deposit.refund_amount ?? deposit.amount))}
+            {deposit.refunded_at ? ` on ${prettyDate(deposit.refunded_at.slice(0, 10))}` : ''}
+            {(deposit.deductions ?? []).length ? ` · ${(deposit.deductions ?? []).length} deduction(s)` : ''}
+          </Text>
+        ) : null}
         {deposit?.status === 'refund_due' ? (
+          <Button label="Settle deposit" variant="secondary" onPress={() => setShowSettle(true)} style={{ marginTop: 12 }} />
+        ) : deposit && Number(deposit.amount) > 0 ? (
           <Button
-            label={refund.isPending ? 'Saving…' : 'Mark refunded'}
-            variant="secondary"
-            onPress={() => refund.mutate(deposit.id)}
-            disabled={refund.isPending}
-            style={{ marginTop: 12 }}
+            label={deposit.status === 'refunded' ? 'Send settlement slip' : 'Send deposit receipt'}
+            variant="ghost"
+            onPress={sendDepositDoc}
+            style={{ marginTop: 8 }}
           />
         ) : null}
       </View>
+
+      <Button label="Send account statement" variant="secondary" onPress={sendStatement} style={{ marginTop: 14 }} />
 
       <Text style={[type.section, { marginTop: 22, marginBottom: 10 }]}>Bills</Text>
       {invoices.length === 0 ? (
@@ -216,8 +283,8 @@ export default function TenantProfileScreen() {
       ) : null}
       <ErrorText
         message={
-          vacate.error || refund.error || pay.error || move.error || leave.error
-            ? rpcMessage(vacate.error || refund.error || pay.error || move.error || leave.error)
+          vacate.error || pay.error || move.error || leave.error
+            ? rpcMessage(vacate.error || pay.error || move.error || leave.error)
             : null
         }
       />
@@ -257,6 +324,18 @@ export default function TenantProfileScreen() {
             </View>
           </View>
         </Modal>
+      ) : null}
+
+      {showSettle && deposit ? (
+        <SettleDepositSheet
+          deposit={deposit}
+          tenantName={tenant.full_name}
+          tenantPhone={tenant.phone}
+          bedLabel={bedLabel}
+          buildingName={buildingName}
+          onClose={() => setShowSettle(false)}
+          onDone={invalidate}
+        />
       ) : null}
 
       {showLeave ? (

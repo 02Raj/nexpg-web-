@@ -9,6 +9,8 @@ const DISALLOW = [
   '/guests',
   '/reports',
   '/tenant/',
+  '/pay/',
+  '/statement/',
   '/tenants',
   '/tickets',
   '/tools',

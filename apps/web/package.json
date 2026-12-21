@@ -16,13 +16,14 @@
   "dependencies": {
     "@nexpg/shared": "*",
     "@supabase/ssr": "^0.8.0",
-    "server-only": "^0.0.1",
     "@supabase/supabase-js": "^2.109.0",
     "@tanstack/react-query": "^5.102.8",
     "lucide-react": "^1.39.0",
     "next": "^15.5.4",
+    "qrcode": "^1.5.4",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.1",
@@ -30,6 +31,7 @@
     "@testing-library/react": "^16.3.3",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.15.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "eslint": "^9.28.0",

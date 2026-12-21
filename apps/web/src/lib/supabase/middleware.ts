@@ -18,6 +18,7 @@ const PUBLIC_PREFIXES = [
   '/demo',
   '/pricing',
   '/features',
+  '/pay',
 ];
 
 function isPublicMarketingPath(pathname: string) {

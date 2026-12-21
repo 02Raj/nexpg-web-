@@ -1,11 +1,11 @@
 -- First-party, anonymous visitor IDs and short-lived web sessions. No IP or user agent is stored.
-create table public.platform_visitors (
+create table if not exists public.platform_visitors (
   id uuid primary key,
   first_seen_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now()
 );
 
-create table public.platform_visit_sessions (
+create table if not exists public.platform_visit_sessions (
   id uuid primary key,
   visitor_id uuid not null references public.platform_visitors(id) on delete cascade,
   owner_id uuid references public.owner_profiles(id) on delete set null,
@@ -15,7 +15,7 @@ create table public.platform_visit_sessions (
   page_views integer not null default 1
 );
 
-create table public.platform_visit_days (
+create table if not exists public.platform_visit_days (
   visitor_id uuid not null references public.platform_visitors(id) on delete cascade,
   visit_day date not null,
   last_seen_at timestamptz not null default now(),

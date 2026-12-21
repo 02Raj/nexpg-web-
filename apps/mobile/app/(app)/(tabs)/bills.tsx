@@ -28,6 +28,7 @@ import * as Haptics from 'expo-haptics';
 import { Alert, Modal, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Linking } from 'react-native';
 import { rentReminderUrl } from '@nexpg/shared/reminder';
+import { billPayUrl } from '@nexpg/shared/money-docs';
 import { useEffect, useState } from 'react';
 
 export default function BillsScreen() {
@@ -244,9 +245,9 @@ export default function BillsScreen() {
               onPress={() => setChargeModal({ id: inv.id, tenantName: inv.tenant?.full_name ?? 'Tenant' })}
             />
           </View>
-          {inv.tenant?.phone && rentReminderUrl({ phone: inv.tenant.phone, tenantName: inv.tenant.full_name, amount: balanceOf(inv), period, buildingName: building.name }) ? (
+          {inv.tenant?.phone && rentReminderUrl({ phone: inv.tenant.phone, tenantName: inv.tenant.full_name, amount: balanceOf(inv), period: inv.billing_period.slice(0, 10), buildingName: building.name, payUrl: billPayUrl(building, inv), upiId: building.upi_id }) ? (
             <Button label="Remind on WhatsApp" variant="secondary" style={{ marginTop: 6 }} onPress={() => {
-              const url = rentReminderUrl({ phone: inv.tenant!.phone, tenantName: inv.tenant!.full_name, amount: balanceOf(inv), period, buildingName: building.name });
+              const url = rentReminderUrl({ phone: inv.tenant!.phone, tenantName: inv.tenant!.full_name, amount: balanceOf(inv), period: inv.billing_period.slice(0, 10), buildingName: building.name, payUrl: billPayUrl(building, inv), upiId: building.upi_id });
               if (url) void Linking.openURL(url);
             }} />
           ) : null}

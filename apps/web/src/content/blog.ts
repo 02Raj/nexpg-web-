@@ -1,5 +1,6 @@
 import { FEATURE_POSTS } from './blog-feature-posts';
 import { INTENT_POSTS } from './blog-intent-posts';
+import { RESEARCH_POSTS } from './blog-research-posts';
 
 export const BLOG_CATEGORIES = ['All', 'Guides', 'Operations', 'Rent & Bills'] as const;
 
@@ -21,6 +22,7 @@ export type BlogPost = {
 };
 
 export const BLOG_POSTS: BlogPost[] = [
+  ...RESEARCH_POSTS,
   ...FEATURE_POSTS,
   ...INTENT_POSTS,
   {
@@ -596,6 +598,9 @@ export function getRelatedPosts(slug: string, count = 3): BlogPost[] {
  * <title> must be ≤50 chars (so " | RunMyPG" fits in 60) and descriptions 120–158 chars.
  */
 const BLOG_SEO: Record<string, { title?: string; description?: string }> = {
+  'gst-on-pg-rent-india-20000-rule': { title: 'GST on PG Rent in India: ₹20,000 & 90-Day Rule' },
+  'pg-food-complaints-mess-cost-per-tenant': { title: 'PG Food Complaints: Fix the Mess, Keep Tenants' },
+  'pg-business-profit-per-bed-break-even': { title: 'PG Business Profit Per Bed: Break-Even Math' },
   'runmypg-features-guide-pg-owners': { title: 'RunMyPG Features: Complete Guide for PG Owners' },
   'set-up-pg-on-runmypg-first-evening': { title: 'Set Up Your PG on RunMyPG in One Evening' },
   'pg-part-payments-receipts-late-fees': { title: 'PG Part Payments, Rent Receipts & Late Fees' },
@@ -697,6 +702,18 @@ type PostLinks = { solution: { href: string; label: string }; tool: string };
 
 /** Every post routes readers to one money page and one free tool (slug from free-tools.ts). */
 const BLOG_LINKS: Record<string, PostLinks> = {
+  'gst-on-pg-rent-india-20000-rule': {
+    solution: { href: '/pg-rent-collection-software', label: 'Per-tenant bills and receipts' },
+    tool: 'pg-rent-receipt-generator',
+  },
+  'pg-food-complaints-mess-cost-per-tenant': {
+    solution: { href: '/pg-management-software', label: 'PG management software' },
+    tool: 'pg-profit-calculator',
+  },
+  'pg-business-profit-per-bed-break-even': {
+    solution: { href: '/room-and-bed-management', label: 'See filled and empty beds at a glance' },
+    tool: 'pg-profit-calculator',
+  },
   'runmypg-features-guide-pg-owners': {
     solution: { href: '/pg-management-software', label: 'PG management software' },
     tool: 'pg-profit-calculator',

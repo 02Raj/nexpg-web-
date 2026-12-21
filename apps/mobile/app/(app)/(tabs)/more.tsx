@@ -1,6 +1,7 @@
 import { fetchMyFeedback } from '@/api/feedback';
 import { unseenReplies } from '@nexpg/shared/feedback';
-import { addRoomWithBeds, fetchRefundDue, markSecurityRefunded, updateBillingDate } from '@/api/nexpg';
+import { addRoomWithBeds, fetchRefundDue, updateBillingDate, updateBuildingUpi } from '@/api/nexpg';
+import { normaliseUpiId } from '@nexpg/shared/money-docs';
 import { describeLateFee, lateFeeRulesOf } from '@nexpg/shared/operations';
 import { Button } from '@/components/Button';
 import { ErrorText } from '@/components/ErrorText';
@@ -15,7 +16,7 @@ import { fonts } from '@/theme/fonts';
 import { type } from '@/theme/type';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 export default function MoreScreen() {
@@ -26,6 +27,14 @@ export default function MoreScreen() {
   const [roomName, setRoomName] = useState('');
   const [beds, setBeds] = useState('2');
   const [msg, setMsg] = useState<string | null>(null);
+  const [upi, setUpi] = useState(building?.upi_id ?? '');
+  const [payee, setPayee] = useState(building?.upi_payee_name ?? '');
+  useEffect(() => {
+    setUpi(building?.upi_id ?? '');
+    setPayee(building?.upi_payee_name ?? '');
+  }, [building?.id, building?.upi_id, building?.upi_payee_name]);
+  const upiClean = upi.trim() ? normaliseUpiId(upi) : null;
+  const upiInvalid = upi.trim() !== '' && !upiClean;
 
   const myFeedback = useQuery({ queryKey: ['my-feedback'], queryFn: fetchMyFeedback });
   const replies = unseenReplies(myFeedback.data ?? []);
@@ -55,11 +64,11 @@ export default function MoreScreen() {
     },
   });
 
-  const refund = useMutation({
-    mutationFn: (id: string) => markSecurityRefunded(id),
+  const saveUpi = useMutation({
+    mutationFn: () => updateBuildingUpi(building!.id, upiClean, upiClean ? payee.trim().slice(0, 80) || null : null),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['refunds', building?.id] });
-      queryClient.invalidateQueries({ queryKey: keys.dashboard(building!.id) });
+      setMsg(upiClean ? 'UPI saved. Rent reminders now include a pay link.' : 'UPI removed from reminders.');
+      queryClient.invalidateQueries({ queryKey: keys.buildings });
     },
   });
 
@@ -131,6 +140,31 @@ export default function MoreScreen() {
 
       <View style={styles.hr} />
 
+      <Text style={type.section}>Rent by UPI</Text>
+      <Text style={[type.bodyMuted, { marginVertical: 8 }]}>
+        Add the UPI ID tenants should pay. WhatsApp rent reminders then carry a link that opens their UPI app with the amount filled in.
+      </Text>
+      <Field
+        label="UPI ID"
+        value={upi}
+        onChangeText={setUpi}
+        placeholder="yourname@okaxis"
+        autoCapitalize="none"
+        autoCorrect={false}
+        hint={upiInvalid ? 'Enter a UPI ID like name@bank' : undefined}
+      />
+      <View style={{ height: 10 }} />
+      <Field label="Name tenants see (optional)" value={payee} onChangeText={setPayee} placeholder={building.name} maxLength={80} />
+      <Button
+        label={saveUpi.isPending ? 'Saving…' : 'Save UPI'}
+        variant="ghost"
+        onPress={() => saveUpi.mutate()}
+        disabled={upiInvalid || saveUpi.isPending}
+        style={{ marginTop: 10 }}
+      />
+
+      <View style={styles.hr} />
+
       <Text style={type.section}>Add a room</Text>
       <View style={{ height: 10 }} />
       <Field label="Room name" value={roomName} onChangeText={setRoomName} placeholder="101" />
@@ -146,7 +180,7 @@ export default function MoreScreen() {
       <View style={styles.hr} />
 
       <Text style={type.section}>Security refund due</Text>
-      <Text style={[type.bodyMuted, { marginVertical: 8 }]}>Shown after a tenant vacates. Never mixed with rent invoices.</Text>
+      <Text style={[type.bodyMuted, { marginVertical: 8 }]}>Shown after a tenant vacates. Tap Settle to add any deductions and send the settlement slip.</Text>
       {(refunds.data ?? []).length === 0 ? (
         <Text style={type.small}>No refunds pending.</Text>
       ) : (
@@ -156,8 +190,8 @@ export default function MoreScreen() {
               <Text style={styles.rName}>{d.tenant_name}</Text>
               <Text style={styles.rAmt}>{inr(d.amount)}</Text>
             </View>
-            <Pressable onPress={() => refund.mutate(d.id)} style={styles.refundBtn}>
-              <Text style={styles.refundBtnText}>Mark refunded</Text>
+            <Pressable onPress={() => router.push(`/(app)/tenant/${d.tenant_id}`)} style={styles.refundBtn}>
+              <Text style={styles.refundBtnText}>Settle</Text>
             </Pressable>
           </View>
         ))
@@ -188,8 +222,8 @@ export default function MoreScreen() {
       <View style={{ height: 12 }} />
       <ErrorText
         message={
-          saveBilling.error || addRoom.error || refund.error
-            ? rpcMessage(saveBilling.error || addRoom.error || refund.error)
+          saveBilling.error || addRoom.error || saveUpi.error
+            ? rpcMessage(saveBilling.error || addRoom.error || saveUpi.error)
             : msg
         }
       />

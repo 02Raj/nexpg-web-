@@ -28,6 +28,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Receipt } from 'lucide-react';
 import { rentReminderUrl } from '@nexpg/shared/reminder';
+import { billPayUrl } from '@nexpg/shared/money-docs';
 import Link from 'next/link';
 import styles from './bills.module.css';
 
@@ -216,6 +217,8 @@ export default function BillsPage() {
                     amount: balanceOf(inv),
                     period: inv.billing_period,
                     buildingName: building.name,
+                    payUrl: billPayUrl(building, inv),
+                    upiId: building.upi_id,
                   })
                 : null;
               return (
