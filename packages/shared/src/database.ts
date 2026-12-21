@@ -390,6 +390,104 @@ export type OccupancyCell = Bed & {
   tenant?: (Pick<Tenant, 'id' | 'full_name' | 'monthly_rent'> & { move_out_on?: string | null }) | null;
 };
 
+export type MonidLeadTier = 'premium' | 'potential' | 'basic' | 'no_contact';
+export type MonidLeadStatus =
+  | 'new'
+  | 'contacted'
+  | 'interested'
+  | 'follow_up'
+  | 'demo_scheduled'
+  | 'signed_up'
+  | 'not_interested'
+  | 'invalid_contact';
+/** Website evidence or a manual admin check. Neither proves the number is registered on WhatsApp. */
+export type MonidWhatsappStatus = 'published_on_website' | 'confirmed_by_admin' | 'not_found';
+export type MonidSiteStatus = 'read' | 'fetch_failed' | 'parked' | 'aggregator' | 'no_website';
+
+export type MonidLead = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  job_id: string | null;
+  business_name: string;
+  category: string | null;
+  state: string | null;
+  city: string | null;
+  locality: string | null;
+  address: string | null;
+  phone_e164: string | null;
+  phone_key: string | null;
+  email: string | null;
+  emails: string[];
+  email_source_url: string | null;
+  whatsapp_status: MonidWhatsappStatus;
+  whatsapp_number: string | null;
+  whatsapp_source_url: string | null;
+  whatsapp_matches_listing: boolean | null;
+  website: string | null;
+  site_status: MonidSiteStatus | null;
+  maps_url: string | null;
+  place_id: string | null;
+  cid: string | null;
+  rating: number | null;
+  review_count: number | null;
+  tier: MonidLeadTier;
+  in_growth_leads: boolean;
+  status: MonidLeadStatus;
+  notes: string | null;
+  follow_up_on: string | null;
+  last_contacted_at: string | null;
+};
+
+export type MonidJobStatus = 'running' | 'completed' | 'cancelled' | 'failed' | 'limit_reached';
+export type MonidJobPhase = 'discover' | 'enrich_home' | 'enrich_contact' | 'finalize' | 'done';
+
+export type MonidSearchJob = {
+  id: string;
+  created_by: string | null;
+  created_by_email: string | null;
+  created_at: string;
+  updated_at: string;
+  finished_at: string | null;
+  filters: Record<string, unknown>;
+  result_limit: number;
+  status: MonidJobStatus;
+  phase: MonidJobPhase;
+  progress: Record<string, number>;
+  cursor: Record<string, unknown>;
+  cap_usd: number;
+  max_calls: number;
+  calls_used: number;
+  actual_cost_usd: number;
+  step_lock_until: string | null;
+  error: string | null;
+};
+
+export type MonidApiCall = {
+  id: string;
+  created_at: string;
+  job_id: string | null;
+  provider: string;
+  endpoint: string;
+  run_id: string | null;
+  http_status: number | null;
+  run_status: string | null;
+  provider_http_status: number | null;
+  estimated_cost_usd: number;
+  cost_usd: number;
+  result_count: number | null;
+  duration_ms: number | null;
+  error_code: string | null;
+};
+
+export type MonidSettings = {
+  id: boolean;
+  per_search_cap_usd: number;
+  daily_cap_usd: number;
+  max_calls_per_search: number;
+  updated_at: string;
+};
+
 type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
   Row: Row;
   Insert: Insert;
@@ -423,6 +521,10 @@ export type Database = {
       user_feedback: Table<UserFeedback, UserFeedbackInsert>;
       growth_leads: Table<GrowthLead>;
       growth_lead_city_cursor: Table<GrowthLeadCityCursor>;
+      monid_search_jobs: Table<MonidSearchJob>;
+      monid_leads: Table<MonidLead>;
+      monid_api_calls: Table<MonidApiCall>;
+      monid_settings: Table<MonidSettings>;
       platform_meta_leads: Table<PlatformMetaLead>;
       platform_marketing_settings: Table<PlatformMarketingSettings>;
     };

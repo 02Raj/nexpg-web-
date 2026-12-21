@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Activity, LayoutDashboard, Target, Mail, MessageSquare, Send, Smartphone, Users, Video } from 'lucide-react';
 import styles from './platform-shell.module.css';
-import { Megaphone } from 'lucide-react';
+import { Megaphone, Radar } from 'lucide-react';
 
 const NAV = [
   { href: '/platform/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -12,6 +12,7 @@ const NAV = [
   { href: '/platform/goals', label: 'Monetize goals', icon: Target },
   { href: '/platform/owners', label: 'PG owners', icon: Users },
   { href: '/platform/leads', label: 'Growth & Leads', icon: Send },
+  { href: '/platform/monid', label: 'Monid Lead Finder', icon: Radar },
   { href: '/platform/marketing', label: 'Marketing & Ads', icon: Megaphone },
   { href: '/platform/contact', label: 'Contact inbox', icon: Mail },
   { href: '/platform/feedback', label: 'Owner feedback', icon: MessageSquare },
