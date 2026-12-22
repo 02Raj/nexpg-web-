@@ -52,6 +52,7 @@ export default function TenantProfileScreen() {
       queryClient.invalidateQueries({ queryKey: ['tenant-payments', id] }),
       queryClient.invalidateQueries({ queryKey: ['refunds', building?.id] }),
       queryClient.invalidateQueries({ queryKey: keys.dashboard(building?.id ?? '') }),
+      queryClient.invalidateQueries({ queryKey: keys.profit(building?.id ?? '') }),
       queryClient.invalidateQueries({ queryKey: keys.occupancy(building?.id ?? '') }),
       queryClient.invalidateQueries({ queryKey: ['invoices', building?.id ?? ''] }),
       queryClient.invalidateQueries({ queryKey: ['invoice-payments', building?.id ?? ''] }),

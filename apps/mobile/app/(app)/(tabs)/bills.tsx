@@ -85,6 +85,7 @@ function PropertyBills({ building, period }: { building: Building; period: strin
       queryClient.invalidateQueries({ queryKey: ['invoice-charges', buildingId] }),
       queryClient.invalidateQueries({ queryKey: ['invoice-payments', buildingId] }),
       queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) }),
+      queryClient.invalidateQueries({ queryKey: keys.profit(buildingId) }),
     ]);
 
   /** Opens the Android share sheet (WhatsApp, SMS…) with the receipt text. */

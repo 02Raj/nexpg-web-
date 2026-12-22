@@ -62,6 +62,7 @@ export default function TenantPage() {
       queryClient.invalidateQueries({ queryKey: ['tenant-payments', id] }),
       queryClient.invalidateQueries({ queryKey: ['tenant-moves', id] }),
       queryClient.invalidateQueries({ queryKey: keys.dashboard(b) }),
+      queryClient.invalidateQueries({ queryKey: keys.profit(b) }),
       queryClient.invalidateQueries({ queryKey: keys.occupancy(b) }),
       queryClient.invalidateQueries({ queryKey: keys.tenants(b) }),
       queryClient.invalidateQueries({ queryKey: ['invoices', b] }),

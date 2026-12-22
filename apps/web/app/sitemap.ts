@@ -3,10 +3,12 @@ import { SITE_URL } from '@/lib/seo';
 import { getBlogPosts } from '@/content/blog';
 import { getCityGuides } from '@/content/cities';
 import { getSolutionPages } from '@/content/solutions';
+import { FEATURES_HUB, FEATURE_PAGES, featurePath } from '@/content/features';
 import { FREE_TOOLS, FREE_TOOLS_HUB } from '@/content/free-tools';
 
 /** Bump when marketing copy changes materially. Avoids a fresh lastmod on every deploy. */
 const CONTENT_UPDATED = new Date('2026-12-07');
+const FEATURES_UPDATED = new Date('2026-12-22');
 
 type Entry = MetadataRoute.Sitemap[number];
 
@@ -26,6 +28,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     entry('/', 1, 'weekly'),
     ...getSolutionPages().map((page) => entry(page.path, 0.9, 'weekly')),
+    entry(FEATURES_HUB.path, 0.9, 'monthly', FEATURES_UPDATED),
+    ...FEATURE_PAGES.map((page) => entry(featurePath(page.slug), 0.8, 'monthly', FEATURES_UPDATED)),
     entry('/pricing', 0.9, 'monthly'),
     entry('/trackmypg-alternative', 0.85, 'monthly'),
     entry('/demo', 0.85, 'monthly'),

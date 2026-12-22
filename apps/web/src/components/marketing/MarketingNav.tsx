@@ -6,7 +6,7 @@ import s from './marketing.module.css';
 
 const NAV_LINKS: { label: string; hash?: string; href?: string }[] = [
   { label: 'Live demo', hash: '#demo' },
-  { label: 'Product', hash: '#product' },
+  { label: 'Features', href: '/features' },
   { label: 'Pricing', href: '/pricing' },
   { label: 'Free tools', href: '/free-tools' },
   { label: 'Android app', href: '/download' },

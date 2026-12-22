@@ -73,6 +73,7 @@ function PropertyBills({ building, period }: { building: Building; period: strin
       queryClient.invalidateQueries({ queryKey: ['invoice-charges', buildingId] }),
       queryClient.invalidateQueries({ queryKey: ['invoice-payments', buildingId] }),
       queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) }),
+      queryClient.invalidateQueries({ queryKey: keys.profit(buildingId) }),
     ]);
 
   // Late fees are added on the server; run the check whenever Payments opens.

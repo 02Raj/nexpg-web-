@@ -69,7 +69,7 @@ export function MarketingFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/#features" className={s.footerLink}>
+                <Link href="/features" className={s.footerLink}>
                   Features
                 </Link>
               </li>

@@ -8,6 +8,7 @@ import { CONTACT, SHOW_PUBLIC_SUPPORT_PHONE } from '@/content/contact';
 import { MARKETING_FAQS } from '@/content/marketing';
 import { SOLUTION_PAGES } from '@/content/solutions';
 import { FREE_TOOLS, FREE_TOOLS_HUB } from '@/content/free-tools';
+import { FEATURES_HUB, FEATURE_PAGES, featurePath } from '@/content/features';
 import { CITY_GUIDES } from '@/content/cities';
 
 export const SITE_URL = 'https://www.runmypg.in';
@@ -86,6 +87,7 @@ export type GeoPage = { path: string; label: string; note: string };
 const CORE_PAGES: GeoPage[] = [
   { path: '/', label: 'Home', note: 'Product overview, Excel comparison, pricing and FAQ' },
   ...SOLUTION_PAGES.map((p) => ({ path: p.path, label: p.h1, note: p.description })),
+  { path: FEATURES_HUB.path, label: 'Features', note: FEATURES_HUB.description },
   { path: '/pricing', label: 'Pricing', note: 'Free plan with every feature, feature-by-feature table and what RunMyPG does not do' },
   { path: '/trackmypg-alternative', label: 'TrackMyPG alternative', note: 'What to compare when choosing PG software, and how RunMyPG works' },
   { path: FREE_TOOLS_HUB.path, label: 'Free PG owner tools', note: FREE_TOOLS_HUB.description },
@@ -101,6 +103,8 @@ const CORE_PAGES: GeoPage[] = [
 export const GEO_KEY_PAGES: GeoPage[] = CORE_PAGES;
 
 export const GEO_TOOL_PAGES: GeoPage[] = FREE_TOOLS.map((t) => ({ path: t.path, label: t.name, note: t.description }));
+
+export const GEO_FEATURE_PAGES: GeoPage[] = FEATURE_PAGES.map((f) => ({ path: featurePath(f.slug), label: f.name, note: f.card }));
 
 export const GEO_CITY_PAGES: GeoPage[] = CITY_GUIDES.map((c) => ({
   path: `/cities/${c.slug}`,
@@ -139,6 +143,9 @@ export function buildLlmsTxt(): string {
     '## Key pages',
     ...GEO_KEY_PAGES.map(link),
     '',
+    '## Feature guides',
+    ...GEO_FEATURE_PAGES.map(link),
+    '',
     '## Free tools (no signup)',
     ...GEO_TOOL_PAGES.map(link),
     '',
@@ -158,6 +165,9 @@ export function buildLlmsFullTxt(): string {
   const faqBlock = MARKETING_FAQS.map((f) => `### ${f.q}\n\n${f.a}\n`).join('\n');
   const solutionBlock = SOLUTION_PAGES.map(
     (p) => `### ${p.h1}\n\nURL: ${SITE_URL}${p.path}\n\n${p.lead}\n\n${p.faqs.map((f) => `- **${f.q}** ${f.a}`).join('\n')}\n`,
+  ).join('\n');
+  const featureBlock = FEATURE_PAGES.map(
+    (p) => `### ${p.name}\n\nURL: ${SITE_URL}${featurePath(p.slug)}\n\n${p.answer}\n\nLimits: ${p.limit}\n\n${p.faqs.map((f) => `- **${f.q}** ${f.a}`).join('\n')}\n`,
   ).join('\n');
   const toolBlock = FREE_TOOLS.map(
     (t) => `### ${t.name}\n\nURL: ${SITE_URL}${t.path}\n\n${t.description}\n\n${t.faqs.map((f) => `- **${f.q}** ${f.a}`).join('\n')}\n`,
@@ -200,6 +210,10 @@ ${faqBlock}
 ## Solution pages
 
 ${solutionBlock}
+
+## Feature guides
+
+${featureBlock}
 
 ## Free tools
 

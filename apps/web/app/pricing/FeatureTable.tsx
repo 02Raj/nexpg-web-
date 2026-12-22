@@ -1,6 +1,7 @@
 'use client';
 
 import { Check, ChevronDown, Minus } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import type { PricingFeature } from '@/content/pricing';
 import p from './pricing.module.css';
@@ -40,7 +41,9 @@ export function FeatureTable({ features }: { features: PricingFeature[] }) {
                 ) : null,
                 <tr key={f.name}>
                   <th scope="row">
-                    <span className={p.featName}>{f.name}</span>
+                    <Link href={f.href} className={p.featName}>
+                      {f.name}
+                    </Link>
                     <span className={p.featDetail}>{f.detail}</span>
                   </th>
                   <td className={p.colFree}>

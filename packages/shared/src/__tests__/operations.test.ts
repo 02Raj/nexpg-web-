@@ -34,6 +34,18 @@ describe('monthlyProfit', () => {
     expect(rows[0].profit).toBe(-900);
     expect(rows[2].profit).toBe(9000);
   });
+
+  it('counts part payments as collected and only the balance as pending', () => {
+    const [row] = monthlyProfit(
+      [
+        { billing_period: '2026-12-01', amount: 8500, status: 'pending', amount_paid: 4000 },
+        { billing_period: '2026-12-01', amount: 9000, status: 'paid', amount_paid: 9000 },
+        { billing_period: '2026-12-01', amount: 7000, status: 'pending', amount_paid: 0 },
+      ],
+      [{ spent_on: '2026-12-05', amount: 3000, category: 'groceries' }],
+    );
+    expect(row).toMatchObject({ collected: 13000, pending: 11500, expenses: 3000, profit: 10000 });
+  });
 });
 
 describe('month helpers', () => {
