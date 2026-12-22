@@ -84,7 +84,7 @@ export function PaymentDialog({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!invalid) save.mutate();
+              if (!invalid && !save.isPending) save.mutate();
             }}
           >
             <div className={s.billLine}>

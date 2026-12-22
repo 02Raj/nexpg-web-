@@ -61,6 +61,16 @@ export function billPayUrl(building: { upi_id?: string | null } | null | undefin
   return building?.upi_id && invoice.pay_token ? payPageUrl(invoice.pay_token) : null;
 }
 
+/** Match a resident by name or phone even when the phone number is formatted. */
+export function matchesBillTenant(tenant: { full_name: string; phone?: string | null } | null, search: string): boolean {
+  const query = search.trim().toLowerCase();
+  if (!query) return true;
+  if (!tenant) return false;
+  return tenant.full_name.toLowerCase().includes(query) ||
+    (/^\+?[\d\s()-]+$/.test(query) && /\d/.test(query) &&
+      (tenant.phone ?? '').replace(/\D/g, '').includes(query.replace(/\D/g, '')));
+}
+
 /* ───────────── Statement ───────────── */
 
 export type StatementInvoice = {
@@ -214,6 +224,22 @@ export function depositReceiptText(input: {
 export function settlementTotals(amount: number, deductions: DepositDeduction[]) {
   const deducted = round2(deductions.reduce((s, d) => s + Number(d.amount), 0));
   return { deducted, refund: round2(Math.max(0, Number(amount) - deducted)) };
+}
+
+export const DEPOSIT_DEDUCTION_REASONS = ['Pending rent', 'Electricity dues', 'Damage / repairs', 'Cleaning', 'Key not returned', 'Short notice'];
+
+export function reviewDepositDeductions(amount: number, rows: { label: string; amount: string }[]) {
+  const deductions: DepositDeduction[] = [];
+  for (const row of rows) {
+    const label = row.label.trim();
+    if (!label || !/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(row.amount) || !(Number(row.amount) > 0) || !Number.isFinite(Number(row.amount))) continue;
+    deductions.push({ label, amount: Number(row.amount) });
+  }
+  const { deducted, refund } = settlementTotals(amount, deductions);
+  const error = deductions.length !== rows.length
+    ? 'Enter a reason and a positive amount with up to 2 decimal places for each deduction.'
+    : deducted > amount ? 'Deductions cannot exceed the deposit.' : null;
+  return { deductions, deducted, refund, error };
 }
 
 export function settlementText(input: {

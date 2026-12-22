@@ -162,13 +162,23 @@ export async function fetchOccupancy(buildingId: string): Promise<OccupancyCell[
         .eq('building_id', buildingId)
         .eq('status', 'active'),
     ]);
+  let activeTenants: (Pick<Tenant, 'id' | 'full_name' | 'monthly_rent' | 'bed_id'> & { move_out_on?: string | null })[] | null = tenants;
+  let activeTenantError = tenErr;
+  if (tenErr?.code === '42703' && tenErr.message.includes('move_out_on')) {
+    const fallback = await supabase.from('tenants')
+      .select('id, full_name, monthly_rent, bed_id')
+      .eq('building_id', buildingId)
+      .eq('status', 'active');
+    activeTenants = fallback.data;
+    activeTenantError = fallback.error;
+  }
   if (roomErr) throw roomErr;
   if (bedErr) throw bedErr;
-  if (tenErr) throw tenErr;
+  if (activeTenantError) throw activeTenantError;
 
   const roomMap = new Map((rooms as Room[]).map((r) => [r.id, r]));
   const tenantByBed = new Map(
-    (tenants as Pick<Tenant, 'id' | 'full_name' | 'monthly_rent' | 'bed_id' | 'move_out_on'>[]).map((t) => [t.bed_id, t]),
+    ((activeTenants ?? []) as Pick<Tenant, 'id' | 'full_name' | 'monthly_rent' | 'bed_id' | 'move_out_on'>[]).map((t) => [t.bed_id, t]),
   );
 
   return (beds as Bed[])
@@ -707,7 +717,8 @@ export async function fetchOlderUnpaid(buildingId: string, period: string) {
       .eq('building_id', buildingId)
       .eq('status', 'pending')
       .lt('billing_period', period)
-      .order('billing_period', { ascending: false }),
+      .order('billing_period')
+      .order('created_at', { ascending: false }),
     supabase.from('tenants').select('id, full_name, phone, bed_id').eq('building_id', buildingId),
   ]);
   if (error) throw error;

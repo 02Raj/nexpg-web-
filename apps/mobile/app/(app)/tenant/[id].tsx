@@ -17,7 +17,7 @@ import { LoadingState } from '@/components/LoadingState';
 import { Screen } from '@/components/Screen';
 import { SecurityChip } from '@/components/SecurityChip';
 import { SettleDepositSheet } from '@/components/SettleDepositSheet';
-import { billPayUrl, buildStatement, depositReceiptText, settlementText, statementText, whatsAppUrl } from '@nexpg/shared/money-docs';
+import { billPayUrl, buildStatement, depositReceiptText, settlementTotals, statementText, whatsAppUrl } from '@nexpg/shared/money-docs';
 import { TenantDocuments } from '@/components/TenantDocuments';
 import { inrExact, prettyDate, rpcMessage } from '@/lib/format';
 import { keys, queryClient } from '@/lib/query';
@@ -54,6 +54,7 @@ export default function TenantProfileScreen() {
       queryClient.invalidateQueries({ queryKey: keys.dashboard(building?.id ?? '') }),
       queryClient.invalidateQueries({ queryKey: keys.occupancy(building?.id ?? '') }),
       queryClient.invalidateQueries({ queryKey: ['invoices', building?.id ?? ''] }),
+      queryClient.invalidateQueries({ queryKey: ['invoice-payments', building?.id ?? ''] }),
     ]);
   };
 
@@ -86,7 +87,8 @@ export default function TenantProfileScreen() {
   const vacate = useMutation({
     mutationFn: () => vacateTenant(id),
     onSuccess: async () => {
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
+      if (isOwner && q.data?.deposit?.status === 'held') setShowSettle(true);
       await invalidate();
     },
   });
@@ -134,32 +136,17 @@ export default function TenantProfileScreen() {
   };
   const sendDepositDoc = () => {
     if (!deposit) return;
-    if (deposit.status === 'refunded') {
-      sendText(
-        settlementText({
-          buildingName,
-          tenantName: tenant.full_name,
-          bedLabel,
-          amount: Number(deposit.amount),
-          deductions: deposit.deductions ?? [],
-          refundAmount: deposit.refund_amount,
-          refundMode: deposit.refund_mode,
-          refundedOn: deposit.refunded_at,
-          note: deposit.settlement_note,
-        }),
-      );
-    } else {
-      sendText(
-        depositReceiptText({
-          buildingName,
-          tenantName: tenant.full_name,
-          bedLabel,
-          amount: Number(deposit.amount),
-          receivedOn: deposit.received_on ?? tenant.join_date,
-        }),
-      );
-    }
+    sendText(depositReceiptText({
+      buildingName,
+      tenantName: tenant.full_name,
+      bedLabel,
+      amount: Number(deposit.amount),
+      receivedOn: deposit.received_on ?? tenant.join_date,
+    }));
   };
+  const refunded = deposit?.status === 'refunded'
+    ? Number(deposit.refund_amount ?? settlementTotals(deposit.amount, deposit.deductions ?? []).refund)
+    : null;
 
   const confirmVacate = () => {
     Alert.alert(
@@ -209,22 +196,23 @@ export default function TenantProfileScreen() {
       <>
       <View style={styles.secBox}>
         <View style={styles.secRow}>
-          <Text style={type.section}>Security</Text>
+          <Text style={type.section}>Security deposit</Text>
           {deposit ? <SecurityChip status={deposit.status} /> : null}
         </View>
         <Text style={type.amount}>{inrExact(deposit?.amount ?? 0)}</Text>
-        {deposit?.status === 'refunded' ? (
-          <Text style={type.small}>
-            Refunded {inrExact(Number(deposit.refund_amount ?? deposit.amount))}
-            {deposit.refunded_at ? ` on ${prettyDate(deposit.refunded_at.slice(0, 10))}` : ''}
-            {(deposit.deductions ?? []).length ? ` · ${(deposit.deductions ?? []).length} deduction(s)` : ''}
-          </Text>
-        ) : null}
-        {deposit?.status === 'refund_due' ? (
-          <Button label="Settle deposit" variant="secondary" onPress={() => setShowSettle(true)} style={{ marginTop: 12 }} />
+        {refunded !== null ? (
+          <>
+            <Text style={type.small}>
+              {refunded > 0 ? 'Refund recorded ' + inrExact(refunded) : 'No refund due'}
+              {deposit?.refunded_at ? ' \u00b7 ' + prettyDate(deposit.refunded_at.slice(0, 10)) : ''}
+            </Text>
+            <Button label="View and share settlement" variant="secondary" onPress={() => setShowSettle(true)} style={{ marginTop: 8 }} />
+          </>
+        ) : deposit?.status === 'refund_due' ? (
+          <Button label="Review deposit refund" variant="secondary" onPress={() => setShowSettle(true)} style={{ marginTop: 12 }} />
         ) : deposit && Number(deposit.amount) > 0 ? (
           <Button
-            label={deposit.status === 'refunded' ? 'Send settlement slip' : 'Send deposit receipt'}
+            label="Send deposit receipt"
             variant="ghost"
             onPress={sendDepositDoc}
             style={{ marginTop: 8 }}
@@ -326,8 +314,9 @@ export default function TenantProfileScreen() {
         </Modal>
       ) : null}
 
-      {showSettle && deposit ? (
+      {isOwner && showSettle && deposit && (deposit.status === 'refund_due' || deposit.status === 'refunded') ? (
         <SettleDepositSheet
+          key={deposit.id}
           deposit={deposit}
           tenantName={tenant.full_name}
           tenantPhone={tenant.phone}

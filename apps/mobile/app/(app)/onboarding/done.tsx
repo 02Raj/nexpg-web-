@@ -19,14 +19,14 @@ export default function OnboardingDoneScreen() {
 
   const finish = async () => {
     if (user?.id) await completeOnboarding(user.id);
-    router.replace('/(app)/(tabs)');
+    router.replace('/(app)/tenant/new');
   };
 
   return (
     <OnboardingShell
       step={4}
-      title="You are set"
-      subtitle="Your PG is ready. Here is what to do next."
+      title="Add your first tenant"
+      subtitle="Add one resident to see their rent, deposit and account statement."
     >
       <View style={styles.list}>
         {NEXT.map((item) => (
@@ -40,7 +40,7 @@ export default function OnboardingDoneScreen() {
         ))}
       </View>
       <View style={{ height: 24 }} />
-      <Button label="Open dashboard" onPress={finish} />
+      <Button label="Add your first tenant" onPress={finish} />
     </OnboardingShell>
   );
 }

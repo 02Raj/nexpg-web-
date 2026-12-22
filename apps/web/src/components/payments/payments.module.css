@@ -333,10 +333,33 @@
 /* Deposit settlement */
 .deductRow {
   display: grid;
-  grid-template-columns: 1fr 110px auto;
+  grid-template-columns: minmax(0, 1fr) minmax(75px, 26%) auto;
   gap: 8px;
   align-items: center;
   margin-bottom: 8px;
+}
+
+.settlementItems {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+}
+
+.settlementItems li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.settlementNote {
+  margin: 8px 0;
+  font-size: 14px;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
 }
 
 .chipRow {

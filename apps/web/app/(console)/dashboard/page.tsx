@@ -92,7 +92,14 @@ export default function DashboardPage() {
   if (!isOwner) {
     return (
       <div className={styles.page}>
-        <section className={styles.commandHero}>
+        {d.occupied === 0 ? (
+        <section className="panel">
+          <h2 className="panelTitle">Add your first tenant</h2>
+          <p className="panelMuted">Your beds are ready. Add one resident to see their rent, deposit and account statement.</p>
+          <Button label="Add your first tenant" onClick={() => router.push('/tenant/new')} />
+        </section>
+      ) : null}
+      <section className={styles.commandHero}>
           <div>
             <p className={styles.commandKicker}>{locationLine} · Caretaker</p>
             <h2>{building.name}</h2>
@@ -145,10 +152,10 @@ export default function DashboardPage() {
           title="Add rooms and beds"
           message={
             isOwner
-              ? 'Your property is set up. Add rooms in Settings, then assign tenants from the Beds page.'
+              ? 'Add your first room, then add one tenant to see their rent and deposit in one place.'
               : 'The owner has not added rooms yet. Ask them to add rooms, then you can check tenants in.'
           }
-          action={isOwner ? { label: 'Go to Settings', onClick: () => router.push('/more') } : undefined}
+          action={isOwner ? { label: 'Add your first room', onClick: () => router.push('/setup/rooms') } : undefined}
         />
       </div>
     );
@@ -156,6 +163,13 @@ export default function DashboardPage() {
 
   return (
     <div className={styles.page}>
+      {d.occupied === 0 ? (
+        <section className="panel">
+          <h2 className="panelTitle">Add your first tenant</h2>
+          <p className="panelMuted">Your beds are ready. Add one resident to see their rent, deposit and account statement.</p>
+          <Button label="Add your first tenant" onClick={() => router.push('/tenant/new')} />
+        </section>
+      ) : null}
       <section className={styles.commandHero}>
         <div>
           <p className={styles.commandKicker}>{locationLine} · {monthLabel(d.period)}</p>

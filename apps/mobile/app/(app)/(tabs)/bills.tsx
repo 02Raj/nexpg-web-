@@ -12,7 +12,7 @@ import {
   waiveLateFee,
 } from '@/api/nexpg';
 import { receiptNumber, receiptText } from '@nexpg/shared/receipt';
-import type { PaymentMode } from '@/types/database';
+import type { Building, PaymentMode } from '@/types/database';
 import { Button } from '@/components/Button';
 import { ErrorText } from '@/components/ErrorText';
 import { LoadingState } from '@/components/LoadingState';
@@ -25,16 +25,25 @@ import { fonts } from '@/theme/fonts';
 import { type } from '@/theme/type';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { Alert, Modal, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Linking } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Alert, Linking, Modal, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { rentReminderUrl } from '@nexpg/shared/reminder';
-import { billPayUrl } from '@nexpg/shared/money-docs';
+import { billPayUrl, matchesBillTenant } from '@nexpg/shared/money-docs';
 import { useEffect, useState } from 'react';
+
+type Row = Awaited<ReturnType<typeof fetchInvoices>>[number];
 
 export default function BillsScreen() {
   const { building } = useBuilding();
-  const buildingId = building?.id ?? '';
   const period = `${todayIST().slice(0, 8)}01`;
+  if (!building) return <LoadingState />;
+  return <PropertyBills key={`${building.id}:${period}`} building={building} period={period} />;
+}
+
+function PropertyBills({ building, period }: { building: Building; period: string }) {
+  const buildingId = building.id;
+  const router = useRouter();
+  const [search, setSearch] = useState('');
 
   const [chargeModal, setChargeModal] = useState<{ id: string; tenantName: string } | null>(null);
   const [chargeType, setChargeType] = useState<'meter' | 'custom'>('meter');
@@ -50,10 +59,14 @@ export default function BillsScreen() {
   const q = useQuery({
     queryKey: keys.invoices(buildingId, period),
     queryFn: () => fetchInvoices(buildingId, period),
-    enabled: Boolean(buildingId),
   });
 
-  const invoiceIds = (q.data ?? []).map((r) => r.id);
+  const older = useQuery({
+    queryKey: [...keys.invoices(buildingId, period), 'earlier-unpaid'],
+    queryFn: () => fetchInvoices(buildingId, period, true),
+  });
+
+  const invoiceIds = [...(q.data ?? []), ...(older.data ?? [])].map((r) => r.id);
   const charges = useQuery({
     queryKey: ['invoice-charges', buildingId, invoiceIds.join(',')],
     queryFn: () => fetchInvoiceCharges(invoiceIds),
@@ -84,9 +97,10 @@ export default function BillsScreen() {
     }
   };
 
-  const [partModal, setPartModal] = useState<{ id: string; tenantName: string; balance: number } | null>(null);
+  const [partModal, setPartModal] = useState<Row | null>(null);
   const [partAmount, setPartAmount] = useState('');
   const [partMode, setPartMode] = useState<PaymentMode>('upi');
+  const paymentBalance = partModal ? balanceOf(partModal) : 0;
 
   // Late fees are added on the server; check whenever the Bills tab opens.
   useEffect(() => {
@@ -105,13 +119,15 @@ export default function BillsScreen() {
   });
 
   const pay = useMutation({
-    mutationFn: ({ id, amount, mode }: { id: string; amount: number; mode: PaymentMode }) =>
-      recordPayment({ invoiceId: id, amount, mode }),
-    onSuccess: async (paymentId, { amount }) => {
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    mutationFn: ({ invoice, amount, mode }: { invoice: Row; amount: number; mode: PaymentMode }) =>
+      recordPayment({ invoiceId: invoice.id, amount, mode }),
+    onSuccess: (paymentId, { amount, invoice }) => {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
       setPartModal(null);
       setPartAmount('');
       void refreshBills();
+      void queryClient.invalidateQueries({ queryKey: keys.tenant(invoice.tenant_id) });
+      void queryClient.invalidateQueries({ queryKey: ['tenant-payments', invoice.tenant_id] });
       Alert.alert('Payment recorded', `${inrExact(amount)} saved with a receipt.`, [
         { text: 'Done', style: 'cancel' },
         { text: 'Share receipt', onPress: () => void shareReceipt(paymentId) },
@@ -122,10 +138,9 @@ export default function BillsScreen() {
   const addCharge = useMutation({
     mutationFn: ({ id, label, amount }: { id: string; label: string; amount: number }) =>
       addInvoiceCharge(id, label, amount),
-    onSuccess: async () => {
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      queryClient.invalidateQueries({ queryKey: keys.invoices(buildingId, period) });
-      queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) });
+    onSuccess: () => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      void refreshBills();
       setChargeModal(null);
       setPrevUnits('');
       setCurrUnits('');
@@ -154,145 +169,171 @@ export default function BillsScreen() {
     },
   });
 
-  if (!building || q.isLoading) return <LoadingState />;
+  if (q.isLoading) return <LoadingState />;
+  if (q.isLoadingError) {
+    return (
+      <Screen scroll>
+        <Text style={type.display}>Bills</Text>
+        <ErrorText message="Could not load bills. Check your connection and try again." />
+        <Button label="Retry" onPress={() => void q.refetch()} style={{ marginTop: 12 }} />
+      </Screen>
+    );
+  }
+
   const rows = q.data ?? [];
-  const pending = rows.filter((r) => r.status === 'pending');
-  const paid = rows.filter((r) => r.status === 'paid');
+  const olderRows = older.data ?? [];
+  const pending = rows.filter((row) => row.status === 'pending');
+  const paid = rows.filter((row) => row.status === 'paid');
+  const matching = (list: Row[]) => list.filter((row) => matchesBillTenant(row.tenant, search));
+  const visibleOlder = matching(olderRows);
+  const visiblePending = matching(pending);
+  const visiblePaid = matching(paid);
+  const hasMatches = visibleOlder.length + visiblePending.length + visiblePaid.length > 0;
+
+  const renderBills = (title: string, list: Row[], unpaid: boolean) => list.length ? (
+    <View>
+      <Text style={styles.group}>{title} ({list.length})</Text>
+      {list.map((inv) => {
+        const tenantName = inv.tenant?.full_name ?? 'Tenant';
+        const balance = balanceOf(inv);
+        const paidSoFar = amountPaidOf(inv);
+        const fee = (charges.data?.get(inv.id) ?? []).find((charge) => charge.kind === 'late_fee');
+        const reminder = unpaid && inv.tenant?.phone
+          ? rentReminderUrl({
+              phone: inv.tenant.phone,
+              tenantName,
+              amount: balance,
+              period: inv.billing_period,
+              buildingName: building.name,
+              payUrl: billPayUrl(building, inv),
+              upiId: building.upi_id,
+            })
+          : null;
+        return (
+          <View key={inv.id} style={styles.card}>
+            <View style={styles.cardTop}>
+              <Text accessibilityRole="link" style={styles.name} onPress={() => router.push({ pathname: '/(app)/tenant/[id]', params: { id: inv.tenant_id } })}>{tenantName}</Text>
+              <Text style={styles.amt}>{inrExact(unpaid ? balance : inv.amount)}</Text>
+            </View>
+            <Text style={type.bodyMuted}>
+              {monthLabel(inv.billing_period)}
+              {unpaid
+                ? paidSoFar > 0 && (' \u00b7 ' + inrExact(paidSoFar) + ' already paid')
+                : ' \u00b7 ' + (inv.payment_mode === 'upi' ? 'UPI' : inv.payment_mode === 'bank' ? 'Bank transfer' : 'Cash')}
+            </Text>
+            {inv.is_prorated ? <Text style={styles.prorate}>Pro-rated first month</Text> : null}
+            {fee ? (
+              <View style={styles.lateRow}>
+                <Text style={styles.lateText}>{fee.label} {inrExact(fee.amount)} included</Text>
+                {unpaid ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    hitSlop={8}
+                    disabled={waive.isPending}
+                    onPress={() =>
+                      Alert.alert('Waive late fee?', inrExact(fee.amount) + ' will be removed from this bill.', [
+                        { text: 'Cancel', style: 'cancel' },
+                        { text: 'Waive', onPress: () => waive.mutate(inv.id) },
+                      ])
+                    }
+                  >
+                    <Text style={styles.waive}>Waive</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : inv.late_fee_waived ? <Text style={styles.prorate}>Late fee waived</Text> : null}
+            {unpaid ? (
+              <>
+                <Button label="Record payment" disabled={pay.isPending} onPress={() => {
+                  pay.reset();
+                  setPartAmount(String(balance));
+                  setPartMode('upi');
+                  setPartModal(inv);
+                }} />
+                {reminder ? (
+                  <Button label="WhatsApp reminder" variant="secondary" onPress={() => {
+                    void Linking.openURL(reminder).catch(() => Alert.alert('Could not open WhatsApp'));
+                  }} />
+                ) : null}
+                <Pressable accessibilityRole="button" style={styles.textAction} onPress={() => {
+                  addCharge.reset();
+                  setChargeModal({ id: inv.id, tenantName });
+                }}>
+                  <Text style={styles.actionLabel}>Add charge</Text>
+                </Pressable>
+              </>
+            ) : null}
+            {(payments.data?.get(inv.id) ?? []).map((payment) => (
+              <Pressable accessibilityRole="button" style={styles.textAction} key={payment.id} onPress={() => void shareReceipt(payment.id)}>
+                <Text style={styles.actionLabel}>
+                  Share receipt {receiptNumber(payment.receipt_no)} \u00b7 {inrExact(payment.amount)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  ) : null;
 
   return (
     <Screen scroll>
-      <View style={{ paddingTop: 16, marginBottom: 18, gap: 4 }}>
-        <Text style={type.kicker}>Rent invoices</Text>
+      <View style={styles.header}>
         <Text style={type.display}>{monthLabel(period)}</Text>
-        <Text style={type.bodyMuted}>Security deposit is never in this list.</Text>
+        <View style={styles.summary}>
+          <View style={styles.summaryCard}>
+            <Text style={type.small}>Earlier unpaid</Text>
+            <Text style={styles.summaryAmount}>{older.data ? inrExact(olderRows.reduce((sum, row) => sum + balanceOf(row), 0)) : (older.isError ? 'Unavailable' : 'Loading\u2026')}</Text>
+          </View>
+          <View style={styles.summaryCard}>
+            <Text style={type.small}>Pending this month</Text>
+            <Text style={styles.summaryAmount}>{inrExact(pending.reduce((sum, row) => sum + balanceOf(row), 0))}</Text>
+          </View>
+        </View>
+        <Text style={type.bodyMuted}>Paid on this month&apos;s bills {inrExact(rows.reduce((sum, row) => sum + amountPaidOf(row), 0))}</Text>
+        <TextInput
+          style={styles.input}
+          accessibilityLabel="Find a tenant by name or phone"
+          placeholder="Search name or phone"
+          placeholderTextColor={colors.inkMuted}
+          value={search}
+          onChangeText={setSearch}
+          returnKeyType="search"
+        />
+        <Button label={gen.isPending ? 'Generating\u2026' : 'Generate bills'} variant="secondary" onPress={() => gen.mutate()} disabled={gen.isPending} />
+        <ErrorText message={gen.error ? rpcMessage(gen.error) : null} />
       </View>
 
-      {rows.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={type.bodyMuted}>No bills for this month yet. They are created automatically after the billing date — or tap Generate bills.</Text>
-          <Button label={gen.isPending ? 'Working…' : 'Generate bills'} onPress={() => gen.mutate()} disabled={gen.isPending} />
-          <ErrorText message={gen.error ? rpcMessage(gen.error) : null} />
+      {older.isError ? (
+        <View style={styles.header}>
+          <ErrorText message="Could not refresh earlier unpaid bills." />
+          <Button label="Retry earlier bills" variant="secondary" onPress={() => void older.refetch()} />
         </View>
       ) : null}
-
-      {pending.length > 0 ? <Text style={styles.group}>Pending</Text> : null}
-      {pending.map((inv) => (
-        <View key={inv.id} style={styles.card}>
-          <View style={styles.cardTop}>
-            <Text style={styles.name}>{inv.tenant?.full_name ?? 'Tenant'}</Text>
-            <Text style={styles.amt}>{inrExact(balanceOf(inv))}</Text>
-          </View>
-          {amountPaidOf(inv) > 0 ? (
-            <Text style={styles.partText}>
-              {inrExact(amountPaidOf(inv))} of {inrExact(inv.amount)} paid · balance due
-            </Text>
-          ) : null}
-          {inv.is_prorated ? <Text style={styles.prorate}>Pro-rated first month</Text> : null}
-          {(() => {
-            const fee = (charges.data?.get(inv.id) ?? []).find((c) => c.kind === 'late_fee');
-            if (!fee) return inv.late_fee_waived ? <Text style={styles.prorate}>Late fee waived</Text> : null;
-            return (
-              <View style={styles.lateRow}>
-                <Text style={styles.lateText}>
-                  {fee.label} {inrExact(fee.amount)} included
-                </Text>
-                <Pressable
-                  hitSlop={8}
-                  disabled={waive.isPending}
-                  onPress={() =>
-                    Alert.alert('Waive late fee?', `${inrExact(fee.amount)} will be removed from this bill.`, [
-                      { text: 'Cancel', style: 'cancel' },
-                      { text: 'Waive', onPress: () => waive.mutate(inv.id) },
-                    ])
-                  }
-                >
-                  <Text style={styles.waive}>Waive</Text>
-                </Pressable>
-              </View>
-            );
-          })()}
-          <View style={styles.payRow}>
-            <Button
-              label="Paid — UPI"
-              variant="success"
-              style={{ flex: 1 }}
-              disabled={pay.isPending}
-              onPress={() => pay.mutate({ id: inv.id, amount: balanceOf(inv), mode: 'upi' })}
-            />
-            <Button
-              label="Paid — Cash"
-              variant="secondary"
-              style={{ flex: 1 }}
-              disabled={pay.isPending}
-              onPress={() => pay.mutate({ id: inv.id, amount: balanceOf(inv), mode: 'cash' })}
-            />
-            <Button label="Bank" variant="secondary" disabled={pay.isPending} onPress={() => pay.mutate({ id: inv.id, amount: balanceOf(inv), mode: 'bank' })} />
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-            <Button
-              label="Part payment"
-              variant="secondary"
-              style={{ flex: 1 }}
-              onPress={() => {
-                setPartAmount('');
-                setPartModal({ id: inv.id, tenantName: inv.tenant?.full_name ?? 'Tenant', balance: balanceOf(inv) });
-              }}
-            />
-            <Button
-              label="⚡ + Electricity / Extra"
-              variant="secondary"
-              style={{ flex: 1 }}
-              onPress={() => setChargeModal({ id: inv.id, tenantName: inv.tenant?.full_name ?? 'Tenant' })}
-            />
-          </View>
-          {inv.tenant?.phone && rentReminderUrl({ phone: inv.tenant.phone, tenantName: inv.tenant.full_name, amount: balanceOf(inv), period: inv.billing_period.slice(0, 10), buildingName: building.name, payUrl: billPayUrl(building, inv), upiId: building.upi_id }) ? (
-            <Button label="Remind on WhatsApp" variant="secondary" style={{ marginTop: 6 }} onPress={() => {
-              const url = rentReminderUrl({ phone: inv.tenant!.phone, tenantName: inv.tenant!.full_name, amount: balanceOf(inv), period: inv.billing_period.slice(0, 10), buildingName: building.name, payUrl: billPayUrl(building, inv), upiId: building.upi_id });
-              if (url) void Linking.openURL(url);
-            }} />
-          ) : null}
-        </View>
-      ))}
-
-      {paid.length > 0 ? <Text style={styles.group}>Paid</Text> : null}
-      {paid.map((inv) => (
-        <View key={inv.id} style={[styles.card, styles.paidCard]}>
-          <View style={styles.cardTop}>
-            <Text style={styles.name}>{inv.tenant?.full_name ?? 'Tenant'}</Text>
-            <Text style={styles.amt}>{inrExact(inv.amount)}</Text>
-          </View>
-          <Text style={styles.paidMeta}>
-            {inv.payment_mode === 'upi' ? 'UPI' : inv.payment_mode === 'bank' ? 'Bank transfer' : 'Cash'}
-            {inv.is_prorated ? ' · Pro-rated' : ''}
-          </Text>
-          {(payments.data?.get(inv.id) ?? []).map((p) => (
-            <Pressable key={p.id} onPress={() => void shareReceipt(p.id)} hitSlop={6}>
-              <Text style={styles.receiptLink}>
-                🧾 Share receipt {receiptNumber(p.receipt_no)} · {inrExact(p.amount)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ))}
+      {search.trim() && !hasMatches && older.isSuccess ? <Text style={type.bodyMuted}>No bills match this search.</Text> : null}
+      {renderBills('Unpaid from earlier months', visibleOlder, true)}
+      {renderBills('Pending for ' + monthLabel(period), visiblePending, true)}
+      {renderBills('Paid for ' + monthLabel(period), visiblePaid, false)}
+      {!search.trim() && rows.length === 0 ? <Text style={type.bodyMuted}>No bills for {monthLabel(period)} yet.</Text> : null}
 
       {partModal ? (
-        <Modal visible transparent animationType="fade" onRequestClose={() => setPartModal(null)}>
+        <Modal visible transparent animationType="fade" onRequestClose={() => { if (!pay.isPending) setPartModal(null); }}>
           <View style={styles.modalBackdrop}>
             <View style={styles.modalCard}>
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Part payment</Text>
-                <Pressable onPress={() => setPartModal(null)} hitSlop={12}>
+                <Text style={styles.modalTitle}>Record payment</Text>
+                <Pressable accessibilityLabel="Close payment" disabled={pay.isPending} onPress={() => setPartModal(null)} hitSlop={12}>
                   <Text style={styles.closeBtn}>✕</Text>
                 </Pressable>
               </View>
               <Text style={styles.modalSub}>
-                {partModal.tenantName} · due {inrExact(partModal.balance)}
+                {partModal.tenant?.full_name ?? 'Tenant'} \u00b7 {monthLabel(partModal.billing_period)} \u00b7 due {inrExact(paymentBalance)}
               </Text>
               <Text style={styles.inputLabel}>Amount received (₹)</Text>
               <TextInput
                 style={styles.input}
-                keyboardType="number-pad"
-                placeholder={String(Math.round(partModal.balance / 2))}
+                keyboardType="decimal-pad"
+                placeholder={String(paymentBalance)}
                 placeholderTextColor="#777"
                 value={partAmount}
                 onChangeText={(v) => setPartAmount(v.replace(/[^\d.]/g, ''))}
@@ -307,26 +348,27 @@ export default function BillsScreen() {
                   </Pressable>
                 ))}
               </View>
-              {Number(partAmount) > 0 && Number(partAmount) <= partModal.balance ? (
+              {Number(partAmount) > 0 && Number(partAmount) <= paymentBalance ? (
                 <Text style={[styles.modalSub, { marginTop: 10 }]}>
-                  {inrExact(partModal.balance - Number(partAmount))} will stay due on this bill.
+                  {inrExact(paymentBalance - Number(partAmount))} will stay due on this bill.
                 </Text>
               ) : null}
+              <ErrorText message={pay.error ? rpcMessage(pay.error) : null} />
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
-                <Button label="Cancel" variant="secondary" style={{ flex: 1 }} onPress={() => setPartModal(null)} />
+                <Button label="Cancel" variant="secondary" style={{ flex: 1 }} disabled={pay.isPending} onPress={() => setPartModal(null)} />
                 <Button
                   label={pay.isPending ? 'Saving…' : 'Record'}
                   variant="primary"
                   style={{ flex: 1 }}
-                  disabled={pay.isPending || !(Number(partAmount) > 0 && Number(partAmount) <= partModal.balance)}
-                  onPress={() => pay.mutate({ id: partModal.id, amount: Number(partAmount), mode: partMode })}
+                  disabled={pay.isPending || !(Number(partAmount) > 0 && Number(partAmount) <= paymentBalance)}
+                  onPress={() => pay.mutate({ invoice: partModal, amount: Number(partAmount), mode: partMode })}
                 />
               </View>
             </View>
           </View>
         </Modal>
       ) : null}
-      <ErrorText message={pay.error || waive.error ? rpcMessage(pay.error || waive.error) : null} />
+      <ErrorText message={waive.error ? rpcMessage(waive.error) : null} />
 
       {chargeModal ? (
         <Modal
@@ -449,8 +491,20 @@ export default function BillsScreen() {
 }
 
 const styles = StyleSheet.create({
-  partText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.ochreDeep, marginTop: 2 },
-  receiptLink: { fontFamily: fonts.bodySemi, fontSize: 12.5, color: colors.ochreDeep, marginTop: 6 },
+  header: { paddingTop: 16, marginBottom: 18, gap: 10 },
+  summary: { flexDirection: 'row', gap: 8 },
+  summaryCard: {
+    flex: 1,
+    padding: 12,
+    gap: 4,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+  },
+  summaryAmount: { fontFamily: fonts.mono, color: colors.ink, fontSize: 16 },
+  textAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  actionLabel: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ochreDeep },
   lateRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -463,10 +517,6 @@ const styles = StyleSheet.create({
   },
   lateText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.red },
   waive: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.red, textDecorationLine: 'underline' },
-  empty: {
-    gap: 16,
-    paddingVertical: 12,
-  },
   group: {
     ...type.kicker,
     marginTop: 8,
@@ -480,9 +530,6 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 10,
     gap: 8,
-  },
-  paidCard: {
-    backgroundColor: colors.paperDeep,
   },
   cardTop: {
     flexDirection: 'row',
@@ -505,16 +552,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 12,
     color: colors.ochreDeep,
-  },
-  payRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 4,
-  },
-  paidMeta: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    color: colors.green,
   },
   modalBackdrop: {
     flex: 1,

@@ -35,7 +35,7 @@ export default function NewTenantPage() {
   const [name, setName] = useState(params.get('name') ?? '');
   const [phone, setPhone] = useState(params.get('phone') ?? '');
   const [rent, setRent] = useState(params.get('rent') ?? '');
-  const [security, setSecurity] = useState('');
+  const [security, setSecurity] = useState('0');
   const [join, setJoin] = useState(todayIST());
 
   const emptyBeds = useMemo(() => (occ.data ?? []).filter((b) => b.status === 'empty'), [occ.data]);
@@ -70,10 +70,19 @@ export default function NewTenantPage() {
   const canSubmit =
     Boolean(bedId) &&
     name.trim().length >= 2 &&
-    phone.length === 10 &&
+    /^[6-9]\d{9}$/.test(phone) &&
     Number(rent) > 0 &&
     Number(security) >= 0 &&
     !mutate.isPending;
+
+  const missing = !emptyBeds.some((bed) => bed.id === bedId) ? 'Choose an empty bed.'
+    : name.trim().length < 2 ? 'Enter the tenant?s full name.'
+    : !/^[6-9]\d{9}$/.test(phone) ? 'Enter a valid 10-digit mobile number.'
+    : !Number.isFinite(Number(rent)) || Number(rent) <= 0 ? 'Enter the monthly rent.'
+    : !Number.isFinite(Number(security)) || Number(security) < 0 ? 'Enter the deposit, or 0 if none.'
+    : !join || join > todayIST() ? 'Choose today or an earlier joining date.' : null;
+
+  if (occ.isError) return <EmptyState icon={<LayoutGrid size={28} />} title="Could not load beds" message="Try again to choose a bed for this tenant." action={{ label: 'Retry', onClick: () => void occ.refetch() }} />;
 
   if (!building || occ.isLoading) return <PageSkeleton variant="default" />;
 
@@ -82,16 +91,16 @@ export default function NewTenantPage() {
       {emptyBeds.length === 0 ? (
         <EmptyState
           icon={<LayoutGrid size={28} />}
-          title="No empty beds"
-          message="All beds are occupied. Add more rooms in Settings to continue."
-          action={{ label: 'Go to Settings', onClick: () => router.push('/more') }}
+          title={occ.data?.length ? 'All beds are occupied' : 'Add your first room'}
+          message="Create a room with beds, then assign your tenant to an empty bed."
+          action={{ label: 'Add room', onClick: () => router.push('/setup/rooms') }}
         />
       ) : (
         <div className={styles.card}>
           <div className={styles.form}>
             <p className={styles.sectionLabel}>Select a bed</p>
             <BedGrid
-              beds={occ.data ?? []}
+              beds={emptyBeds}
               selectableEmpty
               selectedBedId={bedId}
               showRoomStats
@@ -101,17 +110,21 @@ export default function NewTenantPage() {
             <p className={styles.sectionLabel}>Tenant details</p>
             <div className={styles.grid2}>
               <Field label="Full name" value={name} onChange={setName} placeholder="Rahul Sharma" />
-              <Field label="Phone (10 digits)" value={phone} onChange={setPhone} maxLength={10} />
+              <Field label="Mobile number" value={phone} inputMode="tel" onChange={(value) => {
+                const digits = value.replace(/\D/g, '');
+                setPhone(digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits);
+              }} hint="You can paste a number with +91." />
             </div>
 
             <div className={styles.grid2}>
               <Field label="Monthly rent (₹)" value={rent} onChange={setRent} type="number" />
-              <Field label="Security deposit (₹)" value={security} onChange={setSecurity} type="number" />
+              <Field label="Security deposit (₹)" value={security} onChange={setSecurity} type="number" hint="Enter 0 if no deposit was collected." />
             </div>
 
             <Field label="Join date" value={join} onChange={setJoin} type="date" />
 
-            <Button label={mutate.isPending ? 'Saving…' : 'Add tenant'} disabled={!canSubmit} onClick={() => mutate.mutate()} />
+            <p role="status">{missing ?? "Ready to add. The bed, rent and deposit will appear in this tenant?s account."}</p>
+            <Button label={mutate.isPending ? 'Saving…' : 'Add tenant'} disabled={!canSubmit || Boolean(missing)} onClick={() => mutate.mutate()} />
           </div>
         </div>
       )}

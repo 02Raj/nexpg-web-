@@ -10,25 +10,23 @@ import {
   fetchInvoices,
   fetchOlderUnpaid,
   generateInvoices,
-  recordPayment,
   waiveLateFee,
 } from '@/api/nexpg';
 import { PaymentDialog, ReceiptLinks } from '@/components/payments/PaymentDialog';
-import type { PaymentMode } from '@/types/database';
+import type { Building } from '@/types/database';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { PageSkeleton } from '@/components/Loading';
 import { NoBuilding } from '@/components/NoBuilding';
 import { inrExact, monthLabel, rpcMessage, todayIST } from '@/lib/format';
 import { toast } from '@/lib/toast';
-import { useToastOnError } from '@/hooks/useToastOnError';
 import { keys, queryClient } from '@/lib/query';
 import { useBuilding } from '@/providers/BuildingProvider';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Receipt } from 'lucide-react';
+import { MessageCircle, Receipt, Search } from 'lucide-react';
 import { rentReminderUrl } from '@nexpg/shared/reminder';
-import { billPayUrl } from '@nexpg/shared/money-docs';
+import { billPayUrl, matchesBillTenant } from '@nexpg/shared/money-docs';
 import Link from 'next/link';
 import styles from './bills.module.css';
 
@@ -36,19 +34,23 @@ type Row = Awaited<ReturnType<typeof fetchInvoices>>[number];
 
 export default function BillsPage() {
   const { building } = useBuilding();
-  const buildingId = building?.id ?? '';
   const period = `${todayIST().slice(0, 8)}01`;
+  if (!building) return <NoBuilding />;
+  return <PropertyBills key={`${building.id}:${period}`} building={building} period={period} />;
+}
+
+function PropertyBills({ building, period }: { building: Building; period: string }) {
+  const buildingId = building.id;
+  const [search, setSearch] = useState('');
 
   const q = useQuery({
     queryKey: keys.invoices(buildingId, period),
     queryFn: () => fetchInvoices(buildingId, period),
-    enabled: Boolean(buildingId),
   });
 
   const older = useQuery({
-    queryKey: keys.olderUnpaid(buildingId),
+    queryKey: [...keys.olderUnpaid(buildingId), period],
     queryFn: () => fetchOlderUnpaid(buildingId, period),
-    enabled: Boolean(buildingId),
   });
 
   const invoiceIds = [...(q.data ?? []), ...(older.data ?? [])].map((r) => r.id);
@@ -93,22 +95,7 @@ export default function BillsPage() {
     onError: (err) => toast.error(rpcMessage(err, 'Could not waive late fee')),
   });
 
-  useToastOnError(q.error, 'Could not load bills');
-
-  type PayTarget = { invoice: Row; tenantName: string; paymentId?: string };
-  const [payTarget, setPayTarget] = useState<PayTarget | null>(null);
-
-  // One tap = the whole balance; then show the receipt.
-  const pay = useMutation({
-    mutationFn: ({ inv, mode }: { inv: Row; mode: PaymentMode }) =>
-      recordPayment({ invoiceId: inv.id, amount: balanceOf(inv), mode }),
-    onSuccess: (paymentId, { inv }) => {
-      toast.success('Payment recorded.');
-      setPayTarget({ invoice: inv, tenantName: inv.tenant?.full_name ?? 'Tenant', paymentId });
-      void refreshBills();
-    },
-    onError: (err) => toast.error(rpcMessage(err, 'Could not record payment')),
-  });
+  const [payTarget, setPayTarget] = useState<Row | null>(null);
 
   const gen = useMutation({
     mutationFn: () => generateInvoices(buildingId),
@@ -158,8 +145,10 @@ export default function BillsPage() {
     setCustomAmount('');
   };
 
-  if (!building) return <NoBuilding />;
   if (q.isLoading) return <PageSkeleton variant="table" />;
+  if (q.isLoadingError) {
+    return <EmptyState icon={<Receipt size={28} />} title="Could not load bills" message="Check your connection and try again." action={{ label: 'Retry', onClick: () => void q.refetch() }} />;
+  }
 
   const chargeMap = charges.data ?? new Map();
   const olderRows = older.data ?? [];
@@ -191,202 +180,130 @@ export default function BillsPage() {
     } else if (inv.late_fee_waived) {
       tags.push(<span key="wv" className={styles.tag}>Late fee waived</span>);
     }
-    return tags.length ? <div className={styles.tags}>{tags}</div> : '—';
+    return tags.length ? <div className={styles.tags}>{tags}</div> : null;
   };
 
-  const renderPending = (title: string, list: Row[], monthPeriod: string | null) => (
-    <section className={`panel ${styles.section}`}>
-      <h2 className="panelTitle">{title}</h2>
-      <div className="tableWrap">
-        <table className="dataTable">
-          <thead>
-            <tr>
-              <th>Tenant</th>
-              <th>{monthPeriod ? 'Phone' : 'Month'}</th>
-              <th>Amount</th>
-              <th>Notes</th>
-              <th className={styles.payCol}>Mark paid</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((inv) => {
-              const reminder = inv.tenant?.phone
-                ? rentReminderUrl({
-                    phone: inv.tenant.phone,
-                    tenantName: inv.tenant.full_name,
-                    amount: balanceOf(inv),
-                    period: inv.billing_period,
-                    buildingName: building.name,
-                    payUrl: billPayUrl(building, inv),
-                    upiId: building.upi_id,
-                  })
-                : null;
-              return (
-                <tr key={inv.id}>
-                  <td className={styles.name}>{inv.tenant?.full_name ?? 'Tenant'}</td>
-                  <td className="small">{monthPeriod ? (inv.tenant?.phone ?? '—') : monthLabel(inv.billing_period)}</td>
-                  <td className={styles.amt}>
-                    {inrExact(balanceOf(inv))}
-                    {amountPaidOf(inv) > 0 ? (
-                      <span className={styles.partPaid}>
-                        {inrExact(amountPaidOf(inv))} of {inrExact(inv.amount)} paid
-                      </span>
-                    ) : null}
-                  </td>
-                  <td>
-                    {notesFor(inv, true)}
-                    <ReceiptLinks payments={paymentMap.get(inv.id) ?? []} />
-                  </td>
-                  <td>
-                    <div className={styles.payRow}>
-                      <span className={styles.payLabel}>Paid in full:</span>
-                      <Button
-                        label="UPI"
-                        variant="success"
-                        onClick={() => pay.mutate({ inv, mode: 'upi' })}
-                        disabled={pay.isPending}
-                      />
-                      <Button
-                        label="Cash"
-                        variant="secondary"
-                        onClick={() => pay.mutate({ inv, mode: 'cash' })}
-                        disabled={pay.isPending}
-                      />
-                      <Button label="Bank" variant="secondary" onClick={() => pay.mutate({ inv, mode: 'bank' })} disabled={pay.isPending} />
-                      <Button
-                        label="Part payment…"
-                        variant="secondary"
-                        onClick={() => setPayTarget({ invoice: inv, tenantName: inv.tenant?.full_name ?? 'Tenant' })}
-                      />
-                      <Button
-                        label="⚡ + Electricity / Charge"
-                        variant="ghost"
-                        onClick={() => setChargeModal({ id: inv.id, tenantName: inv.tenant?.full_name ?? 'Tenant' })}
-                        disabled={charge.isPending}
-                      />
-                      {reminder ? (
-                        <a href={reminder} target="_blank" rel="noopener noreferrer" aria-label={`Remind ${inv.tenant?.full_name} on WhatsApp`}>
-                          WhatsApp reminder
-                        </a>
-                      ) : null}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+  const renderBills = (title: string, list: Row[], unpaid: boolean) => (
+    <section className={styles.section}>
+      <h2 className="panelTitle">{title} ({list.length})</h2>
+      <div className={styles.billList}>
+        {list.map((inv) => {
+          const tenantName = inv.tenant?.full_name ?? 'Tenant';
+          const balance = balanceOf(inv);
+          const paidSoFar = amountPaidOf(inv);
+          const reminder = unpaid && inv.tenant?.phone
+            ? rentReminderUrl({
+                phone: inv.tenant.phone,
+                tenantName,
+                amount: balance,
+                period: inv.billing_period,
+                buildingName: building.name,
+                payUrl: billPayUrl(building, inv),
+                upiId: building.upi_id,
+              })
+            : null;
+          return (
+            <article className={styles.billCard} key={inv.id}>
+              <div className={styles.billHeading}>
+                <Link href={'/tenant/' + inv.tenant_id} className={styles.name}>{tenantName}</Link>
+                <span className={styles.amt}>{inrExact(unpaid ? balance : inv.amount)}</span>
+              </div>
+              <p className={styles.meta}>
+                {monthLabel(inv.billing_period)}
+                {unpaid
+                  ? paidSoFar > 0 && (' \u00b7 ' + inrExact(paidSoFar) + ' already paid')
+                  : ' \u00b7 ' + (inv.payment_mode === 'upi' ? 'UPI' : inv.payment_mode === 'bank' ? 'Bank transfer' : 'Cash')}
+              </p>
+              {notesFor(inv, unpaid)}
+              {unpaid ? (
+                <div className={styles.actions}>
+                  <Button label="Record payment" variant="primary" onClick={() => setPayTarget(inv)} />
+                  {reminder ? (
+                    <a className={styles.reminder} href={reminder} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle size={16} /> WhatsApp reminder
+                    </a>
+                  ) : null}
+                  <Button
+                    label="Add charge"
+                    variant="ghost"
+                    onClick={() => setChargeModal({ id: inv.id, tenantName })}
+                    disabled={charge.isPending}
+                  />
+                </div>
+              ) : null}
+              <ReceiptLinks payments={paymentMap.get(inv.id) ?? []} />
+            </article>
+          );
+        })}
       </div>
     </section>
   );
 
   const rows = q.data ?? [];
-  const pending = rows.filter((r) => r.status === 'pending');
-  const paid = rows.filter((r) => r.status === 'paid');
-  const pendingTotal = pending.reduce((sum, r) => sum + balanceOf(r), 0);
-  const collectedTotal = rows.reduce((sum, r) => sum + amountPaidOf(r), 0);
-  const partCount = pending.filter((r) => amountPaidOf(r) > 0).length;
+  const pending = rows.filter((row) => row.status === 'pending');
+  const paid = rows.filter((row) => row.status === 'paid');
+  const matching = (list: Row[]) => list.filter((row) => matchesBillTenant(row.tenant, search));
+  const visibleOlder = matching(olderRows);
+  const visiblePending = matching(pending);
+  const visiblePaid = matching(paid);
+  const hasMatches = visibleOlder.length + visiblePending.length + visiblePaid.length > 0;
+  const olderTotal = olderRows.reduce((sum, row) => sum + balanceOf(row), 0);
+  const pendingTotal = pending.reduce((sum, row) => sum + balanceOf(row), 0);
 
   return (
     <div className={styles.page}>
       <div className={styles.summary}>
         <div className={styles.summaryCard}>
-          <p className={styles.summaryLabel}>Pending</p>
+          <p className={styles.summaryLabel}>Earlier unpaid</p>
+          <p className={styles.summaryValue}>{older.data ? inrExact(olderTotal) : (older.isError ? 'Unavailable' : 'Loading\u2026')}</p>
+        </div>
+        <div className={styles.summaryCard}>
+          <p className={styles.summaryLabel}>Pending this month</p>
           <p className={styles.summaryValue}>{inrExact(pendingTotal)}</p>
-          <p className={styles.summaryHint}>{pending.length} invoice{pending.length === 1 ? '' : 's'}</p>
         </div>
         <div className={styles.summaryCard}>
-          <p className={styles.summaryLabel}>Collected</p>
-          <p className={`${styles.summaryValue} ${styles.summaryGreen}`}>{inrExact(collectedTotal)}</p>
-          <p className={styles.summaryHint}>
-            {paid.length} paid{partCount ? ` · ${partCount} part-paid` : ''}
-          </p>
-        </div>
-        <div className={styles.summaryCard}>
-          <p className={styles.summaryLabel}>Period</p>
-          <p className={styles.summaryValueSm}>{monthLabel(period)}</p>
-          <p className={styles.summaryHint}>Rent only — not deposits</p>
+          <p className={styles.summaryLabel}>Paid on this month's bills</p>
+          <p className={styles.summaryValue}>{inrExact(rows.reduce((sum, row) => sum + amountPaidOf(row), 0))}</p>
         </div>
       </div>
 
       <div className={styles.toolbar}>
-        <p className="bodyMuted">
-          Tap UPI, Cash or Bank when a tenant pays in full, or Part payment for less. Every payment gets a receipt.
-          {building.late_fee_enabled ? ' Late fees are added automatically.' : ' '}
-          {!building.late_fee_enabled ? <Link href="/more">Set up automatic late fees →</Link> : null}
-        </p>
-        <Button
-          label={gen.isPending ? 'Working…' : 'Generate bills'}
-          variant="secondary"
-          onClick={() => gen.mutate()}
-          disabled={gen.isPending}
-        />
+        <label className={styles.search}>
+          <Search size={17} aria-hidden="true" />
+          <input type="search" aria-label="Find a tenant by name or phone" placeholder="Search name or phone" value={search} onChange={(event) => setSearch(event.target.value)} />
+        </label>
+        <Button label={gen.isPending ? 'Generating\u2026' : 'Generate bills'} variant="secondary" onClick={() => gen.mutate()} disabled={gen.isPending} />
       </div>
 
-      {rows.length === 0 ? (
-        <EmptyState
-          icon={<Receipt size={28} />}
-          title="No bills yet"
-          message="Generate monthly rent invoices for all active tenants. Security deposit is tracked separately."
-          action={{
-            label: gen.isPending ? 'Working…' : 'Generate bills',
-            onClick: () => gen.mutate(),
-          }}
-        />
-      ) : (
-        <div className={styles.body}>
-          {pending.length === 0 && paid.length > 0 ? (
-            <p className={styles.allClear}>All rents collected for {monthLabel(period)}.</p>
-          ) : null}
-
-          {pending.length > 0 ? renderPending(`Pending (${pending.length})`, pending, period) : null}
-
-          {olderRows.length > 0
-            ? renderPending(`Unpaid from earlier months (${olderRows.length})`, olderRows, null)
-            : null}
-
-          {paid.length > 0 ? (
-            <section className={`panel ${styles.section}`}>
-              <h2 className="panelTitle">Paid ({paid.length})</h2>
-              <div className="tableWrap">
-                <table className="dataTable">
-                  <thead>
-                    <tr>
-                      <th>Tenant</th>
-                      <th>Amount</th>
-                      <th>Mode</th>
-                      <th>Notes</th>
-                      <th>Receipt</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paid.map((inv) => (
-                      <tr key={inv.id}>
-                        <td className={styles.name}>{inv.tenant?.full_name ?? 'Tenant'}</td>
-                        <td className={styles.amt}>{inrExact(inv.amount)}</td>
-                        <td className={styles.paid}>{inv.payment_mode === 'upi' ? 'UPI' : inv.payment_mode === 'bank' ? 'Bank transfer' : 'Cash'}</td>
-                        <td>{notesFor(inv, false)}</td>
-                        <td>
-                          <ReceiptLinks payments={paymentMap.get(inv.id) ?? []} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          ) : null}
+      {older.isError ? (
+        <div className={styles.toolbar} role="status">
+          <p className={styles.meta}>Could not refresh earlier unpaid bills.</p>
+          <Button label="Retry earlier bills" variant="secondary" onClick={() => void older.refetch()} />
         </div>
-      )}
+      ) : null}
+
+      {search.trim() && !hasMatches && older.isSuccess ? <p className={styles.meta} role="status">No bills match this search.</p> : null}
+      {visibleOlder.length ? renderBills('Unpaid from earlier months', visibleOlder, true) : null}
+      {visiblePending.length ? renderBills('Pending for ' + monthLabel(period), visiblePending, true) : null}
+      {visiblePaid.length ? renderBills('Paid for ' + monthLabel(period), visiblePaid, false) : null}
+      {!search.trim() && rows.length === 0 ? (
+        <EmptyState icon={<Receipt size={28} />} title={'No bills for ' + monthLabel(period)} message="Generate monthly rent bills for active tenants." />
+      ) : null}
 
       {payTarget ? (
         <PaymentDialog
-          key={payTarget.paymentId ?? payTarget.invoice.id}
-          invoice={payTarget.invoice}
-          tenantName={payTarget.tenantName}
-          initialPaymentId={payTarget.paymentId ?? null}
+          key={payTarget.id}
+          invoice={payTarget}
+          tenantName={payTarget.tenant?.full_name ?? 'Tenant'}
           onClose={() => setPayTarget(null)}
-          onRecorded={refreshBills}
+          onRecorded={async () => {
+            await Promise.all([
+              refreshBills(),
+              queryClient.invalidateQueries({ queryKey: keys.tenant(payTarget.tenant_id) }),
+              queryClient.invalidateQueries({ queryKey: ['tenant-payments', payTarget.tenant_id] }),
+              queryClient.invalidateQueries({ queryKey: keys.reports(buildingId) }),
+            ]);
+          }}
         />
       ) : null}
 

@@ -9,7 +9,6 @@ import { getSupabase } from '@/lib/supabase/client';
 import { toast } from '@/lib/toast';
 import { useAuth } from '@/providers/AuthProvider';
 import { useBuilding } from '@/providers/BuildingProvider';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import s from './first-property.module.css';
@@ -363,28 +362,10 @@ export function FirstPropertyDialog({ onFinished }: { onFinished: () => void }) 
 
         {step === 'done' ? (
           <div className={s.body}>
-            <p className={s.kicker}>All set</p>
-            <h2 id="first-property-title" className={s.title}>
-              {name.trim()} is ready 🎉
-            </h2>
-            <p className={s.lead}>
-              {createdBeds} beds are on your bed map. Next, add the tenants who already live there — or import them from
-              Excel on the Tools page.
-            </p>
-            <div className={s.nextGrid}>
-              <button type="button" className={s.nextCard} onClick={() => void finish('/tenant/new')}>
-                <strong>Add your first tenant</strong>
-                <span>Put a tenant on a bed with rent and deposit.</span>
-              </button>
-              <button type="button" className={s.nextCard} onClick={() => void finish('/tools')}>
-                <strong>Import tenants from Excel</strong>
-                <span>Use the CSV template on the Tools page.</span>
-              </button>
-              <Link href="/download" className={s.nextCard} onClick={onFinished}>
-                <strong>Get the Android app</strong>
-                <span>Same login and data at the property.</span>
-              </Link>
-            </div>
+            <p className={s.kicker}>Next, your first tenant</p>
+            <h2 id="first-property-title" className={s.title}>See your first resident&apos;s rent and deposit</h2>
+            <p className={s.lead}>{createdBeds} beds are ready. Add one resident with their name, phone and rent to see their account.</p>
+            <button type="button" className={s.primary} onClick={() => void finish('/tenant/new')}>Add your first tenant</button>
             <div className={s.actions}>
               <button type="button" className={s.secondary} onClick={() => void finish('/dashboard')}>
                 Go to dashboard

@@ -9,7 +9,7 @@ import {
   vacateTenant,
 } from '@/api/nexpg';
 import { SettleDepositDialog } from '@/components/payments/DepositDialogs';
-import { depositReceiptText, settlementText, whatsAppUrl } from '@nexpg/shared/money-docs';
+import { depositReceiptText, settlementTotals, whatsAppUrl } from '@nexpg/shared/money-docs';
 import { TenantDocuments } from '@/components/TenantDocuments';
 import { PaymentDialog, ReceiptLinks } from '@/components/payments/PaymentDialog';
 import { MoveOutDialog, TransferDialog } from '@/components/payments/TenantMoveDialogs';
@@ -65,13 +65,16 @@ export default function TenantPage() {
       queryClient.invalidateQueries({ queryKey: keys.occupancy(b) }),
       queryClient.invalidateQueries({ queryKey: keys.tenants(b) }),
       queryClient.invalidateQueries({ queryKey: ['invoices', b] }),
+      queryClient.invalidateQueries({ queryKey: keys.olderUnpaid(b) }),
+      queryClient.invalidateQueries({ queryKey: ['invoice-payments', b] }),
     ]);
   };
 
   const vacate = useMutation({
     mutationFn: () => vacateTenant(id),
     onSuccess: async () => {
-      toast.success('Tenant vacated. Bed is now empty.');
+      toast.success('Checkout complete. Bed is now empty.');
+      if (isOwner && q.data?.deposit?.status === 'held') setShowSettle(true);
       await invalidate();
     },
     onError: (err) => toast.error(rpcMessage(err, 'Could not vacate tenant')),
@@ -106,35 +109,17 @@ export default function TenantPage() {
   function depositActions() {
     if (!deposit) return null;
     if (deposit.status === 'refund_due') {
-      return <Button label="Settle deposit" variant="secondary" onClick={() => setShowSettle(true)} className={styles.mtFull} />;
+      return <Button label="Review deposit refund" variant="secondary" onClick={() => setShowSettle(true)} className={styles.mtFull} />;
     }
     if (deposit.status === 'refunded') {
-      const wa = whatsAppUrl(
-        tenant.phone,
-        settlementText({
-          buildingName,
-          tenantName: tenant.full_name,
-          bedLabel,
-          amount: Number(deposit.amount),
-          deductions: deposit.deductions ?? [],
-          refundAmount: deposit.refund_amount,
-          refundMode: deposit.refund_mode,
-          refundedOn: deposit.refunded_at,
-          note: deposit.settlement_note,
-        }),
-      );
+      const refunded = Number(deposit.refund_amount ?? settlementTotals(deposit.amount, deposit.deductions ?? []).refund);
       return (
         <>
           <p className={styles.depNote}>
-            Refunded {inrExact(Number(deposit.refund_amount ?? deposit.amount))}
-            {deposit.refunded_at ? ` on ${prettyDate(deposit.refunded_at.slice(0, 10))}` : ''}
-            {(deposit.deductions ?? []).length ? ` · ${(deposit.deductions ?? []).length} deduction(s)` : ''}
+            {refunded > 0 ? 'Refund recorded ' + inrExact(refunded) : 'No refund due'}
+            {deposit.refunded_at ? ' \u00b7 ' + prettyDate(deposit.refunded_at.slice(0, 10)) : ''}
           </p>
-          {wa ? (
-            <a href={wa} target="_blank" rel="noopener noreferrer" className={styles.depLink}>
-              Send settlement slip
-            </a>
-          ) : null}
+          <Button label="View and share settlement" variant="secondary" onClick={() => setShowSettle(true)} className={styles.mtFull} />
         </>
       );
     }
@@ -221,7 +206,7 @@ export default function TenantPage() {
         <div className={styles.finCard} id="deposit">
           <div className={styles.finHeader}>
             <ShieldCheck size={16} className={styles.finIcon} />
-            <span className="kicker">Security</span>
+            <span className="kicker">Security deposit</span>
             {deposit ? <span className={styles.secStatus} data-status={deposit.status}>{deposit.status.replace('_', ' ')}</span> : null}
           </div>
           <div className={styles.finAmount}>{inrExact(deposit?.amount ?? 0)}</div>
@@ -342,8 +327,9 @@ export default function TenantPage() {
           onDone={invalidate}
         />
       ) : null}
-      {showSettle && deposit ? (
+      {isOwner && showSettle && deposit && (deposit.status === 'refund_due' || deposit.status === 'refunded') ? (
         <SettleDepositDialog
+          key={deposit.id}
           deposit={deposit}
           tenantName={tenant.full_name}
           tenantPhone={tenant.phone}

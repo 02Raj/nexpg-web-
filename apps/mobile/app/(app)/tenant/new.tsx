@@ -42,7 +42,7 @@ export default function AddTenantScreen() {
   const [name, setName] = useState(params.name ?? '');
   const [phone, setPhone] = useState(params.phone ?? '');
   const [rent, setRent] = useState(params.rent ?? '');
-  const [security, setSecurity] = useState('');
+  const [security, setSecurity] = useState('0');
   const [join, setJoin] = useState(todayIST());
   const [showDate, setShowDate] = useState(false);
 
@@ -82,7 +82,7 @@ export default function AddTenantScreen() {
   const canSubmit =
     Boolean(bedId) &&
     name.trim().length >= 2 &&
-    phone.length === 10 &&
+    /^[6-9]\d{9}$/.test(phone) &&
     Number(rent) > 0 &&
     Number(security) >= 0 &&
     !mutate.isPending;
@@ -93,13 +93,15 @@ export default function AddTenantScreen() {
       : 'Select an empty bed above.'
     : name.trim().length < 2
       ? 'Enter the tenant’s full name.'
-      : phone.length !== 10
+      : !/^[6-9]\d{9}$/.test(phone)
         ? 'Enter a valid 10-digit mobile number.'
         : !rent || Number(rent) <= 0
           ? 'Enter monthly rent greater than zero.'
           : security === '' || Number(security) < 0
             ? 'Enter the security deposit amount.'
             : null;
+
+  if (occ.isError) return <Screen><ErrorText message="Could not load beds." /><Button label="Retry" onPress={() => void occ.refetch()} /></Screen>;
 
   if (!building || occ.isLoading) return <LoadingState />;
 
@@ -123,7 +125,7 @@ export default function AddTenantScreen() {
           <Button
             label="Add room"
             variant="secondary"
-            onPress={() => router.push('/(app)/(tabs)/more')}
+            onPress={() => router.push('/(app)/setup/rooms')}
           />
         </View>
       ) : (
@@ -142,9 +144,11 @@ export default function AddTenantScreen() {
         label="Phone"
         keyboardType="phone-pad"
         value={phone}
-        onChangeText={setPhone}
+        onChangeText={(value) => {
+          const digits = value.replace(/\D/g, '');
+          setPhone(digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits);
+        }}
         placeholder="98XXXXXXXX"
-        maxLength={10}
       />
       <View style={{ height: 12 }} />
       <Field
@@ -186,7 +190,7 @@ export default function AddTenantScreen() {
         <Text style={[type.small, { marginBottom: 10, color: colors.ochreDeep }]}>{disabledReason}</Text>
       ) : null}
       <Button
-        label={mutate.isPending ? 'Saving…' : 'Occupy bed'}
+        label={mutate.isPending ? 'Saving…' : 'Add tenant'}
         onPress={() => mutate.mutate()}
         disabled={!canSubmit}
       />
