@@ -2,6 +2,7 @@
 
 import { fetchOccupancy } from '@/api/nexpg';
 import { BedGrid } from '@/components/BedGrid';
+import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { PageSkeleton } from '@/components/Loading';
 import { NoBuilding } from '@/components/NoBuilding';
@@ -15,7 +16,7 @@ import styles from './beds.module.css';
 
 export default function BedsPage() {
   const router = useRouter();
-  const { building } = useBuilding();
+  const { building, isOwner } = useBuilding();
   const buildingId = building?.id ?? '';
   const q = useQuery({
     queryKey: keys.occupancy(buildingId),
@@ -35,8 +36,8 @@ export default function BedsPage() {
       <EmptyState
         icon={<BedDouble size={28} />}
         title="No rooms yet"
-        message="Add rooms and beds in Settings to see the occupancy map."
-        action={{ label: 'Go to Settings', onClick: () => router.push('/more') }}
+        message="Add a room with beds to see the occupancy map."
+        action={isOwner ? { label: 'Add room', onClick: () => router.push(`/setup/rooms?buildingId=${buildingId}`) } : undefined}
       />
     );
   }
@@ -61,6 +62,16 @@ export default function BedsPage() {
           <p className={`${styles.summaryValue} ${styles.summaryValueRed}`}>{empty}</p>
         </div>
       </div>
+
+      {empty === 0 ? (
+        <div className={styles.fullNotice}>
+          <div>
+            <strong>All beds are occupied</strong>
+            <p>Add a room with beds to make space for another tenant.</p>
+          </div>
+          {isOwner ? <Button label="Add room" onClick={() => router.push(`/setup/rooms?buildingId=${buildingId}`)} /> : null}
+        </div>
+      ) : null}
 
       <section className={`panel ${styles.mapPanel}`}>
         <div className={styles.mapHeader}>

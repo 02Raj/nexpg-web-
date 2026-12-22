@@ -48,7 +48,7 @@ export default function TeamPage() {
       : email.trim().toLowerCase() === user?.email?.toLowerCase()
         ? 'That is your own email.'
         : null,
-    phone: phone && phone.length !== 10 ? 'Enter a 10-digit mobile or leave it empty.' : null,
+    phone: phone && !/^[6-9]\d{9}$/.test(phone) ? 'Enter a 10-digit mobile starting with 6–9 or leave it empty.' : null,
   };
   const hasErrors = Object.values(errors).some(Boolean);
 

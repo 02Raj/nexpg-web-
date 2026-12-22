@@ -155,7 +155,7 @@ export default function DashboardPage() {
               ? 'Add your first room, then add one tenant to see their rent and deposit in one place.'
               : 'The owner has not added rooms yet. Ask them to add rooms, then you can check tenants in.'
           }
-          action={isOwner ? { label: 'Add your first room', onClick: () => router.push('/setup/rooms') } : undefined}
+          action={isOwner ? { label: 'Add your first room', onClick: () => router.push(`/setup/rooms?buildingId=${buildingId}`) } : undefined}
         />
       </div>
     );

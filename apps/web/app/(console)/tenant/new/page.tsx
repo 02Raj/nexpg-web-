@@ -93,7 +93,7 @@ export default function NewTenantPage() {
           icon={<LayoutGrid size={28} />}
           title={occ.data?.length ? 'All beds are occupied' : 'Add your first room'}
           message="Create a room with beds, then assign your tenant to an empty bed."
-          action={{ label: 'Add room', onClick: () => router.push('/setup/rooms') }}
+          action={{ label: 'Add room', onClick: () => router.push(`/setup/rooms?buildingId=${buildingId}&from=tenant`) }}
         />
       ) : (
         <div className={styles.card}>

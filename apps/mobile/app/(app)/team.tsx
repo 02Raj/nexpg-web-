@@ -41,8 +41,8 @@ export default function TeamScreen() {
         ? 'Enter the email they will sign in with.'
         : email.trim().toLowerCase() === user?.email?.toLowerCase()
           ? 'That is your own email.'
-          : phone && phone.length !== 10
-            ? 'Enter a 10-digit mobile or leave it empty.'
+          : phone && !/^[6-9]\d{9}$/.test(phone)
+            ? 'Enter a 10-digit mobile starting with 6–9 or leave it empty.'
             : null;
 
   const add = useMutation({

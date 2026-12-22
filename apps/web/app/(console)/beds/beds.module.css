@@ -14,6 +14,23 @@
   padding: 18px 20px 20px;
 }
 
+.fullNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--white);
+}
+
+.fullNotice p {
+  margin: 4px 0 0;
+  color: var(--ink-muted);
+}
+
 .mapHeader {
   display: flex;
   justify-content: space-between;

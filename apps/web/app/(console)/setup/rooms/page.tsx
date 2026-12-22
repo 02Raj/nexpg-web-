@@ -3,9 +3,11 @@
 import { addRoomWithBeds } from '@/api/nexpg';
 import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
+import { NoBuilding } from '@/components/NoBuilding';
 import { rpcMessage } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { keys, queryClient } from '@/lib/query';
+import { useBuilding } from '@/providers/BuildingProvider';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -14,7 +16,9 @@ import styles from '../../form-page.module.css';
 export default function SetupRoomsPage() {
   const router = useRouter();
   const params = useSearchParams();
-  const buildingId = params.get('buildingId') ?? '';
+  const { building, loading } = useBuilding();
+  const buildingId = params.get('buildingId') || building?.id || '';
+  const fromTenant = params.get('from') === 'tenant';
   const [roomName, setRoomName] = useState('');
   const [beds, setBeds] = useState('2');
   const [added, setAdded] = useState(0);
@@ -30,18 +34,17 @@ export default function SetupRoomsPage() {
     onError: (err) => toast.error(rpcMessage(err, 'Could not add room')),
   });
 
-  if (!buildingId) {
-    router.replace('/setup/building');
-    return null;
-  }
+  if (!buildingId) return loading ? null : <NoBuilding />;
 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <p className={styles.kicker}>Setup · Step 2 of 2</p>
-        <h1 className={styles.title}>Add rooms & beds</h1>
+        <p className={styles.kicker}>{fromTenant ? 'Rooms & beds' : 'Setup · Step 2 of 2'}</p>
+        <h1 className={styles.title}>{fromTenant ? 'Add a room' : 'Add rooms & beds'}</h1>
         <p className={styles.description}>
-          Add at least one room before onboarding tenants. You can always add more later in Settings.
+          {fromTenant
+            ? 'Add a room to this PG, then assign your tenant to an empty bed.'
+            : 'Add at least one room before onboarding tenants. You can always add more later in Settings.'}
         </p>
       </header>
 
@@ -58,10 +61,10 @@ export default function SetupRoomsPage() {
             <p className="small">{added} room{added === 1 ? '' : 's'} added — ready for tenants.</p>
           ) : null}
           <Button
-            label="Continue to dashboard →"
+            label={fromTenant ? 'Continue to add tenant →' : 'Continue to dashboard →'}
             variant="secondary"
             disabled={added === 0}
-            onClick={() => router.replace('/dashboard')}
+            onClick={() => router.replace(fromTenant ? '/tenant/new' : '/dashboard')}
           />
         </div>
       </div>

@@ -149,6 +149,19 @@ describe('Caretaker invite page', () => {
     const wa = await screen.findByRole('link', { name: /Send on WhatsApp/ });
     expect(wa.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/919876543210\?text=/);
   });
+
+  it('rejects a 10-digit caretaker phone that the database will not accept', async () => {
+    const { default: TeamPage } = await import('../app/(console)/team/page');
+    wrap(<TeamPage />);
+
+    fireEvent.change(screen.getByPlaceholderText('Ravi Kumar'), { target: { value: 'Ravi' } });
+    fireEvent.change(screen.getByPlaceholderText('ravi@gmail.com'), { target: { value: 'ravi@example.com' } });
+    fireEvent.change(screen.getByPlaceholderText('10-digit number'), { target: { value: '1234567890' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Give caretaker access' }));
+
+    expect(await screen.findByText('Enter a 10-digit mobile starting with 6–9 or leave it empty.')).toBeInTheDocument();
+    expect(inviteCaretaker).not.toHaveBeenCalled();
+  });
 });
 
 describe('Expenses page', () => {

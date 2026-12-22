@@ -627,6 +627,10 @@ export async function fetchStaff(buildingId: string) {
 }
 
 export async function inviteCaretaker(input: { buildingId: string; email: string; fullName: string; phone?: string }) {
+  const phone = input.phone?.replace(/\D/g, '') || null;
+  if (phone && !/^[6-9]\d{9}$/.test(phone)) {
+    throw new Error('Enter a 10-digit mobile starting with 6–9 or leave it empty.');
+  }
   const ownerId = await currentOwnerId();
   const { data, error } = await getSupabase()
     .from('building_staff')
@@ -635,7 +639,7 @@ export async function inviteCaretaker(input: { buildingId: string; email: string
       building_id: input.buildingId,
       email: input.email.trim().toLowerCase(),
       full_name: input.fullName.trim(),
-      phone: input.phone?.replace(/\D/g, '') || null,
+      phone,
       role: 'caretaker',
     })
     .select('*')
