@@ -12,6 +12,14 @@
   border-right: 1px solid var(--line);
   background: var(--white);
   padding: 20px 14px;
+  /* Stay in view while the page scrolls; scroll inside if the nav is taller than the screen. */
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .brand {
@@ -113,6 +121,10 @@
   }
 
   .sidebar {
+    position: static;
+    align-self: stretch;
+    height: auto;
+    overflow-y: visible;
     width: 100%;
     flex-direction: row;
     flex-wrap: wrap;

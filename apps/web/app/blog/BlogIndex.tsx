@@ -1,8 +1,9 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { BLOG_CATEGORIES, getBlogPosts, type BlogCategory } from '@/content/blog';
+import { BLOG_CATEGORIES, getBlogPosts, getPostCover, prettyPostDate, type BlogCategory } from '@/content/blog';
 import { MarketingFrame } from '@/components/marketing/MarketingFrame';
 import b from './blog.module.css';
 
@@ -43,17 +44,33 @@ export function BlogIndex() {
         </div>
 
         <div className={b.grid}>
-          {visible.map((post) => (
-            <Link key={post.slug} href={`/blog/${post.slug}`} className={b.card}>
-              <div className={b.cardMeta}>
-                <span>{post.category}</span>
-                <span>{post.readMins} min</span>
-              </div>
-              <h2 className={b.cardTitle}>{post.title}</h2>
-              <p className={b.cardDesc}>{post.description}</p>
-              <span className={b.cardMore}>Read guide →</span>
-            </Link>
-          ))}
+          {visible.map((post, i) => {
+            const cover = getPostCover(post);
+            return (
+              <Link key={post.slug} href={`/blog/${post.slug}`} className={b.pcard}>
+                <div className={b.cardImgWrap}>
+                  <Image
+                    src={cover.src}
+                    alt=""
+                    width={800}
+                    height={450}
+                    priority={i < 3}
+                    sizes="(max-width: 640px) 100vw, (max-width: 900px) 50vw, 360px"
+                    className={b.cardImg}
+                  />
+                  <span className={b.cardPill}>{post.category}</span>
+                </div>
+                <div className={b.cardBody}>
+                  <p className={b.pcardMeta}>
+                    {prettyPostDate(post.date)} · {post.readMins} min read
+                  </p>
+                  <h2 className={b.pcardTitle}>{post.title}</h2>
+                  <p className={b.pcardDesc}>{post.description}</p>
+                  <span className={b.pcardMore}>Read more →</span>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </div>
     </MarketingFrame>

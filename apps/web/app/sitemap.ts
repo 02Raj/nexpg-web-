@@ -26,6 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     entry('/', 1, 'weekly'),
     ...getSolutionPages().map((page) => entry(page.path, 0.9, 'weekly')),
+    entry('/pricing', 0.9, 'monthly'),
     entry('/trackmypg-alternative', 0.85, 'monthly'),
     entry('/demo', 0.85, 'monthly'),
     entry('/signup', 0.85, 'monthly'),

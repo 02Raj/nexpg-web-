@@ -6,10 +6,23 @@ export const BLOG_CATEGORIES = ['All', 'Guides', 'Operations', 'Rent & Bills'] a
 
 export type BlogCategory = Exclude<(typeof BLOG_CATEGORIES)[number], 'All'>;
 
+/**
+ * Text in blocks may use **bold** and [label](/internal-path) — rendered by BlogText.
+ * `checklist` renders with tick marks; `note` is a highlighted callout; `table` is a simple grid.
+ */
 export type BlogBlock =
   | { type: 'p'; text: string }
   | { type: 'h2'; text: string }
-  | { type: 'ul'; items: string[] };
+  | { type: 'h3'; text: string }
+  | { type: 'ul'; items: string[] }
+  | { type: 'ol'; items: string[] }
+  | { type: 'checklist'; items: string[] }
+  | { type: 'note'; text: string }
+  | { type: 'table'; head: string[]; rows: string[][] };
+
+export type BlogFaq = { q: string; a: string };
+
+export type BlogCover = 'guides' | 'operations' | 'rent-bills' | 'building';
 
 export type BlogPost = {
   slug: string;
@@ -18,8 +31,52 @@ export type BlogPost = {
   category: BlogCategory;
   date: string;
   readMins: number;
+  /** Optional "Quick answer / key points" box shown above the article body. */
+  keyPoints?: string[];
+  /** Optional FAQ accordion (also emitted as FAQPage JSON-LD). */
+  faqs?: BlogFaq[];
+  /** Cover photo; defaults by category. */
+  cover?: BlogCover;
   blocks: BlogBlock[];
 };
+
+const CATEGORY_COVER: Record<BlogCategory, BlogCover> = {
+  Guides: 'guides',
+  Operations: 'operations',
+  'Rent & Bills': 'rent-bills',
+};
+
+export const COVER_ALT: Record<BlogCover, string> = {
+  guides: 'PG owner checking his phone at the reception desk',
+  operations: 'Caretaker checking a clean twin-sharing PG room',
+  'rent-bills': 'PG owner working out rent with a phone and calculator',
+  building: 'Students walking into a modern PG building',
+};
+
+export function getPostCover(post: Pick<BlogPost, 'cover' | 'category'>): { src: string; alt: string } {
+  const key = post.cover ?? CATEGORY_COVER[post.category];
+  return { src: `/blog/covers/${key}.jpg`, alt: COVER_ALT[key] };
+}
+
+export function headingId(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\*\*|\[|\]\([^)]*\)/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80);
+}
+
+/** Words in a post, for read-time estimates and tests. */
+export function postWordCount(post: BlogPost): number {
+  const parts: string[] = [...(post.keyPoints ?? []), ...(post.faqs ?? []).flatMap((f) => [f.q, f.a])];
+  for (const b of post.blocks) {
+    if ('text' in b) parts.push(b.text);
+    if ('items' in b) parts.push(...b.items);
+    if (b.type === 'table') parts.push(...b.head, ...b.rows.flat());
+  }
+  return parts.join(' ').split(/\s+/).filter(Boolean).length;
+}
 
 export const BLOG_POSTS: BlogPost[] = [
   ...RESEARCH_POSTS,
@@ -835,4 +892,13 @@ const DEFAULT_LINKS: PostLinks = {
 
 export function getPostLinks(slug: string): PostLinks {
   return BLOG_LINKS[slug] ?? DEFAULT_LINKS;
+}
+
+export function prettyPostDate(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }

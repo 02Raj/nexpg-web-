@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { MARKETING_FAQS } from '@/content/marketing';
-import { CONTACT, SHOW_PUBLIC_SUPPORT_PHONE } from '@/content/contact';
+import { CONTACT, SHOW_PUBLIC_SUPPORT_PHONE, SOCIAL } from '@/content/contact';
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_TITLE_HOME,
@@ -155,6 +155,7 @@ export function homeJsonLd() {
         areaServed: { '@type': 'Country', name: 'India' },
         email: CONTACT.emails.contact,
         ...(SHOW_PUBLIC_SUPPORT_PHONE ? { telephone: CONTACT.phoneE164 } : {}),
+        sameAs: [SOCIAL.instagram.url],
         contactPoint: [
           {
             '@type': 'ContactPoint',
@@ -162,6 +163,12 @@ export function homeJsonLd() {
             email: CONTACT.emails.support,
             ...(SHOW_PUBLIC_SUPPORT_PHONE ? { telephone: CONTACT.phoneE164 } : {}),
             availableLanguage: ['English', 'Hindi'],
+            hoursAvailable: {
+              '@type': 'OpeningHoursSpecification',
+              dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+              opens: '00:00',
+              closes: '23:59',
+            },
           },
           {
             '@type': 'ContactPoint',

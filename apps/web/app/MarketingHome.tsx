@@ -1,9 +1,10 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { CITIES, MARKETING_CAPABILITIES, MARKETING_FAQS, PRICING_ITEMS } from '@/content/marketing';
-import { getLatestPosts } from '@/content/blog';
+import { getLatestPosts, getPostCover, prettyPostDate } from '@/content/blog';
 import { getCityGuides } from '@/content/cities';
 import { getSolutionPages } from '@/content/solutions';
 import { MarketingFooter } from '@/components/marketing/MarketingFooter';
@@ -315,6 +316,11 @@ export function MarketingHome() {
                   RunMyPG is free, with every feature included and no credit card. If paid plans start
                   later, price and cancellation terms will be published here before any charge.
                 </p>
+                <p style={{ marginTop: 18 }}>
+                  <Link href="/pricing" style={{ fontWeight: 600, color: 'var(--green)' }}>
+                    See everything you get free, feature by feature →
+                  </Link>
+                </p>
               </Reveal>
               <Reveal delay={100}>
                 <div className={s.pricingPanel}>
@@ -402,14 +408,26 @@ export function MarketingHome() {
             </Reveal>
             <div className={b.grid} style={{ marginBottom: 28 }}>
               {latestPosts.map((post) => (
-                <Link key={post.slug} href={`/blog/${post.slug}`} className={b.card}>
-                  <div className={b.cardMeta}>
-                    <span>{post.category}</span>
-                    <span>{post.readMins} min</span>
+                <Link key={post.slug} href={`/blog/${post.slug}`} className={b.pcard}>
+                  <div className={b.cardImgWrap}>
+                    <Image
+                      src={getPostCover(post).src}
+                      alt=""
+                      width={800}
+                      height={450}
+                      sizes="(max-width: 640px) 100vw, 360px"
+                      className={b.cardImg}
+                    />
+                    <span className={b.cardPill}>{post.category}</span>
                   </div>
-                  <h3 className={b.cardTitle}>{post.title}</h3>
-                  <p className={b.cardDesc}>{post.description}</p>
-                  <span className={b.cardMore}>Read guide →</span>
+                  <div className={b.cardBody}>
+                    <p className={b.pcardMeta}>
+                      {prettyPostDate(post.date)} · {post.readMins} min read
+                    </p>
+                    <h3 className={b.pcardTitle}>{post.title}</h3>
+                    <p className={b.pcardDesc}>{post.description}</p>
+                    <span className={b.pcardMore}>Read more →</span>
+                  </div>
                 </Link>
               ))}
             </div>

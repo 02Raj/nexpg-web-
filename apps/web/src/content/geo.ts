@@ -86,6 +86,7 @@ export type GeoPage = { path: string; label: string; note: string };
 const CORE_PAGES: GeoPage[] = [
   { path: '/', label: 'Home', note: 'Product overview, Excel comparison, pricing and FAQ' },
   ...SOLUTION_PAGES.map((p) => ({ path: p.path, label: p.h1, note: p.description })),
+  { path: '/pricing', label: 'Pricing', note: 'Free plan with every feature, feature-by-feature table and what RunMyPG does not do' },
   { path: '/trackmypg-alternative', label: 'TrackMyPG alternative', note: 'What to compare when choosing PG software, and how RunMyPG works' },
   { path: FREE_TOOLS_HUB.path, label: 'Free PG owner tools', note: FREE_TOOLS_HUB.description },
   { path: '/signup', label: 'Sign up', note: 'Free owner account (no card)' },

@@ -22,3 +22,11 @@ export const MAILTO = {
   sales: `mailto:${CONTACT.emails.sales}`,
   support: `mailto:${CONTACT.emails.support}`,
 } as const;
+
+/** Official social profiles (also used as Organization sameAs in JSON-LD). */
+export const SOCIAL = {
+  instagram: { handle: 'runmypg', url: 'https://www.instagram.com/runmypg/' },
+} as const;
+
+/** Support availability shown on the marketing site. */
+export const SUPPORT_HOURS = '24/7';

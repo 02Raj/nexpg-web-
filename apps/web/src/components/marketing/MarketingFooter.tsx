@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { MAILTO, SHOW_PUBLIC_SUPPORT_PHONE, WHATSAPP_URL } from '@/content/contact';
+import { MAILTO, SHOW_PUBLIC_SUPPORT_PHONE, SOCIAL, SUPPORT_HOURS, WHATSAPP_URL } from '@/content/contact';
+import { InstagramIcon } from '@/components/marketing/InstagramIcon';
 import { WhatsAppFab } from '@/components/marketing/WhatsAppFab';
 import s from './marketing.module.css';
 
@@ -15,6 +16,18 @@ export function MarketingFooter() {
             </div>
             <p className={s.footerDesc}>
               Owner software for Indian PGs and hostels. Tenants, rooms, occupancy, rent and deposits — on the web and on Android.
+            </p>
+            <p className={s.footerDesc} style={{ marginTop: 10 }}>
+              {SUPPORT_HOURS} support ·{' '}
+              <a
+                href={SOCIAL.instagram.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={s.footerLink}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, verticalAlign: 'middle' }}
+              >
+                <InstagramIcon size={16} /> @{SOCIAL.instagram.handle}
+              </a>
             </p>
             <div style={{ marginTop: 14 }}>
               <a href="https://indieship.app/products/runmypg" target="_blank" rel="noopener noreferrer">
@@ -61,7 +74,7 @@ export function MarketingFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/#pricing" className={s.footerLink}>
+                <Link href="/pricing" className={s.footerLink}>
                   Pricing
                 </Link>
               </li>
@@ -140,6 +153,11 @@ export function MarketingFooter() {
               <li>
                 <a href={MAILTO.support} className={s.footerLink}>
                   support@runmypg.in
+                </a>
+              </li>
+              <li>
+                <a href={SOCIAL.instagram.url} className={s.footerLink} target="_blank" rel="noopener noreferrer">
+                  Instagram
                 </a>
               </li>
             </ul>
