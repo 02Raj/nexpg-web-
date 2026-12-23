@@ -19,6 +19,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Technical logs: browser type, approximate time of requests, and crash or error messages needed to keep the service up. We do not sell this.',
       'If you submit a Meta lead form or allow optional analytics, we may store the contact details you submitted, ad source and campaign tags, click ID, page path, and visit times to understand whether a lead created an account. Platform admins can review these records.',
       'When you use the signed-in Android or iOS app, we record your owner account, platform, India calendar day, and latest activity time for that day. Platform admins use these daily records to count active and repeat users. We do not record your device ID or location for this report.',
+      'Platform admins can see your last sign-in time, how many rooms, beds, tenants and bills your account has, and when a record was last added. We use this to see where owners get stuck in setup and to offer help.',
     ],
   },
   {

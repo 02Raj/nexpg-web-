@@ -10,7 +10,7 @@ jest.mock('@/providers/BuildingProvider', () => ({
   useBuilding: () => ({ building: { id: 'existing-pg' }, loading: false }),
 }));
 jest.mock('@/lib/query', () => ({
-  keys: { occupancy: (id: string) => ['occupancy', id] },
+  keys: { occupancy: (id: string) => ['occupancy', id], dashboard: (id: string) => ['dashboard', id] },
   queryClient: { invalidateQueries: jest.fn().mockResolvedValue(undefined) },
 }));
 jest.mock('@/lib/toast', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
@@ -40,6 +40,9 @@ describe('adding rooms to an existing PG', () => {
     fireEvent.change(screen.getByPlaceholderText('101'), { target: { value: '102' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add room' }));
     await waitFor(() => expect(addRoomWithBeds).toHaveBeenCalledWith('existing-pg', '102', 2));
+    // The dashboard counts beds too; leaving it stale showed "Add rooms" again after adding one.
+    const { queryClient } = await import('@/lib/query');
+    await waitFor(() => expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['dashboard', 'existing-pg'] }));
     fireEvent.click(await screen.findByRole('button', { name: 'Continue to add tenant →' }));
     expect(replace).toHaveBeenCalledWith('/tenant/new');
   });

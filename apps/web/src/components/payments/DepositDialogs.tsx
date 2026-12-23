@@ -89,9 +89,9 @@ export function SettleDepositDialog({
           <div className={s.head}>
             <div>
               <h3 id="settle-done" className={s.title}>Deposit settlement</h3>
-              <p className={s.hint}>{tenantName} \u00b7 {bedLabel}</p>
+              <p className={s.hint}>{tenantName} · {bedLabel}</p>
             </div>
-            <button type="button" className={s.close} onClick={onClose} aria-label="Close">\u2715</button>
+            <button type="button" className={s.close} onClick={onClose} aria-label="Close">✕</button>
           </div>
           <div className={s.billLine}><span>Deposit received</span><strong>{inrExact(amount)}</strong></div>
           {savedDeductions.length ? (

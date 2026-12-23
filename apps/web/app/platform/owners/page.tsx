@@ -13,6 +13,7 @@ import { keys, queryClient } from '@/lib/query';
 import { toast } from '@/lib/toast';
 import { useToastOnError } from '@/hooks/useToastOnError';
 import { useAuth } from '@/providers/AuthProvider';
+import { setupFunnel, setupStep } from '@nexpg/shared/setup';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { getSupabase } from '@/lib/supabase/client';
 import { Fragment, useMemo, useState } from 'react';
@@ -36,14 +37,41 @@ async function fetchLastEmails(): Promise<Map<string, string>> {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Why an owner is stuck, or null. Only owners who signed up 1+ day ago and weren't emailed in 7 days. */
-function nudgeReason(row: PlatformOwnerRow, lastEmailed: string | undefined): string | null {
+/** Beds and bills come from a newer migration; until then only property and tenant steps are known. */
+const hasSetupCounts = (row: PlatformOwnerRow) => row.bed_count !== undefined && row.invoice_count !== undefined;
+
+const setupCounts = (row: PlatformOwnerRow) => ({
+  buildings: row.building_count,
+  beds: row.bed_count ?? (row.building_count ? 1 : 0),
+  tenants: row.active_tenant_count,
+  bills: row.invoice_count ?? (row.active_tenant_count ? 1 : 0),
+});
+
+const STUCK_LABEL = {
+  property: 'No property added',
+  rooms: 'PG added, no rooms or beds',
+  tenants: 'No tenants added',
+  bills: 'Tenants added, no bill created',
+  done: null,
+} as const;
+
+/** The setup step an owner stopped at, or null. New signups get one day before they count as stuck. */
+function stuckReason(row: PlatformOwnerRow): string | null {
   if (!row.is_active) return null;
   if (Date.now() - new Date(row.created_at).getTime() < DAY_MS) return null;
+  return STUCK_LABEL[setupStep(setupCounts(row))];
+}
+
+/** Stuck and not emailed in the last 7 days. */
+function nudgeReason(row: PlatformOwnerRow, lastEmailed: string | undefined): string | null {
   if (lastEmailed && Date.now() - new Date(lastEmailed).getTime() < 7 * DAY_MS) return null;
-  if (row.building_count === 0) return 'No property added';
-  if (row.active_tenant_count === 0) return 'No tenants added';
-  return null;
+  return stuckReason(row);
+}
+
+/** Latest thing the account itself did: a sign-in or a saved record. Works without analytics consent. */
+function lastActivity(row: PlatformOwnerRow): string | null {
+  const times = [row.last_sign_in_at, row.last_record_at].filter(Boolean) as string[];
+  return times.sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1) ?? null;
 }
 
 function emailedAgo(iso: string) {
@@ -66,7 +94,7 @@ function formatAddress(p: { address: string | null; city: string; state: string 
 
 export default function PlatformOwnersPage() {
   const { user: currentUser } = useAuth();
-  const [filter, setFilter] = useState<'all' | 'nudge' | 'new' | 'trash'>('all');
+  const [filter, setFilter] = useState<'all' | 'stuck' | 'nudge' | 'new' | 'trash'>('all');
   const [openId, setOpenId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [emailFor, setEmailFor] = useState<PlatformOwnerRow | null>(null);
@@ -119,6 +147,7 @@ export default function PlatformOwnersPage() {
     if (filter === 'trash') return all.filter((r) => !r.is_active);
     const live = all.filter((r) => r.is_active);
     if (filter === 'new') return live.filter((r) => new Date(r.created_at).getTime() >= weekAgo);
+    if (filter === 'stuck') return live.filter((r) => stuckReason(r));
     if (filter === 'nudge') {
       // Stuck at the very first step first: no property, then no tenants; newest signups first within each.
       return live
@@ -131,6 +160,12 @@ export default function PlatformOwnersPage() {
   const nudgeCount = useMemo(
     () => (list.data ?? []).filter((r) => nudgeReason(r, lastEmails.data?.get(r.id))).length,
     [list.data, lastEmails.data]
+  );
+
+  const live = (list.data ?? []).filter((r) => r.is_active);
+  const stuckCount = live.filter((r) => stuckReason(r)).length;
+  const funnel = setupFunnel(live.map(setupCounts)).filter(
+    (step) => live.every(hasSetupCounts) || !['Added beds', 'Created a bill'].includes(step.label),
   );
 
   if (list.isLoading) return <PageSkeleton variant="table" />;
@@ -147,11 +182,26 @@ export default function PlatformOwnersPage() {
         Logged in as <strong>{currentUser?.email ?? 'unknown'}</strong>
       </p>
 
+      <div className={layout.statGrid} style={{ marginBottom: 20 }}>
+        {funnel.map((step, i) => {
+          const lost = i ? funnel[i - 1].count - step.count : 0;
+          return (
+            <div key={step.label} className={layout.statCard}>
+              <span className="small">{step.label}</span>
+              <br />
+              <strong style={{ fontSize: 24 }}>{step.count}</strong>
+              {lost > 0 ? <span className="small" style={{ color: 'var(--red)' }}> · {lost} stopped before this</span> : null}
+            </div>
+          );
+        })}
+      </div>
+
       <div className={layout.filterRow}>
         {(
           [
             ['all', `Owners · ${(list.data ?? []).filter((r) => r.is_active).length}`],
-            ['nudge', `Needs a nudge · ${nudgeCount}`],
+            ['stuck', `Stuck in setup · ${stuckCount}`],
+            ['nudge', `Stuck, not emailed in 7 days · ${nudgeCount}`],
             ['new', 'New (7d)'],
             ['trash', `Trash · ${(list.data ?? []).filter((r) => !r.is_active).length}`],
           ] as const
@@ -207,11 +257,12 @@ export default function PlatformOwnersPage() {
                             <span className="small">{row.phone}</span>
                           </>
                         ) : null}
-                        {nudgeReason(row, lastEmails.data?.get(row.id)) ? (
+                        {stuckReason(row) ? (
                           <>
                             <br />
                             <span className="small" style={{ color: 'var(--ochre-deep, #a8621f)', fontWeight: 600 }}>
-                              ⚠ {nudgeReason(row, lastEmails.data?.get(row.id))} · send a check-in
+                              ⚠ {stuckReason(row)}
+                              {nudgeReason(row, lastEmails.data?.get(row.id)) ? ' · send a check-in' : ''}
                             </span>
                           </>
                         ) : null}
@@ -224,7 +275,15 @@ export default function PlatformOwnersPage() {
                           </>
                         ) : null}
                       </td>
-                      <td className="small">{prettyDate(row.created_at.slice(0, 10))}</td>
+                      <td className="small">
+                        {prettyDate(row.created_at.slice(0, 10))}
+                        {lastActivity(row) ? (
+                          <>
+                            <br />
+                            Last active {emailedAgo(lastActivity(row)!)}
+                          </>
+                        ) : null}
+                      </td>
                       <td>{row.building_count}</td>
                       <td>{row.active_tenant_count}</td>
                       <td className="small">{row.latest_apk_status ?? '—'}</td>

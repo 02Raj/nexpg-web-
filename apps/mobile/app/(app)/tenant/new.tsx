@@ -5,11 +5,12 @@ import { ErrorText } from '@/components/ErrorText';
 import { Field } from '@/components/Field';
 import { LoadingState } from '@/components/LoadingState';
 import { Screen } from '@/components/Screen';
-import { rpcMessage, todayIST } from '@/lib/format';
+import { inrExact, rpcMessage, todayIST } from '@/lib/format';
 import { keys, queryClient } from '@/lib/query';
 import { useBuilding } from '@/providers/BuildingProvider';
 import { colors } from '@/theme/tokens';
 import { type } from '@/theme/type';
+import { firstBill, normalizeIndianMobile } from '@nexpg/shared/setup';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -28,7 +29,7 @@ export default function AddTenantScreen() {
   const params = useLocalSearchParams<{ bedId?: string; name?: string; phone?: string; rent?: string; enquiryId?: string }>();
   const bedParam = params.bedId;
   const enquiryId = params.enquiryId;
-  const { building } = useBuilding();
+  const { building, isOwner } = useBuilding();
   const buildingId = building?.id ?? '';
 
   const occ = useQuery({
@@ -45,6 +46,7 @@ export default function AddTenantScreen() {
   const [security, setSecurity] = useState('0');
   const [join, setJoin] = useState(todayIST());
   const [showDate, setShowDate] = useState(false);
+  const [savedName, setSavedName] = useState<string | null>(null);
 
   const emptyBeds = useMemo(
     () => (occ.data ?? []).filter((b) => b.status === 'empty'),
@@ -58,7 +60,7 @@ export default function AddTenantScreen() {
   }, [emptyBeds, bedId]);
 
   const mutate = useMutation({
-    mutationFn: () =>
+    mutationFn: (_addAnother: boolean) =>
       addTenant({
         bedId: bedId!,
         fullName: name,
@@ -67,7 +69,7 @@ export default function AddTenantScreen() {
         securityAmount: Number(security),
         joinDate: join,
       }),
-    onSuccess: async (id) => {
+    onSuccess: async (id, addAnother) => {
       if (enquiryId) {
         await updateEnquiry(enquiryId, { status: 'converted', converted_tenant_id: id }).catch(() => undefined);
         await queryClient.invalidateQueries({ queryKey: keys.enquiries(buildingId) });
@@ -75,6 +77,15 @@ export default function AddTenantScreen() {
       await queryClient.invalidateQueries({ queryKey: keys.occupancy(buildingId) });
       await queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) });
       await queryClient.invalidateQueries({ queryKey: keys.buildings });
+      await queryClient.invalidateQueries({ queryKey: keys.tenants(buildingId) });
+      if (addAnother) {
+        // Rent, deposit and date stay: they are usually the same for the next bed.
+        setSavedName(name.trim());
+        setBedId(null);
+        setName('');
+        setPhone('');
+        return;
+      }
       router.replace(`/(app)/tenant/${id}`);
     },
   });
@@ -100,6 +111,8 @@ export default function AddTenantScreen() {
           : security === '' || Number(security) < 0
             ? 'Enter the security deposit amount.'
             : null;
+
+  const bill = Number(rent) > 0 ? firstBill(Number(rent), join, todayIST()) : null;
 
   if (occ.isError) return <Screen><ErrorText message="Could not load beds." /><Button label="Retry" onPress={() => void occ.refetch()} /></Screen>;
 
@@ -144,10 +157,7 @@ export default function AddTenantScreen() {
         label="Phone"
         keyboardType="phone-pad"
         value={phone}
-        onChangeText={(value) => {
-          const digits = value.replace(/\D/g, '');
-          setPhone(digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits);
-        }}
+        onChangeText={(value) => setPhone(normalizeIndianMobile(value))}
         placeholder="98XXXXXXXX"
       />
       <View style={{ height: 12 }} />
@@ -184,16 +194,31 @@ export default function AddTenantScreen() {
         />
       ) : null}
 
+      <Text style={[type.small, { marginTop: 6 }]}>
+        {bill?.partial && isOwner
+          ? `This month’s bill will be ${inrExact(bill.amount)} (${bill.days} of ${bill.daysInMonth} days). Already living here? Choose the date they actually moved in.`
+          : 'For someone already living here, choose the date they actually moved in.'}
+      </Text>
+
       <View style={{ height: 20 }} />
+      {savedName ? (
+        <Text style={[type.small, { marginBottom: 10, color: colors.green }]}>{savedName} added. Fill in the next tenant.</Text>
+      ) : null}
       <ErrorText message={mutate.error ? rpcMessage(mutate.error) : null} />
       {!canSubmit && disabledReason ? (
         <Text style={[type.small, { marginBottom: 10, color: colors.ochreDeep }]}>{disabledReason}</Text>
       ) : null}
       <Button
         label={mutate.isPending ? 'Saving…' : 'Add tenant'}
-        onPress={() => mutate.mutate()}
+        onPress={() => mutate.mutate(false)}
         disabled={!canSubmit}
       />
+      {emptyBeds.length > 1 && !enquiryId ? (
+        <>
+          <View style={{ height: 12 }} />
+          <Button label="Save and add another" variant="secondary" onPress={() => mutate.mutate(true)} disabled={!canSubmit} />
+        </>
+      ) : null}
     </Screen>
   );
 }

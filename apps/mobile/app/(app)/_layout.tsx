@@ -1,43 +1,37 @@
+import { Button } from '@/components/Button';
+import { ErrorText } from '@/components/ErrorText';
 import { LoadingState } from '@/components/LoadingState';
-import { isOnboardingComplete } from '@/lib/onboarding';
-import { useAuth } from '@/providers/AuthProvider';
+import { Screen } from '@/components/Screen';
 import { BuildingProvider, useBuilding } from '@/providers/BuildingProvider';
 import { colors } from '@/theme/tokens';
+import { onboardingGate } from '@nexpg/shared/setup';
 import { Redirect, Stack, useSegments } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 function AppGate({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  const { buildings, loading: buildingsLoading } = useBuilding();
-  const segments = useSegments();
-  const [onboardingDone, setOnboardingDone] = useState<boolean | null>(null);
+  const { buildings, loading, loadFailed, retry } = useBuilding();
+  const segs = useSegments() as string[];
 
-  const segs = segments as string[];
-  const inOnboarding = segs.includes('onboarding');
-  const inSetup = segs.includes('setup');
+  if (loading) return <LoadingState label="Loading your PGs" />;
 
-  useEffect(() => {
-    if (!user?.id) {
-      setOnboardingDone(null);
-      return;
-    }
-    isOnboardingComplete(user.id).then(setOnboardingDone);
-  }, [user?.id]);
-
-  if (buildingsLoading || (user?.id && onboardingDone === null)) {
-    return <LoadingState label="Loading your PGs" />;
+  // A failed request also looks like "no PG"; onboarding would then create a duplicate property.
+  if (loadFailed) {
+    return (
+      <Screen>
+        <ErrorText message="Could not load your PG. Your data is safe. Check your internet connection and try again." />
+        <Button label="Try again" onPress={retry} />
+      </Screen>
+    );
   }
 
-  // Invited caretakers land straight in the owner's PG — no "create your PG" onboarding.
-  const isCaretakerSomewhere = Boolean(user?.id) && buildings.some((b) => b.owner_id !== user?.id);
-
-  if (user?.id && onboardingDone === false && !inOnboarding && !isCaretakerSomewhere) {
-    return <Redirect href="/(app)/onboarding" />;
-  }
-
-  if (buildings.length === 0 && !inOnboarding && !inSetup) {
-    return <Redirect href="/(app)/onboarding/property" />;
-  }
+  // Decided from the PGs on the account, never from a flag on this phone: owners who set up on the
+  // website and invited caretakers already have one, and a stale flag used to loop onboarding.
+  const gate = onboardingGate({
+    buildingCount: buildings.length,
+    inOnboarding: segs.includes('onboarding'),
+    inSetup: segs.includes('setup'),
+  });
+  if (gate === 'onboarding') return <Redirect href="/(app)/onboarding" />;
 
   return <>{children}</>;
 }

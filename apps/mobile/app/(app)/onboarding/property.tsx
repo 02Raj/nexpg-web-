@@ -37,7 +37,8 @@ export default function OnboardingPropertyScreen() {
     onSuccess: async (building) => {
       selectBuilding(building.id);
       await queryClient.invalidateQueries({ queryKey: keys.buildings });
-      router.push({ pathname: '/(app)/onboarding/rooms', params: { buildingId: building.id } });
+      // replace, not push: going back here and saving again would create a second PG.
+      router.replace({ pathname: '/(app)/onboarding/rooms', params: { buildingId: building.id } });
     },
   });
 

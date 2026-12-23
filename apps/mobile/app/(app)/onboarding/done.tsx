@@ -1,7 +1,5 @@
 import { Button } from '@/components/Button';
 import { OnboardingShell } from '@/components/OnboardingShell';
-import { completeOnboarding } from '@/lib/onboarding';
-import { useAuth } from '@/providers/AuthProvider';
 import { colors } from '@/theme/tokens';
 import { type } from '@/theme/type';
 import { useRouter } from 'expo-router';
@@ -15,12 +13,6 @@ const NEXT = [
 
 export default function OnboardingDoneScreen() {
   const router = useRouter();
-  const { user } = useAuth();
-
-  const finish = async () => {
-    if (user?.id) await completeOnboarding(user.id);
-    router.replace('/(app)/tenant/new');
-  };
 
   return (
     <OnboardingShell
@@ -40,7 +32,9 @@ export default function OnboardingDoneScreen() {
         ))}
       </View>
       <View style={{ height: 24 }} />
-      <Button label="Add your first tenant" onPress={finish} />
+      <Button label="Add your first tenant" onPress={() => router.replace('/(app)/tenant/new')} />
+      <View style={{ height: 12 }} />
+      <Button label="Go to home" variant="ghost" onPress={() => router.replace('/(app)/(tabs)')} />
     </OnboardingShell>
   );
 }

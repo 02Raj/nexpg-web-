@@ -29,7 +29,11 @@ export default function SetupRoomsPage() {
       setRoomName('');
       setAdded((n) => n + 1);
       toast.success('Room added.');
-      await queryClient.invalidateQueries({ queryKey: keys.occupancy(buildingId) });
+      // The dashboard also counts beds; without this it keeps saying "Add rooms and beds".
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.occupancy(buildingId) }),
+        queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) }),
+      ]);
     },
     onError: (err) => toast.error(rpcMessage(err, 'Could not add room')),
   });

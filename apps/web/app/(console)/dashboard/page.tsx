@@ -92,14 +92,7 @@ export default function DashboardPage() {
   if (!isOwner) {
     return (
       <div className={styles.page}>
-        {d.occupied === 0 ? (
-        <section className="panel">
-          <h2 className="panelTitle">Add your first tenant</h2>
-          <p className="panelMuted">Your beds are ready. Add one resident to see their rent, deposit and account statement.</p>
-          <Button label="Add your first tenant" onClick={() => router.push('/tenant/new')} />
-        </section>
-      ) : null}
-      <section className={styles.commandHero}>
+        <section className={styles.commandHero}>
           <div>
             <p className={styles.commandKicker}>{locationLine} · Caretaker</p>
             <h2>{building.name}</h2>
@@ -161,20 +154,53 @@ export default function DashboardPage() {
     );
   }
 
+  // Nothing to report until someone lives here: show the one next step, not a page of zeros.
+  if (d.occupied === 0 && d.invoiceCount === 0 && d.refundDueCount === 0) {
+    return (
+      <div className={styles.page}>
+        <section className="panel">
+          <h2 className="panelTitle">Who is staying in these beds?</h2>
+          <p className="panelMuted">
+            {totalBeds} bed{totalBeds === 1 ? ' is' : 's are'} ready in {building.name}. Add your tenants with name, mobile and rent,
+            then create this month’s bills.
+          </p>
+          <div className={styles.actions}>
+            <Button label="Add my tenants" onClick={() => router.push('/tenant/many')} />
+            <Button label="Add just one" variant="secondary" onClick={() => router.push('/tenant/new')} />
+            <Button label="Import from Excel (CSV)" variant="ghost" onClick={() => router.push('/tools')} />
+          </div>
+        </section>
+        <EnquiryPanel buildingId={buildingId} />
+        <section className={`panel ${styles.bedsPanel}`}>
+          <h2 className="panelTitle">Your beds</h2>
+          <p className="panelMuted">Or tap a bed to add the person staying there.</p>
+          <BedGrid beds={d.occupancy} showRoomStats onSelect={(bed) => router.push(`/tenant/new?bedId=${bed.id}`)} />
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.page}>
-      {d.occupied === 0 ? (
+      {d.occupied > 0 && d.invoiceCount === 0 ? (
         <section className="panel">
-          <h2 className="panelTitle">Add your first tenant</h2>
-          <p className="panelMuted">Your beds are ready. Add one resident to see their rent, deposit and account statement.</p>
-          <Button label="Add your first tenant" onClick={() => router.push('/tenant/new')} />
+          <h2 className="panelTitle">Create {monthLabel(d.period)} rent bills</h2>
+          <p className="panelMuted">
+            {d.occupied} tenant{d.occupied === 1 ? ' is' : 's are'} added but nobody is billed yet. Create the bills to see who has
+            paid and send WhatsApp reminders. Otherwise they are created when you open RunMyPG on or after day {building.billing_date}.
+          </p>
+          <Button
+            label={gen.isPending ? 'Creating…' : 'Create this month’s bills'}
+            disabled={gen.isPending}
+            onClick={() => gen.mutate()}
+          />
         </section>
       ) : null}
       <section className={styles.commandHero}>
         <div>
           <p className={styles.commandKicker}>{locationLine} · {monthLabel(d.period)}</p>
           <h2>Your property, at a glance.</h2>
-          <p>{occupancyPct}% occupied · {d.pendingCount ? `${d.pendingCount} payment${d.pendingCount === 1 ? '' : 's'} need attention` : 'all current invoices are clear'}</p>
+          <p>{occupancyPct}% occupied · {d.pendingCount ? `${d.pendingCount} payment${d.pendingCount === 1 ? '' : 's'} need attention` : d.invoiceCount ? 'all current invoices are clear' : 'no bills created this month'}</p>
         </div>
         <div className={styles.commandNumbers}>
           <div><span>Collected</span><strong>{inr(d.collected)}</strong></div>
@@ -251,7 +277,9 @@ export default function DashboardPage() {
             <h2 className="panelTitle">Pending rent</h2>
             <p className="panelMuted">{d.pendingCount} invoice{d.pendingCount === 1 ? '' : 's'} this month</p>
             {d.pendingInvoices.length === 0 ? (
-              <p className={styles.pendingEmpty}>All rents collected — no pending invoices.</p>
+              <p className={styles.pendingEmpty}>
+                {d.invoiceCount ? 'All rents collected — no pending invoices.' : 'No bills created for this month yet.'}
+              </p>
             ) : (
               <div className={styles.pendingList}>
                 {d.pendingInvoices.map((inv) => (

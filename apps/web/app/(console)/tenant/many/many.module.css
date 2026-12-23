@@ -1,0 +1,27 @@
+.page { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 980px; margin: 0 auto; }
+.card, .done { background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; }
+.done h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 1.4rem; color: var(--ink); }
+.done p { margin: 0 0 14px; color: var(--ink-muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.lead { margin: 0 0 16px; color: var(--ink-muted); font-size: 15px; line-height: 1.5; }
+.lead a { color: var(--ochre-deep); font-weight: 600; }
+.common { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { display: grid; grid-template-columns: 96px 1.6fr 1.3fr 1fr 1fr; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.bed { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+.input { width: 100%; min-width: 0; min-height: 42px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; font-size: 14px; color: var(--ink); background: var(--white); }
+.input:focus { outline: none; border-color: var(--ochre); box-shadow: 0 0 0 3px rgba(201, 122, 43, 0.15); }
+.input[aria-invalid] { border-color: var(--red); }
+.error { grid-column: 2 / -1; color: var(--red); font-size: 13px; }
+.more { width: 100%; min-height: 44px; margin-top: 10px; border: 0; background: none; color: var(--ochre-deep); font-weight: 600; cursor: pointer; }
+.submit { width: 100%; min-height: 50px; margin-top: 16px; border: 0; border-radius: 10px; background: var(--ink); color: var(--paper); font-size: 15px; font-weight: 600; cursor: pointer; }
+.submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+@media (max-width: 768px) {
+  .card, .done { padding: 18px 16px; }
+  .common { grid-template-columns: 1fr; }
+  .row { grid-template-columns: 1fr 1fr; padding: 14px 0; }
+  .bed, .error { grid-column: 1 / -1; }
+  /* 16px stops iOS zooming into the field. */
+  .input { font-size: 16px; min-height: 46px; }
+}

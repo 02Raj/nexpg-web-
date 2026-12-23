@@ -255,6 +255,7 @@ export async function fetchDashboard(buildingId: string) {
     occupied,
     empty,
     collected,
+    invoiceCount: invoices.length,
     pending,
     pendingCount: pendingList.length,
     pendingInvoices,

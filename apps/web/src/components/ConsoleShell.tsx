@@ -83,6 +83,9 @@ function pageMeta(pathname: string, buildingName?: string) {
   if (pathname.startsWith('/tenant/new')) {
     return { kicker: 'Tenant', title: 'Add tenant', showActions: false };
   }
+  if (pathname.startsWith('/tenant/many')) {
+    return { kicker: 'Tenants', title: 'Add many tenants', showActions: false };
+  }
   if (pathname.startsWith('/tenant/')) {
     return { kicker: 'Tenant', title: 'Tenant profile', showActions: false };
   }
