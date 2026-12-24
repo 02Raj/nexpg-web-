@@ -106,11 +106,42 @@
 /* ===== Navigation ===== */
 .nav {
   flex: 1;
+  min-height: 0;
   padding: 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Thin, dark scrollbar that only shows while the pointer is over the menu */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.nav:hover {
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.nav::-webkit-scrollbar {
+  width: 6px;
+}
+
+.nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.nav::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+
+.nav:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.nav::-webkit-scrollbar-button {
+  display: none;
+  height: 0;
 }
 
 .navItem {
@@ -162,6 +193,98 @@
   font-weight: 500;
   color: var(--ochre);
   margin-bottom: 12px;
+}
+
+.footLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+/* ===== Desktop: one-line menu items with icons, compact footer ===== */
+@media (min-width: 1025px) {
+  .sidebarTop {
+    padding: 18px 18px 12px;
+  }
+
+  .brand {
+    margin-bottom: 12px;
+  }
+
+  .nav {
+    padding: 10px 10px;
+    gap: 1px;
+  }
+
+  .navItem {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 12px;
+  }
+
+  .navIcon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    opacity: 0.7;
+  }
+
+  .navIcon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .navItem:hover .navIcon {
+    opacity: 1;
+  }
+
+  .navItemActive .navIcon {
+    opacity: 1;
+    color: var(--ochre);
+  }
+
+  .navLabel {
+    font-weight: 500;
+  }
+
+  .navItemActive .navLabel {
+    font-weight: 600;
+  }
+
+  .navDesc {
+    display: none;
+  }
+
+  .sidebarFoot {
+    padding: 12px 18px 14px;
+  }
+
+  .apkLink {
+    margin-bottom: 10px;
+  }
+
+  .footUser {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .footUser .userEmail {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: normal;
+  }
+
+  .footUser .signOut {
+    width: auto;
+    flex: none;
+    padding: 6px 12px;
+  }
 }
 
 .apkLink:hover {
