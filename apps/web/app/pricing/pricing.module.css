@@ -635,3 +635,9 @@
     align-items: flex-start;
   }
 }
+
+a.featName:hover {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

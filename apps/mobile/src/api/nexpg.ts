@@ -173,6 +173,7 @@ export async function fetchDashboard(buildingId: string) {
     occupied,
     empty,
     collected,
+    invoiceCount: invoices.length,
     pending,
     pendingCount: pendingList.length,
     refundDueAmount,
@@ -424,7 +425,7 @@ export async function fetchProfit(buildingId: string, months = 6) {
   const [inv, exp] = await Promise.all([
     supabase
       .from('monthly_invoices')
-      .select('billing_period, amount, status')
+      .select('billing_period, amount, amount_paid, status')
       .eq('building_id', buildingId)
       .gte('billing_period', from),
     supabase.from('expenses').select('spent_on, amount, category').eq('building_id', buildingId).gte('spent_on', from),
@@ -432,7 +433,7 @@ export async function fetchProfit(buildingId: string, months = 6) {
   if (inv.error) throw inv.error;
   if (exp.error) throw exp.error;
   const rows = monthlyProfit(
-    (inv.data ?? []) as Pick<MonthlyInvoice, 'billing_period' | 'amount' | 'status'>[],
+    (inv.data ?? []) as Pick<MonthlyInvoice, 'billing_period' | 'amount' | 'status' | 'amount_paid'>[],
     (exp.data ?? []) as Pick<Expense, 'spent_on' | 'amount' | 'category'>[],
   );
   const byMonth = new Map(rows.map((r) => [r.month, r]));

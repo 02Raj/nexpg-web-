@@ -6,12 +6,14 @@ import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Field } from '@/components/Field';
 import { PageSkeleton } from '@/components/Loading';
-import { rpcMessage, todayIST } from '@/lib/format';
+import { inrExact, rpcMessage, todayIST } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { keys, queryClient } from '@/lib/query';
 import { useBuilding } from '@/providers/BuildingProvider';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { firstBill, normalizeIndianMobile } from '@nexpg/shared/setup';
 import { LayoutGrid } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import styles from '../../form-page.module.css';
@@ -20,7 +22,7 @@ export default function NewTenantPage() {
   const router = useRouter();
   const params = useSearchParams();
   const bedParam = params.get('bedId');
-  const { building } = useBuilding();
+  const { building, isOwner } = useBuilding();
   const buildingId = building?.id ?? '';
 
   const occ = useQuery({
@@ -62,6 +64,7 @@ export default function NewTenantPage() {
       }
       await queryClient.invalidateQueries({ queryKey: keys.occupancy(buildingId) });
       await queryClient.invalidateQueries({ queryKey: keys.dashboard(buildingId) });
+      await queryClient.invalidateQueries({ queryKey: keys.tenants(buildingId) });
       router.replace(`/tenant/${id}`);
     },
     onError: (err) => toast.error(rpcMessage(err, 'Could not add tenant')),
@@ -76,11 +79,13 @@ export default function NewTenantPage() {
     !mutate.isPending;
 
   const missing = !emptyBeds.some((bed) => bed.id === bedId) ? 'Choose an empty bed.'
-    : name.trim().length < 2 ? 'Enter the tenant?s full name.'
+    : name.trim().length < 2 ? 'Enter the tenant’s full name.'
     : !/^[6-9]\d{9}$/.test(phone) ? 'Enter a valid 10-digit mobile number.'
     : !Number.isFinite(Number(rent)) || Number(rent) <= 0 ? 'Enter the monthly rent.'
     : !Number.isFinite(Number(security)) || Number(security) < 0 ? 'Enter the deposit, or 0 if none.'
     : !join || join > todayIST() ? 'Choose today or an earlier joining date.' : null;
+
+  const bill = Number(rent) > 0 && join && join <= todayIST() ? firstBill(Number(rent), join, todayIST()) : null;
 
   if (occ.isError) return <EmptyState icon={<LayoutGrid size={28} />} title="Could not load beds" message="Try again to choose a bed for this tenant." action={{ label: 'Retry', onClick: () => void occ.refetch() }} />;
 
@@ -98,6 +103,11 @@ export default function NewTenantPage() {
       ) : (
         <div className={styles.card}>
           <div className={styles.form}>
+            {emptyBeds.length > 1 && !enquiryId ? (
+              <p className="small">
+                Adding several tenants? <Link href="/tenant/many" style={{ color: 'var(--ochre-deep)', fontWeight: 600 }}>Add them all on one page →</Link>
+              </p>
+            ) : null}
             <p className={styles.sectionLabel}>Select a bed</p>
             <BedGrid
               beds={emptyBeds}
@@ -110,10 +120,7 @@ export default function NewTenantPage() {
             <p className={styles.sectionLabel}>Tenant details</p>
             <div className={styles.grid2}>
               <Field label="Full name" value={name} onChange={setName} placeholder="Rahul Sharma" />
-              <Field label="Mobile number" value={phone} inputMode="tel" onChange={(value) => {
-                const digits = value.replace(/\D/g, '');
-                setPhone(digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits);
-              }} hint="You can paste a number with +91." />
+              <Field label="Mobile number" value={phone} inputMode="tel" onChange={(value) => setPhone(normalizeIndianMobile(value))} hint="You can paste a number with +91." />
             </div>
 
             <div className={styles.grid2}>
@@ -121,9 +128,19 @@ export default function NewTenantPage() {
               <Field label="Security deposit (₹)" value={security} onChange={setSecurity} type="number" hint="Enter 0 if no deposit was collected." />
             </div>
 
-            <Field label="Join date" value={join} onChange={setJoin} type="date" />
+            <Field
+              label="Join date"
+              value={join}
+              onChange={setJoin}
+              type="date"
+              hint={
+                bill?.partial && isOwner
+                  ? `This month’s bill will be ${inrExact(bill.amount)} (${bill.days} of ${bill.daysInMonth} days). Already living here? Choose the date they actually moved in.`
+                  : 'For someone already living here, choose the date they actually moved in.'
+              }
+            />
 
-            <p role="status">{missing ?? "Ready to add. The bed, rent and deposit will appear in this tenant?s account."}</p>
+            <p role="status">{missing ?? 'Ready to add. The bed, rent and deposit will appear in this tenant’s account.'}</p>
             <Button label={mutate.isPending ? 'Saving…' : 'Add tenant'} disabled={!canSubmit || Boolean(missing)} onClick={() => mutate.mutate()} />
           </div>
         </div>

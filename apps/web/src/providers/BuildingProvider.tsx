@@ -14,6 +14,9 @@ type BuildingContextValue = {
   buildings: Building[];
   building: Building | null;
   loading: boolean;
+  /** The PG list could not be loaded. An empty list then does NOT mean "no PG yet". */
+  loadFailed: boolean;
+  retry: () => void;
   selectBuilding: (id: string) => void;
   showSwitcher: boolean;
   /** 'caretaker' when the selected PG belongs to someone who invited this user. */
@@ -53,18 +56,23 @@ export function BuildingProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const role = buildingRole(building, user?.id);
+  const loadFailed = query.isError && !query.data;
+  const { refetch } = query;
+  const retry = useCallback(() => void refetch(), [refetch]);
 
   const value = useMemo(
     () => ({
       buildings,
       building,
       loading: query.isLoading,
+      loadFailed,
+      retry,
       selectBuilding,
       showSwitcher: buildings.length > 1,
       role,
       isOwner: role === 'owner',
     }),
-    [buildings, building, query.isLoading, selectBuilding, role],
+    [buildings, building, query.isLoading, loadFailed, retry, selectBuilding, role],
   );
 
   return <BuildingContext.Provider value={value}>{children}</BuildingContext.Provider>;

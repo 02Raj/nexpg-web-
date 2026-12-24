@@ -311,3 +311,8 @@
     padding: 18px 14px;
   }
 }
+
+.item strong a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -26,7 +26,7 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import s from './feature-suite.module.css';
 
-type Feature = { icon: LucideIcon; title: string; line: string };
+type Feature = { icon: LucideIcon; title: string; line: string; slug: string };
 type Group = { id: string; icon: LucideIcon; tab: string; tabLine: string; promise: string; features: Feature[] };
 
 /** Every shipped feature, grouped by the job an owner is trying to do. Only list what is live. */
@@ -38,11 +38,11 @@ const GROUPS: Group[] = [
     tabLine: 'Bills, reminders, receipts',
     promise: 'Know who has paid — and get the rest without chasing.',
     features: [
-      { icon: Receipt, title: 'Monthly bills', line: 'Rent bills for every tenant in one tap, plus electricity.' },
-      { icon: Wallet, title: 'Part payments & receipts', line: 'UPI, cash or bank — full or part. Numbered receipt for each.' },
-      { icon: BellRing, title: 'WhatsApp reminders & notices', line: 'Ready rent reminders and notices, sent from your own number.' },
-      { icon: Timer, title: 'Automatic late fees', line: 'Grace days, a cap, and one-tap waive.' },
-      { icon: ShieldCheck, title: 'Security deposits', line: 'Kept apart from rent, refunded with deductions at move-out.' },
+      { icon: Receipt, title: 'Monthly bills', slug: 'rent-bills', line: 'Rent bills for every tenant in one tap, plus electricity.' },
+      { icon: Wallet, title: 'Part payments & receipts', slug: 'part-payments-receipts', line: 'UPI, cash or bank — full or part. Numbered receipt for each.' },
+      { icon: BellRing, title: 'WhatsApp reminders & notices', slug: 'whatsapp-rent-reminders', line: 'Ready rent reminders and notices, sent from your own number.' },
+      { icon: Timer, title: 'Automatic late fees', slug: 'late-fees', line: 'Grace days, a cap, and one-tap waive.' },
+      { icon: ShieldCheck, title: 'Security deposits', slug: 'security-deposits', line: 'Kept apart from rent, refunded with deductions at move-out.' },
     ],
   },
   {
@@ -52,11 +52,11 @@ const GROUPS: Group[] = [
     tabLine: 'Occupancy, enquiries, move-outs',
     promise: 'See every empty bed and fill it before it costs you a month.',
     features: [
-      { icon: BedDouble, title: 'Live bed map', line: 'Every room and bed — occupied, empty or leaving soon.' },
-      { icon: PhoneIncoming, title: 'Enquiry tracker', line: 'Log calls and walk-ins, book visits, convert in one tap.' },
-      { icon: CalendarClock, title: 'Move-out notice', line: 'Set a leaving date and line up the next tenant early.' },
-      { icon: ArrowRightLeft, title: 'Room / bed transfer', line: 'Shift a tenant; bills and deposit move with them.' },
-      { icon: CalendarDays, title: 'Guest & short stays', line: 'Rent empty beds by the night, date-checked.' },
+      { icon: BedDouble, title: 'Live bed map', slug: 'bed-occupancy-map', line: 'Every room and bed — occupied, empty or leaving soon.' },
+      { icon: PhoneIncoming, title: 'Enquiry tracker', slug: 'enquiry-tracker', line: 'Log calls and walk-ins, book visits, convert in one tap.' },
+      { icon: CalendarClock, title: 'Move-out notice', slug: 'move-out-notice', line: 'Set a leaving date and line up the next tenant early.' },
+      { icon: ArrowRightLeft, title: 'Room / bed transfer', slug: 'room-bed-transfer', line: 'Shift a tenant; bills and deposit move with them.' },
+      { icon: CalendarDays, title: 'Guest & short stays', slug: 'guest-short-stays', line: 'Rent empty beds by the night, date-checked.' },
     ],
   },
   {
@@ -66,10 +66,10 @@ const GROUPS: Group[] = [
     tabLine: 'Profiles, documents, requests',
     promise: 'Every tenant’s details and papers in one place — not in a file cabinet.',
     features: [
-      { icon: Users, title: 'Tenant profiles', line: 'Bed, rent, deposit, payments and room history.' },
-      { icon: FileCheck2, title: 'Tenant documents', line: 'ID proof, photo, agreement, police verification — private.' },
-      { icon: Wrench, title: 'Maintenance requests', line: 'Track repairs and complaints by priority and status.' },
-      { icon: FileSpreadsheet, title: 'Excel import & export', line: 'Bring your sheet in once, export anytime (web).' },
+      { icon: Users, title: 'Tenant profiles', slug: 'tenant-management', line: 'Bed, rent, deposit, payments and room history.' },
+      { icon: FileCheck2, title: 'Tenant documents', slug: 'tenant-documents', line: 'ID proof, photo, agreement, police verification — private.' },
+      { icon: Wrench, title: 'Maintenance requests', slug: 'maintenance-tickets', line: 'Track repairs and complaints by priority and status.' },
+      { icon: FileSpreadsheet, title: 'Excel import & export', slug: 'bulk-import-export', line: 'Bring your sheet in once, export anytime (web).' },
     ],
   },
   {
@@ -79,10 +79,10 @@ const GROUPS: Group[] = [
     tabLine: 'Profit, staff, reports',
     promise: 'See real profit each month and let your team work without seeing the money.',
     features: [
-      { icon: HandCoins, title: 'Expenses & profit', line: 'Log bills and spends; profit after expenses on your dashboard.' },
-      { icon: Wallet, title: 'Staff salary', line: 'See whose salary is due; paying records the expense.' },
-      { icon: UserCog, title: 'Caretaker login', line: 'Beds, check-ins and enquiries — never rent or expenses.' },
-      { icon: ChartNoAxesCombined, title: 'Reports', line: 'Collections and occupancy with CSV export (web).' },
+      { icon: HandCoins, title: 'Expenses & profit', slug: 'expenses-profit', line: 'Log bills and spends; profit after expenses on your dashboard.' },
+      { icon: Wallet, title: 'Staff salary', slug: 'staff-salary', line: 'See whose salary is due; paying records the expense.' },
+      { icon: UserCog, title: 'Caretaker login', slug: 'caretaker-login', line: 'Beds, check-ins and enquiries — never rent or expenses.' },
+      { icon: ChartNoAxesCombined, title: 'Reports', slug: 'reports', line: 'Collections and occupancy with CSV export (web).' },
     ],
   },
 ];
@@ -165,7 +165,9 @@ export function FeatureSuite({ primaryHref, primaryLabel }: { primaryHref: strin
                       <Icon size={17} />
                     </span>
                     <span>
-                      <strong>{f.title}</strong>
+                      <strong>
+                        <Link href={`/features/${f.slug}`}>{f.title}</Link>
+                      </strong>
                       <span>{f.line}</span>
                     </span>
                   </li>
@@ -179,6 +181,9 @@ export function FeatureSuite({ primaryHref, primaryLabel }: { primaryHref: strin
               <a href="#demo" className={s.demo}>
                 Try it in the live demo →
               </a>
+              <Link href="/features" className={s.demo}>
+                All features explained →
+              </Link>
             </div>
           </section>
         ))}

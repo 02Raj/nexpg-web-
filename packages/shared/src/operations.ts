@@ -22,7 +22,7 @@ export function expenseCategoryLabel(category: ExpenseCategory | string) {
 export type MonthlyProfitRow = {
   /** YYYY-MM */
   month: string;
-  /** Rent collected (paid bills) for bills of this month. */
+  /** Rent received on bills of this month, part payments included. */
   collected: number;
   /** Rent still unpaid for bills of this month. */
   pending: number;
@@ -37,7 +37,7 @@ export type MonthlyProfitRow = {
  * bills (same basis as the Reports page); expenses use the date they were spent.
  */
 export function monthlyProfit(
-  invoices: Pick<MonthlyInvoice, 'billing_period' | 'amount' | 'status'>[],
+  invoices: Pick<MonthlyInvoice, 'billing_period' | 'amount' | 'status' | 'amount_paid'>[],
   expenses: Pick<Expense, 'spent_on' | 'amount' | 'category'>[],
 ): MonthlyProfitRow[] {
   const rows = new Map<string, MonthlyProfitRow>();
@@ -51,8 +51,11 @@ export function monthlyProfit(
   };
   for (const inv of invoices) {
     const r = row(inv.billing_period.slice(0, 7));
-    if (inv.status === 'paid') r.collected += Number(inv.amount);
-    else r.pending += Number(inv.amount);
+    const amount = Number(inv.amount);
+    // A part-paid bill stays 'pending': what came in is collected, only the balance is pending.
+    const received = inv.status === 'paid' ? amount : Number(inv.amount_paid ?? 0);
+    r.collected += received;
+    r.pending += Math.max(0, amount - received);
   }
   for (const exp of expenses) {
     const r = row(exp.spent_on.slice(0, 7));

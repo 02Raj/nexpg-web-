@@ -31,6 +31,11 @@ export type PlatformOwnerRow = {
   building_count: number;
   active_tenant_count: number;
   latest_apk_status: string | null;
+  /** Missing until migration 20261224100000_owner_setup_progress.sql is applied. */
+  bed_count?: number;
+  invoice_count?: number;
+  last_sign_in_at?: string | null;
+  last_record_at?: string | null;
   properties?: PlatformOwnerProperty[];
 };
 

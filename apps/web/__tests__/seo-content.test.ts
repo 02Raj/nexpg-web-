@@ -1,5 +1,6 @@
 import { getBlogPosts, getPostLinks, getPostSeoDescription, getPostSeoTitle } from '@/content/blog';
 import { getCityGuides } from '@/content/cities';
+import { FEATURES_HUB, FEATURE_PAGES, featurePath } from '@/content/features';
 import { FREE_TOOLS, FREE_TOOLS_HUB } from '@/content/free-tools';
 import { buildLlmsFullTxt, buildLlmsTxt, DEFAULT_DESCRIPTION, DEFAULT_TITLE_HOME, GEO_KEY_PAGES } from '@/content/geo';
 import { MARKETING_FAQS } from '@/content/marketing';
@@ -14,6 +15,8 @@ type Snippet = { where: string; title: string; description: string };
 const snippets: Snippet[] = [
   { where: 'home', title: DEFAULT_TITLE_HOME, description: DEFAULT_DESCRIPTION },
   { where: 'free-tools hub', title: FREE_TOOLS_HUB.seoTitle, description: FREE_TOOLS_HUB.description },
+  { where: FEATURES_HUB.path, title: FEATURES_HUB.title, description: FEATURES_HUB.description },
+  ...FEATURE_PAGES.map((p) => ({ where: featurePath(p.slug), title: p.title, description: p.description })),
   ...getSolutionPages().map((p) => ({ where: p.path, title: p.title, description: p.description })),
   ...FREE_TOOLS.map((t) => ({ where: t.path, title: t.seoTitle, description: t.description })),
   ...getCityGuides().map((c) => ({ where: `/cities/${c.slug}`, title: c.title, description: c.description })),

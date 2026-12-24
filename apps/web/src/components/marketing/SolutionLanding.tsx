@@ -9,6 +9,7 @@ import {
 } from '@/components/marketing/ConversionBlocks';
 import { getBlogPost } from '@/content/blog';
 import { getCityGuide } from '@/content/cities';
+import { FEATURE_PAGES, featurePath } from '@/content/features';
 import { getSolutionPages, type SolutionPage } from '@/content/solutions';
 import { SITE_URL, breadcrumbJsonLd, faqPageJsonLd, jsonLdGraph } from '@/lib/seo';
 import c from '../../../app/cities/cities.module.css';
@@ -22,6 +23,7 @@ export function SolutionLanding({ page }: { page: SolutionPage }) {
     .map((slug) => getCityGuide(slug))
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
   const siblings = getSolutionPages().filter((p) => p.slug !== page.slug);
+  const features = FEATURE_PAGES.filter((f) => f.solution === page.path);
   const faqs = [{ q: page.question, a: page.answer }, ...page.faqs];
 
   const jsonLd = jsonLdGraph(
@@ -94,6 +96,16 @@ export function SolutionLanding({ page }: { page: SolutionPage }) {
                   </div>
                 ))}
               </section>
+
+              <p className={c.relatedLabel}>Features in detail</p>
+              <div className={c.related}>
+                {features.map((f) => (
+                  <Link key={f.slug} href={featurePath(f.slug)}>
+                    {f.name}
+                  </Link>
+                ))}
+                <Link href="/features">All features</Link>
+              </div>
 
               {relatedPosts.length > 0 ? (
                 <>

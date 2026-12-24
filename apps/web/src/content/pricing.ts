@@ -1,3 +1,4 @@
+import { featurePath, getFeatureByName } from './features';
 import { GEO_FEATURES } from './geo';
 
 /**
@@ -56,7 +57,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
   },
 ];
 
-export type PricingFeature = (typeof GEO_FEATURES)[number] & { group: string };
+export type PricingFeature = (typeof GEO_FEATURES)[number] & { group: string; href: string };
 
 /** Every shipped feature with its group, in page order. */
 export function pricingFeatures(): PricingFeature[] {
@@ -64,8 +65,9 @@ export function pricingFeatures(): PricingFeature[] {
   return FEATURE_GROUPS.flatMap((g) =>
     g.features.map((name) => {
       const f = byName.get(name);
-      if (!f) throw new Error(`Unknown pricing feature: ${name}`);
-      return { ...f, group: g.title };
+      const page = getFeatureByName(name);
+      if (!f || !page) throw new Error(`Unknown pricing feature: ${name}`);
+      return { ...f, group: g.title, href: featurePath(page.slug) };
     }),
   );
 }

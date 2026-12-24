@@ -72,7 +72,7 @@ describe('FirstPropertyDialog', () => {
     fireEvent.change(screen.getByLabelText('Number of rooms'), { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: /Create 3 rooms/ }));
 
-    await screen.findByRole('button', { name: 'Add your first tenant' });
+    await screen.findByRole('button', { name: 'Add my tenants' });
     expect(addRoomWithBeds.mock.calls.map((c) => c[1])).toEqual(['101', '102', '103']);
     expect(addRoomWithBeds).toHaveBeenCalledWith('b1', '101', 2);
   });

@@ -109,6 +109,31 @@ export default function DashboardScreen() {
     ? (staffMembers.data ?? []).filter((s) => s.active && salaryState(s, salaryMonth, salaryPaidIds, today) === 'due')
     : [];
 
+  // One clear next step until the first bill exists.
+  const nextStep =
+    totalBeds === 0
+      ? {
+          title: 'Add your rooms',
+          text: 'Rooms and beds come first. Then you can add the people staying in them.',
+          label: 'Add rooms',
+          onPress: () => router.push({ pathname: '/(app)/onboarding/rooms', params: { buildingId } }),
+        }
+      : d.occupied === 0
+        ? {
+            title: 'Who is staying in these beds?',
+            text: `${totalBeds} bed${totalBeds === 1 ? ' is' : 's are'} ready. Add your tenants with name, mobile and rent.`,
+            label: 'Add my tenants',
+            onPress: () => router.push('/(app)/tenant/new'),
+          }
+        : d.invoiceCount === 0
+          ? {
+              title: `Create ${monthLabel(d.period)} rent bills`,
+              text: `Nobody is billed for this month yet. Create the bills to see who has paid. Otherwise they are created when you open the app on or after day ${building.billing_date}.`,
+              label: gen.isPending ? 'Creating…' : 'Create this month’s bills',
+              onPress: () => gen.mutate(),
+            }
+          : null;
+
   return (
     <Screen scroll>
       <View style={styles.header}>
@@ -152,6 +177,14 @@ export default function DashboardScreen() {
           <View style={[styles.progressFill, { width: `${occupancyRate}%` }]} />
         </View>
       </View>
+
+      {isOwner && nextStep ? (
+        <View style={[styles.panel, { marginTop: 0, marginBottom: 18 }]}>
+          <Text style={type.section}>{nextStep.title}</Text>
+          <Text style={type.bodyMuted}>{nextStep.text}</Text>
+          <Button label={nextStep.label} onPress={nextStep.onPress} disabled={gen.isPending} />
+        </View>
+      ) : null}
 
       <View style={styles.stats}>
         <View style={styles.stat}>

@@ -362,11 +362,14 @@ export function FirstPropertyDialog({ onFinished }: { onFinished: () => void }) 
 
         {step === 'done' ? (
           <div className={s.body}>
-            <p className={s.kicker}>Next, your first tenant</p>
-            <h2 id="first-property-title" className={s.title}>See your first resident&apos;s rent and deposit</h2>
-            <p className={s.lead}>{createdBeds} beds are ready. Add one resident with their name, phone and rent to see their account.</p>
-            <button type="button" className={s.primary} onClick={() => void finish('/tenant/new')}>Add your first tenant</button>
+            <p className={s.kicker}>Last step · Your tenants</p>
+            <h2 id="first-property-title" className={s.title}>Who is staying in these beds?</h2>
+            <p className={s.lead}>{createdBeds} beds are ready. Add names, mobiles and rent on one page, then create this month’s bills to see who has paid.</p>
+            <button type="button" className={s.primary} onClick={() => void finish('/tenant/many')}>Add my tenants</button>
             <div className={s.actions}>
+              <button type="button" className={s.secondary} onClick={() => void finish('/tenant/new')}>
+                Add just one tenant
+              </button>
               <button type="button" className={s.secondary} onClick={() => void finish('/dashboard')}>
                 Go to dashboard
               </button>
