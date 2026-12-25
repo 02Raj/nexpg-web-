@@ -235,6 +235,8 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
+                title={item.desc}
+                aria-current={active ? 'page' : undefined}
                 className={[styles.navItem, active ? styles.navItemActive : ''].filter(Boolean).join(' ')}
               >
                 <span className={styles.navIcon}><Icon size={20} /></span>
@@ -255,18 +257,24 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className={styles.sidebarFoot}>
-          {showPlatformAdmin ? (
-            <Link href="/platform/dashboard" className={styles.apkLink}>
-              Platform admin
+          <div className={styles.footLinks}>
+            {showPlatformAdmin ? (
+              <Link href="/platform/dashboard" className={styles.apkLink}>
+                Platform admin
+              </Link>
+            ) : null}
+            <Link href="/download" className={styles.apkLink}>
+              Mobile app
             </Link>
-          ) : null}
-          <Link href="/download" className={styles.apkLink}>
-            Mobile app
-          </Link>
-          <p className={styles.userEmail}>{user?.email}</p>
-          <button type="button" className={styles.signOut} onClick={() => signOut()}>
-            Sign out
-          </button>
+          </div>
+          <div className={styles.footUser}>
+            <p className={styles.userEmail} title={user?.email ?? undefined}>
+              {user?.email}
+            </p>
+            <button type="button" className={styles.signOut} onClick={() => signOut()}>
+              Sign out
+            </button>
+          </div>
         </div>
       </aside>
 
