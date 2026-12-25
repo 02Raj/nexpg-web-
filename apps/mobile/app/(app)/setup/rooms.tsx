@@ -42,9 +42,9 @@ export default function SetupRoomsScreen() {
           Room numbers and bed counts only — no sharing labels. {added ? `${added} room${added === 1 ? '' : 's'} added.` : ''}
         </Text>
       </View>
-      <Field label="Room name" value={name} onChangeText={setName} />
+      <Field label="Room name" value={name} onChangeText={setName} placeholder="101" hint="Use the name on the door, for example 101, G-01 or 1A." />
       <View style={{ height: 12 }} />
-      <Field label="Beds" keyboardType="number-pad" value={beds} onChangeText={setBeds} hint="1–8" />
+      <Field label="Beds" keyboardType="number-pad" value={beds} onChangeText={setBeds} hint="How many people share this room. 1 = single, 2 = double. Maximum 8." />
       <View style={{ height: 16 }} />
       <ErrorText message={mutate.error ? rpcMessage(mutate.error) : null} />
       <Button

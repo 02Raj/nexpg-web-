@@ -173,7 +173,7 @@ export default function ExpensesPage() {
               aria-invalid={tried && Boolean(amountError)}
               className={styles.amountInput}
             />
-            {tried && amountError ? <em className={styles.error}>{amountError}</em> : null}
+            {tried && amountError ? <em className={styles.error}>{amountError}</em> : <small>What you paid, in rupees.</small>}
           </label>
 
           <div className={styles.grid2}>

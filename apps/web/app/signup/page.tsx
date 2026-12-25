@@ -68,6 +68,8 @@ export default function SignupPage() {
   const [done, setDone] = useState<'confirm' | 'exists' | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const [resending, setResending] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const touch = (key: string) => setTouched((prev) => ({ ...prev, [key]: true }));
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -99,8 +101,8 @@ export default function SignupPage() {
     password: password.length < 8 ? 'Use at least 8 characters.' : null,
   };
   const hasErrors = Object.values(errors).some(Boolean);
-  /** Field errors appear only after the first submit, so the form never starts out red. */
-  const err = (key: keyof typeof errors) => (submitted ? errors[key] : null);
+  /** Field errors appear after blur or the first submit, so the form never starts out red. */
+  const err = (key: keyof typeof errors) => (submitted || touched[key] ? errors[key] : null);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -329,8 +331,9 @@ export default function SignupPage() {
               value={pgName}
               onChange={setPgName}
               placeholder="Sunrise PG for Girls"
-              hint="You can add more properties later."
+              hint="The name tenants will see on bills. You can add more properties later."
               error={err('pgName')}
+              onBlur={() => touch('pgName')}
             />
             <Field
               label="Your name"
@@ -339,7 +342,9 @@ export default function SignupPage() {
               value={fullName}
               onChange={setFullName}
               placeholder="Rahul Sharma"
+              hint="Your name as the PG owner."
               error={err('fullName')}
+              onBlur={() => touch('fullName')}
             />
             <Field
               label="Mobile (WhatsApp)"
@@ -350,8 +355,10 @@ export default function SignupPage() {
               value={phone}
               onChange={(v) => setPhone(v.replace(/\D/g, '').slice(0, 10))}
               placeholder="10-digit number"
+              hint="Optional. Used only if we need to help you with the account."
               optional
               error={err('phone')}
+              onBlur={() => touch('phone')}
             />
             <Field
               label="Email"
@@ -362,7 +369,9 @@ export default function SignupPage() {
               value={email}
               onChange={setEmail}
               placeholder="owner@example.com"
+              hint="We’ll send a confirmation link to this email."
               error={err('email')}
+              onBlur={() => touch('email')}
             />
             <Field
               label="Password"
@@ -373,7 +382,9 @@ export default function SignupPage() {
               value={password}
               onChange={setPassword}
               placeholder="At least 8 characters"
+              hint={password.length > 0 && password.length < 8 ? `${8 - password.length} more character${8 - password.length === 1 ? '' : 's'} needed.` : 'Use at least 8 characters. You can click Show to check it.'}
               error={err('password')}
+              onBlur={() => touch('password')}
             />
 
             <button type="submit" className={styles.submitBtn} disabled={busy}>

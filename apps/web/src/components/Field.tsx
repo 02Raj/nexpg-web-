@@ -22,6 +22,7 @@ type Props = {
   error?: string | null;
   /** For type="password": adds a Show / Hide toggle. */
   revealable?: boolean;
+  onBlur?: () => void;
 };
 
 export function Field({
@@ -40,6 +41,7 @@ export function Field({
   optional,
   error,
   revealable,
+  onBlur,
 }: Props) {
   const id = useId();
   const [shown, setShown] = useState(false);
@@ -71,6 +73,7 @@ export function Field({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           onChange={(e) => onChange(e.target.value)}
+          onBlur={onBlur}
         />
         {isPassword && revealable ? (
           <button

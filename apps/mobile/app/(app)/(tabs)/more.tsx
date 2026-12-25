@@ -167,9 +167,9 @@ export default function MoreScreen() {
 
       <Text style={type.section}>Add a room</Text>
       <View style={{ height: 10 }} />
-      <Field label="Room name" value={roomName} onChangeText={setRoomName} placeholder="101" />
+      <Field label="Room name" value={roomName} onChangeText={setRoomName} placeholder="101" hint="Use the name on the door, for example 101 or G-01." />
       <View style={{ height: 10 }} />
-      <Field label="Beds in this room" keyboardType="number-pad" value={beds} onChangeText={setBeds} hint="1 to 8" />
+      <Field label="Beds in this room" keyboardType="number-pad" value={beds} onChangeText={setBeds} hint="How many people share this room. 1 to 8." />
       <Button
         label={addRoom.isPending ? 'Adding…' : 'Add room'}
         onPress={() => addRoom.mutate()}

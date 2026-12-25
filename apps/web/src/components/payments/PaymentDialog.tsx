@@ -118,7 +118,9 @@ export function PaymentDialog({
               <p className={s.error}>Enter an amount between ₹1 and {inrExact(balance)}.</p>
             ) : isPart ? (
               <p className={s.hint}>Part payment — {inrExact(balance - value)} will stay due on this bill.</p>
-            ) : null}
+            ) : (
+              <p className={s.hint}>Type the amount received, or tap Full if they paid the whole due.</p>
+            )}
 
             <p className={s.label}>Paid by</p>
             <div className={s.modes} role="radiogroup" aria-label="Payment mode">

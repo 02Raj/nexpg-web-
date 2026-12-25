@@ -39,7 +39,7 @@ export function LocationFields({
 
       <div className={styles.block}>
         <span className={styles.label}>City</span>
-        <p className={styles.hint}>Popular IT hubs — or type your own below.</p>
+        <p className={styles.hint}>Tap your city, or type it below if it is not listed.</p>
         <div className={styles.chips}>
           {POPULAR_PG_CITIES.map((c) => (
             <button
@@ -57,6 +57,7 @@ export function LocationFields({
           value={city}
           onChange={onCityChange}
           placeholder="e.g. Indore, Kochi, Jaipur"
+          hint="The city where this PG is located."
         />
       </div>
 
@@ -65,6 +66,7 @@ export function LocationFields({
         value={address}
         onChange={onAddressChange}
         placeholder="Sector 62, Near metro, Plot 12"
+        hint="Area, landmark or plot. Tenants use this to find the PG."
       />
     </div>
   );

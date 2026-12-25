@@ -345,7 +345,7 @@ function AddEnquiryForm({ buildingId, today, onSaved }: { buildingId: string; to
             aria-invalid={tried && Boolean(phoneError)}
             placeholder="98XXXXXXXX"
           />
-          {tried && phoneError ? <em className={styles.error}>{phoneError}</em> : null}
+          {tried && phoneError ? <em className={styles.error}>{phoneError}</em> : <small>10-digit mobile. You can paste +91.</small>}
         </label>
       </div>
 

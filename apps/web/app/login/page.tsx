@@ -212,6 +212,7 @@ export default function LoginPage() {
               value={email}
               onChange={setEmail}
               placeholder="owner@example.com"
+              hint="The email you used to create the account."
             />
             <Field
               label="Password"
@@ -222,6 +223,7 @@ export default function LoginPage() {
               value={password}
               onChange={setPassword}
               placeholder="Your password"
+              hint="Click Show if you want to check what you typed."
             />
             
             <div className={styles.formRow} style={{ marginTop: 2, marginBottom: 8 }}>

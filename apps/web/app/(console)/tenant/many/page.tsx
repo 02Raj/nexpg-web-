@@ -212,6 +212,13 @@ function ManyTenants({ buildingId }: { buildingId: string }) {
             />
           </div>
 
+          <div className={s.head} aria-hidden="true">
+            <span>Bed</span>
+            <span>Full name</span>
+            <span>Mobile</span>
+            <span>Rent ₹</span>
+            <span>Deposit ₹</span>
+          </div>
           <ul className={s.rows}>
             {beds.slice(0, visible).map((bed) => {
               const r = row(bed.id);
@@ -225,7 +232,7 @@ function ManyTenants({ buildingId }: { buildingId: string }) {
                   value={r[key]}
                   disabled={Boolean(progress)}
                   inputMode={key === 'phone' ? 'tel' : key === 'name' ? 'text' : 'numeric'}
-                  onChange={(e) => edit(bed.id, { [key]: e.target.value })}
+                  onChange={(e) => edit(bed.id, { [key]: key === 'phone' ? normalizeIndianMobile(e.target.value) : e.target.value })}
                 />
               );
               return (

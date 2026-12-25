@@ -179,6 +179,7 @@ export function FirstPropertyDialog({ onFinished }: { onFinished: () => void }) 
               value={name}
               onChange={setName}
               placeholder="Sunrise PG for Girls"
+              hint="This name appears on tenant bills."
               autoFocus={!name}
               error={err('name')}
             />
@@ -207,6 +208,7 @@ export function FirstPropertyDialog({ onFinished }: { onFinished: () => void }) 
                   if (!CITY_STATE_HINT[v.trim()]) setState('');
                 }}
                 placeholder="e.g. Indore, Kochi, Jaipur"
+                hint="Pick a city above, or type yours here."
                 error={err('city')}
               />
             </div>
@@ -237,6 +239,7 @@ export function FirstPropertyDialog({ onFinished }: { onFinished: () => void }) 
               value={address}
               onChange={setAddress}
               placeholder="e.g. Sector 62, near Metro"
+              hint="Area or landmark. Helps tenants find the PG."
               optional
             />
 
@@ -301,7 +304,7 @@ export function FirstPropertyDialog({ onFinished }: { onFinished: () => void }) 
                 inputMode="numeric"
                 value={bedsPerRoom}
                 onChange={setBedsPerRoom}
-                hint="1 = single, 2 = double…"
+                hint="How many people share one room. 1 = single, 2 = double."
               />
               <Field
                 label="First room number"
@@ -309,6 +312,7 @@ export function FirstPropertyDialog({ onFinished }: { onFinished: () => void }) 
                 inputMode="numeric"
                 value={firstRoom}
                 onChange={setFirstRoom}
+                hint="Next rooms continue from here: 101, 102, 103…"
               />
             </div>
 

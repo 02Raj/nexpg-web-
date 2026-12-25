@@ -54,13 +54,26 @@ export default function SetupRoomsPage() {
 
       <div className={styles.card}>
         <div className={styles.form}>
-          <Field label="Room name" value={roomName} onChange={setRoomName} placeholder="101" />
-          <Field label="Beds in this room" value={beds} onChange={setBeds} type="number" hint="1 to 8" />
+          <Field
+            label="Room name"
+            value={roomName}
+            onChange={setRoomName}
+            placeholder="101"
+            hint="Use the name on the door, for example 101, G-01 or 1A."
+          />
+          <Field
+            label="Beds in this room"
+            value={beds}
+            onChange={setBeds}
+            type="number"
+            hint="How many people share this room. 1 = single, 2 = double. Maximum 8."
+          />
           <Button
             label={mutate.isPending ? 'Adding…' : 'Add room'}
-            disabled={!roomName || mutate.isPending}
+            disabled={!roomName.trim() || !(Number(beds) >= 1 && Number(beds) <= 8) || mutate.isPending}
             onClick={() => mutate.mutate()}
           />
+          {!roomName.trim() ? <p className="small">Type a room name to add it.</p> : null}
           {added > 0 ? (
             <p className="small">{added} room{added === 1 ? '' : 's'} added — ready for tenants.</p>
           ) : null}

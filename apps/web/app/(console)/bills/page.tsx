@@ -339,6 +339,7 @@ function PropertyBills({ building, period }: { building: Building; period: strin
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Previous reading</label>
+                    <p style={{ margin: '0 0 4px', fontSize: '11px', color: '#666' }}>Last month’s meter units</p>
                     <input
                       type="number"
                       placeholder="e.g. 120"
@@ -349,6 +350,7 @@ function PropertyBills({ building, period }: { building: Building; period: strin
                   </div>
                   <div>
                     <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Current reading</label>
+                    <p style={{ margin: '0 0 4px', fontSize: '11px', color: '#666' }}>Today’s meter units</p>
                     <input
                       type="number"
                       placeholder="e.g. 165"
@@ -361,8 +363,10 @@ function PropertyBills({ building, period }: { building: Building; period: strin
 
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Rate per unit (₹)</label>
+                  <p style={{ margin: '0 0 4px', fontSize: '11px', color: '#666' }}>What you charge for 1 electricity unit, for example 8 or 10.</p>
                   <input
                     type="number"
+                    placeholder="e.g. 8"
                     value={ratePerUnit}
                     onChange={(e) => setRatePerUnit(e.target.value)}
                     style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #ccc' }}
@@ -379,6 +383,7 @@ function PropertyBills({ building, period }: { building: Building; period: strin
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Charge description</label>
+                  <p style={{ margin: '0 0 4px', fontSize: '11px', color: '#666' }}>What this extra charge is for. Tenants will see this on the bill.</p>
                   <input
                     type="text"
                     placeholder="e.g. Maintenance / Deep cleaning"

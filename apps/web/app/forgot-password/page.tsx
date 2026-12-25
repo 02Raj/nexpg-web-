@@ -36,14 +36,23 @@ export default function ForgotPasswordPage() {
           <h2 className={styles.formTitle}>Reset password</h2>
           {sent ? (
             <>
-              <p className="bodyMuted" style={{ marginBottom: 24 }}>If an account exists for {email}, you will receive a reset link shortly.</p>
+              <p className="bodyMuted" style={{ marginBottom: 24 }}>If an account exists for {email}, you will receive a reset link shortly. Open it on this phone or computer.</p>
               <button type="button" className={styles.submitBtn} onClick={() => window.location.href = '/login'} style={{ width: '100%' }}>
                 Back to sign in →
               </button>
             </>
           ) : (
             <form className={styles.form} onSubmit={onSubmit}>
-              <Field label="Email" value={email} onChange={setEmail} type="email" placeholder="owner@example.com" />
+              <p className="bodyMuted">Enter the email you used to create the account. We’ll send a reset link.</p>
+              <Field
+                label="Email"
+                value={email}
+                onChange={setEmail}
+                type="email"
+                placeholder="owner@example.com"
+                hint="Same email you use to sign in."
+                autoComplete="email"
+              />
               <button type="submit" className={styles.submitBtn} disabled={busy || !email}>
                 {busy ? 'Sending…' : 'Send reset link'}
               </button>

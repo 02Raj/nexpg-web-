@@ -87,6 +87,7 @@ export default function ResetPasswordPage() {
                   value={password}
                   onChange={setPassword}
                   placeholder="At least 8 characters"
+                  hint={password.length > 0 && tooShort ? `${8 - password.length} more character${8 - password.length === 1 ? '' : 's'} needed.` : 'Use at least 8 characters. You can click Show to check it.'}
                   error={password && tooShort ? 'Use at least 8 characters.' : null}
                 />
                 <Field
@@ -97,6 +98,8 @@ export default function ResetPasswordPage() {
                   revealable
                   value={confirm}
                   onChange={setConfirm}
+                  placeholder="Type the same password again"
+                  hint="Type the new password once more so it is not mistyped."
                   error={mismatch ? 'Passwords do not match.' : null}
                 />
                 <button type="submit" className={styles.submitBtn} disabled={busy || tooShort || mismatch || !confirm}>

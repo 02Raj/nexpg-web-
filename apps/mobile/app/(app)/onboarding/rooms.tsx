@@ -75,7 +75,7 @@ export default function OnboardingRoomsScreen() {
       <View style={{ height: 12 }} />
       <Field label="Beds per room" keyboardType="number-pad" value={beds} onChangeText={setBeds} hint="1 = single, 2 = double (up to 8)" />
       <View style={{ height: 12 }} />
-      <Field label="First room number" keyboardType="number-pad" value={first} onChangeText={setFirst} placeholder="101" />
+      <Field label="First room number" keyboardType="number-pad" value={first} onChangeText={setFirst} placeholder="101" hint="Next rooms continue from here: 101, 102, 103…" />
       {valid && !mutate.isPending ? (
         <Text style={[type.small, { marginTop: 12 }]}>
           Rooms {start}

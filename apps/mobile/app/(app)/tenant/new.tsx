@@ -151,7 +151,7 @@ export default function AddTenantScreen() {
       )}
 
       <View style={{ height: 22 }} />
-      <Field label="Full name" value={name} onChangeText={setName} placeholder="Aman Verma" />
+      <Field label="Full name" value={name} onChangeText={setName} placeholder="Aman Verma" hint="As written on their ID." />
       <View style={{ height: 12 }} />
       <Field
         label="Phone"
@@ -159,6 +159,7 @@ export default function AddTenantScreen() {
         value={phone}
         onChangeText={(value) => setPhone(normalizeIndianMobile(value))}
         placeholder="98XXXXXXXX"
+        hint="10 digits. You can paste a number with +91."
       />
       <View style={{ height: 12 }} />
       <Field
@@ -167,6 +168,7 @@ export default function AddTenantScreen() {
         value={rent}
         onChangeText={setRent}
         placeholder="8000"
+        hint="Rent for one month, without the deposit."
       />
       <View style={{ height: 12 }} />
       <Field

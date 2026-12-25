@@ -87,20 +87,21 @@ export default function SignupScreen() {
               <View style={styles.dividerLine} />
             </View>
 
-            <Field label="Your name" value={name} onChangeText={setName} placeholder="Rahul" />
+            <Field label="Your name" value={name} onChangeText={setName} placeholder="Rahul" hint="Your name as the PG owner." />
             <Field
               label="Email"
               autoCapitalize="none"
               keyboardType="email-address"
               value={email}
               onChangeText={setEmail}
+              hint="We’ll send a confirmation link to this email."
             />
             <Field
               label="Password"
               secureTextEntry
               value={password}
               onChangeText={setPassword}
-              hint="8+ characters"
+              hint={password.length > 0 && password.length < 8 ? `${8 - password.length} more character${8 - password.length === 1 ? '' : 's'} needed.` : 'Use at least 8 characters.'}
             />
             <ErrorText message={error} />
             <Button

@@ -67,7 +67,7 @@ export default function OnboardingPropertyScreen() {
       onSkip={buildings.length > 0 ? skip : undefined}
       skipLabel="Skip"
     >
-      <Field label="PG name" value={name} onChangeText={setName} placeholder="Sunrise PG" />
+      <Field label="PG name" value={name} onChangeText={setName} placeholder="Sunrise PG" hint="This name appears on tenant bills." />
       <LocationFields
         state={state}
         city={city}

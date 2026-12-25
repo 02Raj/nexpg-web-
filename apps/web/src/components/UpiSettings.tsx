@@ -46,6 +46,7 @@ export function UpiSettings({ building }: { building: Building }) {
         onChange={setUpi}
         placeholder="yourname@okaxis"
         autoComplete="off"
+        hint="Copy this from GPay, PhonePe or Paytm. Example: yourname@okaxis"
         error={invalid ? 'Enter a UPI ID like name@bank' : null}
       />
       <Field

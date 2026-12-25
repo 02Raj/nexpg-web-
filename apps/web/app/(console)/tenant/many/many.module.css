@@ -6,6 +6,7 @@
 .lead { margin: 0 0 16px; color: var(--ink-muted); font-size: 15px; line-height: 1.5; }
 .lead a { color: var(--ochre-deep); font-weight: 600; }
 .common { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.head { display: grid; grid-template-columns: 96px 1.6fr 1.3fr 1fr 1fr; gap: 8px; padding: 12px 0 4px; color: var(--ink-muted); font-size: 12px; font-weight: 600; }
 .rows { list-style: none; margin: 0; padding: 0; }
 .row { display: grid; grid-template-columns: 96px 1.6fr 1.3fr 1fr 1fr; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .bed { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
@@ -20,6 +21,7 @@
 @media (max-width: 768px) {
   .card, .done { padding: 18px 16px; }
   .common { grid-template-columns: 1fr; }
+  .head { display: none; }
   .row { grid-template-columns: 1fr 1fr; padding: 14px 0; }
   .bed, .error { grid-column: 1 / -1; }
   /* 16px stops iOS zooming into the field. */

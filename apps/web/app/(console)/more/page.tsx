@@ -178,13 +178,14 @@ export default function MorePage() {
           <h2 className="panelTitle">Add a room</h2>
           <p className="panelMuted">Create rooms and beds for this property.</p>
           <div className={styles.fields}>
-            <Field label="Room name" value={roomName} onChange={setRoomName} placeholder="101" />
-            <Field label="Beds in this room" value={beds} onChange={setBeds} type="number" hint="1 to 8" />
+            <Field label="Room name" value={roomName} onChange={setRoomName} placeholder="101" hint="Use the name on the door, for example 101 or G-01." />
+            <Field label="Beds in this room" value={beds} onChange={setBeds} type="number" hint="How many people share this room. 1 to 8." />
             <Button
               label={addRoom.isPending ? 'Adding…' : 'Add room'}
               onClick={() => addRoom.mutate()}
-              disabled={!roomName || addRoom.isPending}
+              disabled={!roomName.trim() || !(Number(beds) >= 1 && Number(beds) <= 8) || addRoom.isPending}
             />
+            {!roomName.trim() ? <p className="small">Type a room name to add it.</p> : null}
           </div>
         </section>
       </div>

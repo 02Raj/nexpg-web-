@@ -39,6 +39,8 @@ export default function NewTenantPage() {
   const [rent, setRent] = useState(params.get('rent') ?? '');
   const [security, setSecurity] = useState('0');
   const [join, setJoin] = useState(todayIST());
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const touch = (key: string) => setTouched((prev) => ({ ...prev, [key]: true }));
 
   const emptyBeds = useMemo(() => (occ.data ?? []).filter((b) => b.status === 'empty'), [occ.data]);
 
@@ -103,12 +105,13 @@ export default function NewTenantPage() {
       ) : (
         <div className={styles.card}>
           <div className={styles.form}>
+            <p className="bodyMuted">Pick the empty bed, then type the tenant’s name, mobile and monthly rent.</p>
             {emptyBeds.length > 1 && !enquiryId ? (
               <p className="small">
                 Adding several tenants? <Link href="/tenant/many" style={{ color: 'var(--ochre-deep)', fontWeight: 600 }}>Add them all on one page →</Link>
               </p>
             ) : null}
-            <p className={styles.sectionLabel}>Select a bed</p>
+            <p className={styles.sectionLabel}>1. Select a bed</p>
             <BedGrid
               beds={emptyBeds}
               selectableEmpty
@@ -117,15 +120,49 @@ export default function NewTenantPage() {
               onSelect={(bed) => setBedId(bed.id)}
             />
 
-            <p className={styles.sectionLabel}>Tenant details</p>
+            <p className={styles.sectionLabel}>2. Tenant details</p>
             <div className={styles.grid2}>
-              <Field label="Full name" value={name} onChange={setName} placeholder="Rahul Sharma" />
-              <Field label="Mobile number" value={phone} inputMode="tel" onChange={(value) => setPhone(normalizeIndianMobile(value))} hint="You can paste a number with +91." />
+              <Field
+                label="Full name"
+                value={name}
+                onChange={setName}
+                placeholder="Rahul Sharma"
+                hint="As written on their ID."
+                error={touched.name && name.trim().length < 2 ? 'Enter the tenant’s full name.' : null}
+                onBlur={() => touch('name')}
+              />
+              <Field
+                label="Mobile number"
+                value={phone}
+                inputMode="tel"
+                onChange={(value) => setPhone(normalizeIndianMobile(value))}
+                placeholder="9876543210"
+                hint="10 digits. You can paste a number with +91."
+                error={touched.phone && !/^[6-9]\d{9}$/.test(phone) ? 'Enter a valid 10-digit mobile number.' : null}
+                onBlur={() => touch('phone')}
+              />
             </div>
 
             <div className={styles.grid2}>
-              <Field label="Monthly rent (₹)" value={rent} onChange={setRent} type="number" />
-              <Field label="Security deposit (₹)" value={security} onChange={setSecurity} type="number" hint="Enter 0 if no deposit was collected." />
+              <Field
+                label="Monthly rent (₹)"
+                value={rent}
+                onChange={setRent}
+                type="number"
+                placeholder="8000"
+                hint="Rent for one month, without the deposit."
+                error={touched.rent && !(Number(rent) > 0) ? 'Enter the monthly rent.' : null}
+                onBlur={() => touch('rent')}
+              />
+              <Field
+                label="Security deposit (₹)"
+                value={security}
+                onChange={setSecurity}
+                type="number"
+                hint="Enter 0 if no deposit was collected."
+                error={touched.security && !(Number(security) >= 0) ? 'Enter the deposit, or 0 if none.' : null}
+                onBlur={() => touch('security')}
+              />
             </div>
 
             <Field
@@ -138,6 +175,8 @@ export default function NewTenantPage() {
                   ? `This month’s bill will be ${inrExact(bill.amount)} (${bill.days} of ${bill.daysInMonth} days). Already living here? Choose the date they actually moved in.`
                   : 'For someone already living here, choose the date they actually moved in.'
               }
+              error={touched.join && (!join || join > todayIST()) ? 'Choose today or an earlier joining date.' : null}
+              onBlur={() => touch('join')}
             />
 
             <p role="status">{missing ?? 'Ready to add. The bed, rent and deposit will appear in this tenant’s account.'}</p>

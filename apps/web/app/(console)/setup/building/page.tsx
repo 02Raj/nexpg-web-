@@ -14,13 +14,14 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import styles from '../setup.module.css';
 import formStyles from '../../form-page.module.css';
+import locationStyles from '@/components/location-fields.module.css';
 
 export default function SetupBuildingPage() {
   const router = useRouter();
   const { selectBuilding } = useBuilding();
   const [name, setName] = useState('');
-  const [state, setState] = useState('Uttar Pradesh');
-  const [city, setCity] = useState('Noida');
+  const [state, setState] = useState('');
+  const [city, setCity] = useState('');
   const [address, setAddress] = useState('');
   const [billing, setBilling] = useState('5');
 
@@ -62,7 +63,7 @@ export default function SetupBuildingPage() {
 
       <div className={formStyles.card}>
         <div className={formStyles.form}>
-          <Field label="PG name" value={name} onChange={setName} placeholder="Sunrise PG for Girls" />
+          <Field label="PG name" value={name} onChange={setName} placeholder="Sunrise PG for Girls" hint="This name appears on bills and the dashboard." />
           <LocationFields
             state={state}
             city={city}
@@ -75,18 +76,24 @@ export default function SetupBuildingPage() {
             }}
             onAddressChange={setAddress}
           />
-          <Field
-            label="Billing date (1–28)"
-            value={billing}
-            onChange={setBilling}
-            type="number"
-            hint="Rent invoices generate on this day each month (IST)."
-          />
+          <label className={locationStyles.block}>
+            <span className={locationStyles.label}>Rent due day</span>
+            <select className={locationStyles.select} value={billing} onChange={(e) => setBilling(e.target.value)}>
+              {Array.from({ length: 28 }, (_, i) => String(i + 1)).map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                  {d === '1' || d === '21' ? 'st' : d === '2' || d === '22' ? 'nd' : d === '3' || d === '23' ? 'rd' : 'th'} of every month
+                </option>
+              ))}
+            </select>
+            <span className={locationStyles.hint}>Monthly bills are created on this day. You can change it later.</span>
+          </label>
           <Button
             label={mutate.isPending ? 'Saving…' : 'Continue to rooms →'}
             disabled={!valid || mutate.isPending}
             onClick={() => mutate.mutate()}
           />
+          {!valid ? <p className="small">Enter the PG name, city and state to continue.</p> : null}
         </div>
       </div>
     </div>
