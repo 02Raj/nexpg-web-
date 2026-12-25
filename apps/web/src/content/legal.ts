@@ -1,4 +1,4 @@
-export const LEGAL_UPDATED = '15 December 2026';
+export const LEGAL_UPDATED = '25 December 2026';
 
 export type LegalSection = { heading: string; paragraphs: string[] };
 
@@ -17,6 +17,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Property and operations data you enter: building name, address, city, state, rooms, beds, tenant names and contacts, rent amounts, bill status, and security deposits. That data belongs to your account. Other owners cannot see it.',
       'If you email or WhatsApp us, we receive whatever you send (for example a screenshot of an error). We use that only to reply and fix the issue.',
       'Technical logs: browser type, approximate time of requests, and crash or error messages needed to keep the service up. We do not sell this.',
+      'When something fails, we record the page, the product step (for example sign up, email confirmation, or first PG setup), the error message shown on screen, and the owner account or the email typed at sign-up or log-in. Platform admins use this to see which user hit which problem. We do not store passwords, email-link tokens, or IP addresses in these logs. These records are kept for 30 days.',
       'If you submit a Meta lead form or allow optional analytics, we may store the contact details you submitted, ad source and campaign tags, click ID, page path, and visit times to understand whether a lead created an account. Platform admins can review these records.',
       'When you use the signed-in Android or iOS app, we record your owner account, platform, India calendar day, and latest activity time for that day. Platform admins use these daily records to count active and repeat users. We do not record your device ID or location for this report.',
       'Platform admins can see your last sign-in time, how many rooms, beds, tenants and bills your account has, and when a record was last added. We use this to see where owners get stuck in setup and to offer help.',
@@ -27,7 +28,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [
       'To run the owner console and the Android app — occupancy, tenants, bills and deposits.',
       'To authenticate you, reset passwords, and tell you about service changes that affect your account.',
-      'To diagnose bugs you report to support@runmypg.in.',
+      'To diagnose bugs you report to support@runmypg.in, and to see which step failed when an owner cannot finish sign-up or setup.',
     ],
   },
   {
@@ -166,7 +167,7 @@ export const COOKIE_SECTIONS: LegalSection[] = [
   {
     heading: 'Necessary',
     paragraphs: [
-      'Session cookies keep you logged into the owner console. Without them you would sign in on every click. Preference storage remembers whether you accepted or limited cookies.',
+      'Session cookies keep you logged into the owner console. Without them you would sign in on every click. Preference storage remembers whether you accepted or limited cookies. A short-lived session ID also lets us match an error to the sign-up or setup step that failed.',
       'These are required for the product. You can delete them in the browser; you will be signed out.',
     ],
   },

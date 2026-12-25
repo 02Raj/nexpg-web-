@@ -15,7 +15,8 @@
     "./frontdesk": "./src/frontdesk.ts",
     "./feedback": "./src/feedback.ts",
     "./owner-checkin": "./src/owner-checkin.ts",
-    "./setup": "./src/setup.ts"
+    "./setup": "./src/setup.ts",
+    "./issues": "./src/issues.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

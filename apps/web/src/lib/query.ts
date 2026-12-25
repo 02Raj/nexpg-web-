@@ -1,6 +1,13 @@
-import { QueryClient, keepPreviousData } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, keepPreviousData } from '@tanstack/react-query';
+
+function reportQueryIssue(error: unknown) {
+  if (typeof window === 'undefined') return;
+  void import('@/lib/issue-log').then((mod) => mod.reportIssueFromUnknown(error)).catch(() => {});
+}
 
 export const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: reportQueryIssue }),
+  mutationCache: new MutationCache({ onError: reportQueryIssue }),
   defaultOptions: {
     queries: {
       staleTime: 2 * 60_000,
@@ -45,5 +52,7 @@ export const keys = {
   platformActivity: ['platform-activity'] as const,
   platformMarketing: ['platform-marketing'] as const,
   platformOwners: ['platform-owners'] as const,
+  platformIssues: ['platform-issues'] as const,
+  platformIssueTimeline: (userKey: string) => ['platform-issue-timeline', userKey] as const,
   ownerProfile: ['owner-profile'] as const,
 };

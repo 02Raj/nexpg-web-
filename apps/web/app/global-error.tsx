@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect } from 'react';
+
 export default function GlobalError({
   error,
   reset,
@@ -7,6 +9,10 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    void import('@/lib/issue-log').then((mod) => mod.reportIssueFromUnknown(error, 'Unexpected error')).catch(() => {});
+  }, [error]);
+
   return (
     <html lang="en-IN">
       <body style={{ margin: 0, fontFamily: 'system-ui, sans-serif', background: '#F7F5F1', color: '#16302B' }}>

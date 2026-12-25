@@ -3,6 +3,7 @@
 import { addRoomWithBeds, createBuilding } from '@/api/nexpg';
 import { Field } from '@/components/Field';
 import { rpcMessage } from '@/lib/format';
+import { recordFlow, setIssueContext } from '@/lib/issue-log';
 import { CITY_STATE_HINT, INDIAN_STATES, POPULAR_PG_CITIES } from '@/lib/locations';
 import { keys, queryClient } from '@/lib/query';
 import { getSupabase } from '@/lib/supabase/client';
@@ -57,6 +58,11 @@ export function FirstPropertyDialog({ onFinished }: { onFinished: () => void }) 
   useEffect(() => {
     if (hintedState) setState(hintedState);
   }, [hintedState]);
+
+  useEffect(() => {
+    setIssueContext({ flow: step === 'rooms' ? 'setup_rooms' : 'first_property' });
+    recordFlow(step, step === 'property' ? 'Filling first PG details' : step === 'rooms' ? 'Adding first rooms' : 'First setup finished');
+  }, [step]);
 
   // Lock page scroll behind the dialog.
   useEffect(() => {

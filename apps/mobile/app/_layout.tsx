@@ -4,6 +4,7 @@ import { LoadingState } from '@/components/LoadingState';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
 import { queryClient } from '@/lib/query';
+import { IssueTracker } from '@/components/IssueTracker';
 import { AuthProvider, useAuth } from '@/providers/AuthProvider';
 import { colors } from '@/theme/tokens';
 import {
@@ -96,6 +97,7 @@ export default function RootLayout() {
       <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.paper }}>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
+            <IssueTracker />
             <StatusBar style="dark" />
             <Gate />
           </AuthProvider>

@@ -3,6 +3,7 @@ import { ErrorText } from '@/components/ErrorText';
 import { Field } from '@/components/Field';
 import { Screen } from '@/components/Screen';
 import { rpcMessage } from '@/lib/format';
+import { recordFlow, reportUserFacingError, setIssueEmail } from '@/lib/issue-log';
 import { useAuth } from '@/providers/AuthProvider';
 import { colors } from '@/theme/tokens';
 import { fonts } from '@/theme/fonts';
@@ -26,7 +27,9 @@ export default function SignupScreen() {
     try {
       await signInWithGoogle();
     } catch (e) {
-      setError(rpcMessage(e, 'Google sign up failed'));
+      const message = rpcMessage(e, 'Google sign up failed');
+      setError(message);
+      reportUserFacingError(message);
     } finally {
       setBusy(false);
     }
@@ -35,11 +38,16 @@ export default function SignupScreen() {
   const onSubmit = async () => {
     setError(null);
     setBusy(true);
+    setIssueEmail(email);
+    recordFlow('submit', 'Submitted email sign up');
     try {
       await signUp(email, password, name);
+      recordFlow('created', 'Account created');
       setDone(true);
     } catch (e) {
-      setError(rpcMessage(e, 'Could not create account'));
+      const message = rpcMessage(e, 'Could not create account');
+      setError(message);
+      reportUserFacingError(message);
     } finally {
       setBusy(false);
     }

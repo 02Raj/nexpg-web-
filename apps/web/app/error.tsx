@@ -1,5 +1,6 @@
 'use client';
 
+import { reportIssueFromUnknown } from '@/lib/issue-log';
 import Link from 'next/link';
 import { useEffect } from 'react';
 
@@ -12,6 +13,7 @@ export default function Error({
 }) {
   useEffect(() => {
     console.error(error);
+    reportIssueFromUnknown(error, 'Could not load this page');
   }, [error]);
 
   return (

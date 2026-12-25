@@ -43,6 +43,11 @@ function push(message: string, variant: ToastVariant, durationMs: number) {
 
 export const toast = {
   success: (message: string) => push(message, 'success', 4500),
-  error: (message: string) => push(message, 'error', 6500),
+  error: (message: string) => {
+    push(message, 'error', 6500);
+    if (typeof window !== 'undefined') {
+      void import('@/lib/issue-log').then((mod) => mod.reportUserFacingError(message)).catch(() => {});
+    }
+  },
   info: (message: string) => push(message, 'info', 5000),
 };

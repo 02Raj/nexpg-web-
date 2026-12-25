@@ -9,6 +9,7 @@ import { useEffect, type ReactNode } from 'react';
 
 function pageTitle(pathname: string) {
   if (pathname.startsWith('/platform/activity')) return 'Live activity';
+  if (pathname.startsWith('/platform/errors')) return 'Error logs';
   if (pathname.startsWith('/platform/goals')) return 'Monetize goals';
   if (pathname.startsWith('/platform/monid')) return 'Monid Lead Finder';
   if (pathname.startsWith('/platform/owners')) return 'PG owners';

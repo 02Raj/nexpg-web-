@@ -5,6 +5,7 @@ import { PageSkeleton } from '@/components/Loading';
 import { sanitizeAuthNext } from '@/lib/auth-redirect';
 import { claimOAuthRegistration } from '@/lib/meta-pixel';
 import { rpcMessage } from '@/lib/format';
+import { recordFlow, reportUserFacingError, setIssueEmail } from '@/lib/issue-log';
 import { getSupabase } from '@/lib/supabase/client';
 import { toast } from '@/lib/toast';
 import { useAuth } from '@/providers/AuthProvider';
@@ -65,7 +66,9 @@ export default function AuthCallbackPage() {
           return;
         }
         setDetail(linkError.replace(/\+/g, ' '));
-        setStatus(errorCode === 'otp_expired' || /expired|invalid/i.test(linkError) ? 'expired' : 'error');
+        const nextStatus = errorCode === 'otp_expired' || /expired|invalid/i.test(linkError) ? 'expired' : 'error';
+        setStatus(nextStatus);
+        reportUserFacingError(nextStatus === 'expired' ? 'Confirmation link expired' : linkError.replace(/\+/g, ' '));
         return;
       }
 
@@ -89,6 +92,7 @@ export default function AuthCallbackPage() {
         const msg = rpcMessage(err, 'This link could not be used.');
         setDetail(msg);
         setStatus(/expired|invalid/i.test(msg) ? 'expired' : 'error');
+        reportUserFacingError(msg);
         return;
       }
 
@@ -97,13 +101,20 @@ export default function AuthCallbackPage() {
         void fetch('/api/auth/welcome', { method: 'POST', keepalive: true }).catch(() => {});
         // Meta CompleteRegistration for a brand-new Google account (server decides, once per account).
         claimOAuthRegistration();
+        recordFlow('confirmed', 'Email or Google sign-in completed');
         router.replace(target);
         return;
       }
 
       // A `code` only reaches us after Supabase verified the email, so the account is confirmed —
       // this browser just lacks the sign-in secret (link opened in another browser or device).
-      setStatus(exchangeFailed || code ? 'confirmed_other_device' : 'error');
+      const fallback = exchangeFailed || code ? 'confirmed_other_device' : 'error';
+      setStatus(fallback);
+      if (fallback === 'confirmed_other_device') {
+        recordFlow('other_device', 'Email confirmed on another device');
+      } else {
+        reportUserFacingError('Could not finish sign-in from this link');
+      }
     };
 
     void finish();
@@ -112,6 +123,7 @@ export default function AuthCallbackPage() {
   const onResend = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setIssueEmail(email);
     try {
       await resendConfirmation(email);
       setResent(true);

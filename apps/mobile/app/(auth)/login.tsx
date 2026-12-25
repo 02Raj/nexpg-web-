@@ -5,6 +5,7 @@ import { PaperGrain } from '@/components/PaperGrain';
 import { Screen } from '@/components/Screen';
 import { APP_DISPLAY_NAME } from '@/lib/brand';
 import { rpcMessage } from '@/lib/format';
+import { recordFlow, reportUserFacingError, setIssueEmail } from '@/lib/issue-log';
 import { useAuth } from '@/providers/AuthProvider';
 import { colors } from '@/theme/tokens';
 import { fonts } from '@/theme/fonts';
@@ -26,7 +27,9 @@ export default function LoginScreen() {
     try {
       await signInWithGoogle();
     } catch (e) {
-      setError(rpcMessage(e, 'Google sign in failed'));
+      const message = rpcMessage(e, 'Google sign in failed');
+      setError(message);
+      reportUserFacingError(message);
     } finally {
       setBusy(false);
     }
@@ -35,10 +38,14 @@ export default function LoginScreen() {
   const onSubmit = async () => {
     setError(null);
     setBusy(true);
+    setIssueEmail(email);
+    recordFlow('submit', 'Submitted email log in');
     try {
       await signIn(email, password);
     } catch (e) {
-      setError(rpcMessage(e, 'Could not sign in'));
+      const message = rpcMessage(e, 'Could not sign in');
+      setError(message);
+      reportUserFacingError(message);
     } finally {
       setBusy(false);
     }

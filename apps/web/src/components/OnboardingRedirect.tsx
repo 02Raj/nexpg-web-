@@ -1,6 +1,7 @@
 'use client';
 
 import { FirstPropertyDialog } from '@/components/onboarding/FirstPropertyDialog';
+import { recordFlow, setIssueContext } from '@/lib/issue-log';
 import { isPlatformAdminEmail } from '@/lib/platform-admin';
 import { useAuth } from '@/providers/AuthProvider';
 import { useBuilding } from '@/providers/BuildingProvider';
@@ -29,6 +30,12 @@ export function OnboardingRedirect() {
   useEffect(() => {
     if (needsSetup) setInProgress(true);
   }, [needsSetup]);
+
+  useEffect(() => {
+    if (!inProgress) return;
+    setIssueContext({ flow: 'first_property' });
+    recordFlow('opened', 'First PG setup opened');
+  }, [inProgress]);
 
   if (!inProgress) return null;
   return <FirstPropertyDialog onFinished={() => setInProgress(false)} />;

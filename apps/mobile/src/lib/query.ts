@@ -1,6 +1,12 @@
-import { QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+
+function reportQueryIssue(error: unknown) {
+  void import('@/lib/issue-log').then((mod) => mod.reportIssueFromUnknown(error)).catch(() => {});
+}
 
 export const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: reportQueryIssue }),
+  mutationCache: new MutationCache({ onError: reportQueryIssue }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,

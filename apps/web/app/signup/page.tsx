@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { sanitizeAuthNext } from '@/lib/auth-redirect';
 import { captureAttribution } from '@/lib/attribution';
+import { recordFlow, setIssueEmail } from '@/lib/issue-log';
 import styles from '../auth.module.css';
 
 function GoogleIcon() {
@@ -81,6 +82,7 @@ export default function SignupPage() {
         sessionStorage.setItem('auth_next', returnTo);
       }
       const redirectUrl = `${window.location.origin}/auth/callback`;
+      recordFlow('google', 'Started Google sign up');
       await signInWithGoogle(redirectUrl);
     } catch (err) {
       toast.error(rpcMessage(err, 'Could not start Google sign in'));
@@ -105,19 +107,24 @@ export default function SignupPage() {
     setSubmitted(true);
     if (hasErrors) return;
     setBusy(true);
+    setIssueEmail(email);
+    recordFlow('submit', 'Submitted email sign up');
     try {
       const result = await signUp(email, password, fullName, phoneDigits || undefined, pgName);
       if (result === 'exists') {
+        recordFlow('exists', 'Email already registered');
         setDone('exists');
         return;
       }
       if (result === 'signed_in') {
+        recordFlow('signed_in', 'Signed in right after sign up');
         // Email confirmation is off: there is a session, so the welcome email can go now.
         void fetch('/api/auth/welcome', { method: 'POST', keepalive: true }).catch(() => {});
         router.replace(returnTo);
         return;
       }
       setResendIn(45);
+      recordFlow('confirm', 'Waiting for email confirmation');
       setDone('confirm');
     } catch (err) {
       toast.error(rpcMessage(err, 'Could not create account'));

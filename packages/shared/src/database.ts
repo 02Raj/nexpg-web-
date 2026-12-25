@@ -616,6 +616,27 @@ export type Database = {
       rpc_platform_list_owners: { Args: Record<string, never>; Returns: Json };
       rpc_platform_set_owner_active: { Args: { p_owner_id: string; p_active: boolean }; Returns: undefined };
       rpc_platform_delete_owner: { Args: { p_owner_id: string }; Returns: undefined };
+      rpc_record_platform_issue: {
+        Args: {
+          p_session_id: string;
+          p_kind: string;
+          p_platform: string;
+          p_path: string;
+          p_flow: string;
+          p_action: string;
+          p_message: string;
+          p_detail: string;
+          p_email: string;
+          p_browser: string;
+          p_fingerprint: string;
+        };
+        Returns: undefined;
+      };
+      rpc_platform_issues: { Args: Record<string, never>; Returns: Json };
+      rpc_platform_issue_timeline: {
+        Args: { p_owner_id: string | null; p_email: string | null; p_session_id: string | null };
+        Returns: Json;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

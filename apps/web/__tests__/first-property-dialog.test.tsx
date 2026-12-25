@@ -16,6 +16,7 @@ jest.mock('@/lib/query', () => ({
   queryClient: { invalidateQueries: jest.fn().mockResolvedValue(undefined) },
 }));
 jest.mock('@/lib/toast', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
+jest.mock('@/lib/issue-log', () => ({ recordFlow: jest.fn(), setIssueContext: jest.fn() }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ replace: jest.fn(), push: jest.fn() }) }));
 jest.mock('next/link', () => ({ children, href }: { children: React.ReactNode; href: string }) => (
   <a href={href}>{children}</a>

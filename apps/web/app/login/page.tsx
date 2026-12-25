@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { sanitizeAuthNext } from '@/lib/auth-redirect';
+import { recordFlow, setIssueEmail } from '@/lib/issue-log';
 import styles from '../auth.module.css';
 
 function GoogleIcon() {
@@ -70,6 +71,7 @@ export default function LoginPage() {
         sessionStorage.setItem('auth_next', next);
       }
       const redirectUrl = `${window.location.origin}/auth/callback`;
+      recordFlow('google', 'Started Google log in');
       await signInWithGoogle(redirectUrl);
     } catch (err) {
       toast.error(rpcMessage(err, 'Could not start Google sign in'));
@@ -80,6 +82,8 @@ export default function LoginPage() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setIssueEmail(email);
+    recordFlow('submit', 'Submitted email log in');
     try {
       await signIn(email, password);
       // Covers owners whose confirmation link opened on another device: the welcome email

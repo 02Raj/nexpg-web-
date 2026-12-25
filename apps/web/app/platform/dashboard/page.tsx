@@ -1,6 +1,7 @@
 'use client';
 
 import { fetchPlatformActivity, fetchPlatformDashboard } from '@/api/platform-admin';
+import { fetchPlatformIssues } from '@/api/platform-issues';
 import { PageSkeleton } from '@/components/Loading';
 import { useToastOnError } from '@/hooks/useToastOnError';
 import { keys } from '@/lib/query';
@@ -26,6 +27,7 @@ function SectionHeading({ title, href, link }: { title: string; href?: string; l
 export default function PlatformDashboardPage() {
   const q = useQuery({ queryKey: keys.platformDashboard, queryFn: fetchPlatformDashboard, refetchInterval: 60_000 });
   const activity = useQuery({ queryKey: keys.platformActivity, queryFn: fetchPlatformActivity, refetchInterval: 30_000 });
+  const issues = useQuery({ queryKey: keys.platformIssues, queryFn: fetchPlatformIssues, refetchInterval: 30_000 });
   useToastOnError(q.error, 'Could not load dashboard');
   useToastOnError(activity.error, 'Could not load visitor activity');
 
@@ -50,7 +52,10 @@ export default function PlatformDashboardPage() {
         <StatCard label="New sign-ups today" value={d.new_owners_today} hint={`Yesterday: ${d.new_owners_yesterday ?? '—'}`} />
         <StatCard label="Live web owners" value={activity.data?.live_owners} hint="Seen in the last 2 minutes" />
         <StatCard label="Visitors today" value={activity.data?.visitors_today} hint="Unique consenting browsers" />
+        <StatCard label="User errors today" value={issues.data?.errors_today} hint="Open Error logs for who and which flow" />
+        <StatCard label="New-user errors today" value={issues.data?.new_signup_errors_today} hint="Signup, confirm email, or first 7 days" />
       </div>
+      <p className={layout.statHint}><Link href="/platform/errors">See which user hit which error →</Link></p>
     </section>
 
     <section className={layout.panel}>
