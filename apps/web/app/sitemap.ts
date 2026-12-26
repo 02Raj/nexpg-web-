@@ -7,7 +7,7 @@ import { FEATURES_HUB, FEATURE_PAGES, featurePath } from '@/content/features';
 import { FREE_TOOLS, FREE_TOOLS_HUB } from '@/content/free-tools';
 
 /** Bump when marketing copy changes materially. Avoids a fresh lastmod on every deploy. */
-const CONTENT_UPDATED = new Date('2026-12-07');
+const CONTENT_UPDATED = new Date('2026-12-26');
 const FEATURES_UPDATED = new Date('2026-12-22');
 
 type Entry = MetadataRoute.Sitemap[number];

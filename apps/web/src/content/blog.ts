@@ -1,5 +1,6 @@
 import { FEATURE_POSTS } from './blog-feature-posts';
 import { INTENT_POSTS } from './blog-intent-posts';
+import { RANKING_POSTS } from './blog-ranking-posts';
 import { RESEARCH_POSTS } from './blog-research-posts';
 
 export const BLOG_CATEGORIES = ['All', 'Guides', 'Operations', 'Rent & Bills'] as const;
@@ -79,41 +80,164 @@ export function postWordCount(post: BlogPost): number {
 }
 
 export const BLOG_POSTS: BlogPost[] = [
+  ...RANKING_POSTS,
   ...RESEARCH_POSTS,
   ...FEATURE_POSTS,
   ...INTENT_POSTS,
   {
     slug: 'pg-electricity-submeter-billing-guide',
-    title: 'PG Electricity Sub-Meter Billing: Stop Losing Money',
+    title: 'PG electricity sub-meter billing: units, rate and fair split',
     description:
-      'Learn how to calculate room-wise electricity sub-meter units, split shared bills fairly, and add meter charges to monthly PG rent in RunMyPG.',
+      'How PG owners calculate sub-meter units, set a rate from the DISCOM bill, split a shared room, and add each tenant share to the monthly rent bill.',
     category: 'Rent & Bills',
-    date: '2026-12-17',
-    readMins: 4,
+    date: '2026-12-26',
+    readMins: 10,
+    keyPoints: [
+      '**Units used = current reading minus previous reading.** Multiply by your per-unit rate to get the room charge.',
+      '**Read every meter on the same date each month**, photograph the display, and keep the previous reading for next month.',
+      '**Split a shared room by a written rule:** equal shares, or days stayed if someone joined mid-month.',
+      '**Set the rate from your own DISCOM bill.** Tariffs differ by state. Do not copy a rate from another city.',
+      '**RunMyPG adds electricity to one tenant bill** from previous reading, current reading and your rate. It does not read the meter for you.',
+    ],
     blocks: [
       {
         type: 'p',
-        text: 'Electricity is one of the fastest ways a PG loses profit every month. When AC rooms and non-AC rooms are charged a flat rate, or sub-meter readings are written in a notebook and forgotten, owners end up paying the difference out of pocket.',
+        text: 'Short answer: bill PG electricity from a room sub-meter. Read the meter on a fixed date, subtract last month\'s reading, multiply units by a rate you can explain from your DISCOM bill, split the room charge among the people who stayed there, and add each person\'s share to that month\'s rent bill.',
       },
       {
-        type: 'h2',
-        text: 'How to structure sub-meter billing cleanly',
+        type: 'p',
+        text: 'A flat EB charge is simpler, and it fails as soon as one AC room runs all night. A notebook of readings fails when the caretaker loses the page. The monthly method below uses a worked example. Tariff rules differ by state, so confirm any resale or recovery question with your DISCOM.',
+      },
+      { type: 'h2', text: 'Which electricity method should a PG use?' },
+      {
+        type: 'table',
+        head: ['Method', 'How it works', 'Where it breaks'],
+        rows: [
+          ['Fixed charge in rent', 'A flat EB amount per bed, or electricity included in rent', 'AC rooms and heavy users are subsidised by everyone else'],
+          ['Split the main bill', 'The building DISCOM bill is divided per bed', 'Common-area use and one heater land on every tenant'],
+          ['Room sub-meter', 'Each room pays units used times the rate', 'Needs meters, a reading date and a written split rule'],
+        ],
+      },
+      {
+        type: 'p',
+        text: 'Many owners mix methods: a modest fixed amount for non-AC rooms, and sub-meter billing for AC rooms. Write the method into the agreement and house rules before move-in. Changing the method mid-stay is what starts the argument. A sample rules list is in the [PG house rules template](/blog/pg-house-rules-template).',
+      },
+      { type: 'h2', text: 'How do you calculate a sub-meter bill?' },
+      {
+        type: 'ol',
+        items: [
+          'Fix a reading date, for example the 1st, or the day the DISCOM reads the main meter.',
+          'Note the previous and current reading for each room in units.',
+          'Units used = current reading minus previous reading.',
+          'Room charge = units used times your per-unit rate.',
+          'Each tenant share = room charge divided by the people sharing that room, unless your written rule uses days stayed.',
+          'Add each share to that tenant\'s rent bill and keep the readings.',
+        ],
+      },
+      {
+        type: 'p',
+        text: 'Worked example with made-up numbers, only to show the maths. Rate: ₹8 per unit.',
+      },
+      {
+        type: 'table',
+        head: ['Room', 'Previous', 'Current', 'Units', 'Room charge', 'People', 'Each pays'],
+        rows: [
+          ['101, 3-sharing, non-AC', '4,210', '4,390', '180', '₹1,440', '3', '₹480'],
+          ['102, 2-sharing, non-AC', '2,875', '2,975', '100', '₹800', '2', '₹400'],
+          ['204, 2-sharing, AC', '1,250', '1,610', '360', '₹2,880', '2', '₹1,440'],
+          ['205, single, AC', '980', '1,220', '240', '₹1,920', '1', '₹1,920'],
+        ],
+      },
+      {
+        type: 'p',
+        text: 'Under a flat ₹600 per bed, room 204 would have paid ₹1,200 for usage that costs ₹2,880 in this example. The non-AC rooms would have covered the gap. Try your own readings in the free [electricity bill calculator](/free-tools/pg-electricity-bill-calculator).',
+      },
+      { type: 'h2', text: 'What rate can a PG owner charge?' },
+      {
+        type: 'p',
+        text: 'Use a rate you can show from your own bill. State electricity commissions set tariffs, so the unit rate, fixed charges and duty differ by DISCOM. Add up what you actually paid for the month, divide by the units on that bill if you need an effective rate, and do not pad the number to make a profit on electricity.',
+      },
+      {
+        type: 'p',
+        text: 'If a tenant asks why the rate is ₹9 and not the slab printed in a news article from another state, show last month\'s DISCOM bill. Keep common-area power out of the room rate. Either include corridor and pump use in rent, or split that common amount equally and label it as common-area electricity.',
+      },
+      { type: 'h2', text: 'How do you split electricity when someone joins mid-month?' },
+      {
+        type: 'p',
+        text: 'Write the rule before the first mid-month join. Two rules are easy to explain. Take a fresh reading on the joining day and bill the two periods separately. Or charge a part-month resident a share by days stayed. An equal split for anyone who stayed even one night is simpler, and some tenants will call it unfair. Pick one rule and keep it.',
       },
       {
         type: 'ul',
         items: [
-          'Record opening and closing meter readings on the same date every month (for example, the 1st).',
-          'Multiply consumed units by your per-unit electricity slab and split equally among active beds in that room.',
-          'Add the calculated electricity charge directly onto the monthly rent bill so tenants see one clear total.',
+          'Photograph the meter on joining day if you bill by period.',
+          'If a tenant changes rooms, close the old room reading and open the new one the same day.',
+          'Check a sudden jump before you bill. A misread digit or a faulty geyser shows up as a spike.',
         ],
       },
+      { type: 'h2', text: 'What should the tenant see on the bill?' },
       {
-        type: 'h2',
-        text: 'How RunMyPG handles electricity charges',
+        type: 'p',
+        text: 'Show previous reading, current reading, units, rate and the person\'s share. A single line that says "EB ₹740" is what tenants dispute. Collect electricity with rent, on the same bill, so people do not pay rent and skip the meter charge.',
       },
       {
         type: 'p',
-        text: 'In RunMyPG, you can log room electricity charges alongside monthly rent, keep a clear audit trail for every tenant, and send the combined bill reminder on WhatsApp in one click.',
+        text: 'Issue a receipt for the payment. The free [rent receipt generator](/free-tools/pg-rent-receipt-generator) can show the month and amount. If the bill is still pending after the due date, send a reminder yourself. RunMyPG opens a pre-filled WhatsApp message. You review and send it.',
+      },
+      { type: 'h2', text: 'How does RunMyPG add sub-meter charges?' },
+      {
+        type: 'p',
+        text: 'On a tenant\'s monthly bill, choose the sub-meter charge. Enter the previous reading, today\'s reading and your rate. RunMyPG calculates units and amount, and writes a label such as electricity units and rate on that bill. The charge sits with rent, so paid versus pending includes electricity.',
+      },
+      {
+        type: 'ul',
+        items: [
+          'The charge is added to **one tenant\'s bill**. If three people share a room, work out each share first, then enter that person\'s units or amount.',
+          'You can also add a custom charge, such as a geyser repair, on one bill.',
+          'Part payments are allowed. The balance stays due until the bill is cleared.',
+          'Caretakers cannot see rent or payments. Meter billing stays with the owner.',
+        ],
+      },
+      {
+        type: 'p',
+        text: 'RunMyPG does not connect to the meter or the DISCOM. You read the units. See [PG rent collection software](/pg-rent-collection-software) for bills, receipts and pending amounts.',
+      },
+      { type: 'h2', text: 'Monthly meter checklist' },
+      {
+        type: 'checklist',
+        items: [
+          'Every room meter read on the same date.',
+          'Photo of each reading stored with the month.',
+          'Previous reading carried forward from last month, not guessed.',
+          'Rate matches the rule in the agreement.',
+          'Shared-room split follows the written rule.',
+          'Each tenant share added to that tenant\'s bill before reminders go out.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'How do I calculate PG electricity from a sub-meter?',
+        a: 'Subtract the previous reading from the current reading to get units. Multiply by your rate. Split the room charge among the people who stayed in that room.',
+      },
+      {
+        q: 'Should AC and non-AC rooms pay the same flat EB charge?',
+        a: 'A flat charge is simple and usually unfair once AC use differs. Sub-meter billing charges each room for the units it used.',
+      },
+      {
+        q: 'What per-unit rate should a PG charge?',
+        a: 'A rate you can explain from your own DISCOM bill. Tariffs differ by state. Do not copy a rate from another city, and do not pad the rate for profit.',
+      },
+      {
+        q: 'Does RunMyPG split a room meter across tenants automatically?',
+        a: 'No. Enter the charge on each tenant\'s bill. Work out each person\'s share first, then add it with the readings and rate.',
+      },
+      {
+        q: 'Can electricity be collected separately from rent?',
+        a: 'You can, but unpaid meter charges pile up. Adding the share to the monthly rent bill keeps one pending amount per tenant.',
+      },
+      {
+        q: 'Does RunMyPG send electricity reminders automatically?',
+        a: 'No. It opens a pre-filled WhatsApp message for a pending bill. You review and send it.',
       },
     ],
   },
@@ -655,6 +779,31 @@ export function getRelatedPosts(slug: string, count = 3): BlogPost[] {
  * <title> must be ≤50 chars (so " | RunMyPG" fits in 60) and descriptions 120–158 chars.
  */
 const BLOG_SEO: Record<string, { title?: string; description?: string }> = {
+  'pg-legal-compliance-checklist-india': {
+    title: 'PG Legal Compliance Checklist India (2026)',
+    description:
+      'Trade licence, FSSAI if you serve food, police verification, GST, deposits and tenant records: a 2026 checklist for PG and hostel owners in India.',
+  },
+  'pg-tenant-onboarding-checklist': {
+    title: 'PG Tenant Onboarding Checklist for India',
+    description:
+      'A PG tenant onboarding checklist for Indian owners: ID, agreement, deposit, room handover, police verification and the bed record on move-in day.',
+  },
+  'pg-house-rules-template': {
+    title: 'PG House Rules Template Owners Can Adapt',
+    description:
+      'A short PG house rules template for Indian owners: timings, guests, rent, kitchen, noise, electricity and complaints, plus how to get rules signed.',
+  },
+  'pg-security-deposit-rules-india': {
+    title: 'PG Security Deposit Rules in India',
+    description:
+      'PG security deposit rules for Indian owners: when a two-month cap applies, what you can deduct, refund timing, and the records that prevent disputes.',
+  },
+  'pg-electricity-submeter-billing-guide': {
+    title: 'PG Electricity Sub-Meter Billing Guide',
+    description:
+      'How PG owners calculate sub-meter units, set a rate from the DISCOM bill, split a shared room, and add each tenant share to the monthly rent bill.',
+  },
   'gst-on-pg-rent-india-20000-rule': { title: 'GST on PG Rent in India: ₹20,000 & 90-Day Rule' },
   'pg-food-complaints-mess-cost-per-tenant': { title: 'PG Food Complaints: Fix the Mess, Keep Tenants' },
   'pg-business-profit-per-bed-break-even': { title: 'PG Business Profit Per Bed: Break-Even Math' },
@@ -759,6 +908,26 @@ type PostLinks = { solution: { href: string; label: string }; tool: string };
 
 /** Every post routes readers to one money page and one free tool (slug from free-tools.ts). */
 const BLOG_LINKS: Record<string, PostLinks> = {
+  'pg-legal-compliance-checklist-india': {
+    solution: { href: '/tenant-management-software', label: 'Tenant records for PG owners' },
+    tool: 'pg-admission-form-generator',
+  },
+  'pg-tenant-onboarding-checklist': {
+    solution: { href: '/tenant-management-software', label: 'Tenant management software' },
+    tool: 'pg-admission-form-generator',
+  },
+  'pg-house-rules-template': {
+    solution: { href: '/tenant-management-software', label: 'Tenant management software' },
+    tool: 'pg-whatsapp-message-generator',
+  },
+  'pg-security-deposit-rules-india': {
+    solution: { href: '/tenant-management-software', label: 'Deposits on the tenant record' },
+    tool: 'pg-deposit-settlement-calculator',
+  },
+  'pg-electricity-submeter-billing-guide': {
+    solution: { href: '/pg-rent-collection-software', label: 'PG rent collection software' },
+    tool: 'pg-electricity-bill-calculator',
+  },
   'gst-on-pg-rent-india-20000-rule': {
     solution: { href: '/pg-rent-collection-software', label: 'Per-tenant bills and receipts' },
     tool: 'pg-rent-receipt-generator',
@@ -894,11 +1063,10 @@ export function getPostLinks(slug: string): PostLinks {
   return BLOG_LINKS[slug] ?? DEFAULT_LINKS;
 }
 
+const POST_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Fixed month names: toLocaleDateString gives "Sep" or "Sept" depending on the browser, which breaks hydration. */
 export function prettyPostDate(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  const [year, month, day] = iso.split('-').map(Number);
+  return `${day} ${POST_MONTHS[month - 1]} ${year}`;
 }

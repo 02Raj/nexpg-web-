@@ -9,7 +9,7 @@ export function GeoEntitySection() {
       <div className={s.inner}>
         <p className={s.kicker}>About RunMyPG</p>
         <h2 id="geo-entity-heading" className={s.title}>
-          PG management software for owners in India
+          PG and hostel management software for owners in India
         </h2>
         <p className={s.body}>{GEO_ENTITY_SUMMARY}</p>
         <p className={s.note}>

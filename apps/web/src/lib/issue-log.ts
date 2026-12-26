@@ -53,6 +53,21 @@ function sessionId(): string | null {
   }
 }
 
+/**
+ * Browser translation (Edge, Chrome) rewrites the text before React starts, which React reports as a
+ * hydration error and then repairs itself. Skip it only when the page shows signs of translation, so
+ * real mismatches in our own code are still logged.
+ */
+export function isTranslationHydrationIssue(message: string): boolean {
+  if (!/Minified React error #(418|423|425)\b|hydration failed|server rendered (text|html) didn't match/i.test(message)) return false;
+  const root = document.documentElement;
+  return (
+    /\btranslated-(ltr|rtl)\b/.test(root.className) ||
+    !root.lang.toLowerCase().startsWith('en') ||
+    document.querySelector('[_msttexthash], [_msthash]') !== null
+  );
+}
+
 function currentEmail(): string | null {
   return sanitizeIssueEmail(emailHint) ?? sanitizeIssueEmail(context.ownerEmail);
 }
@@ -135,6 +150,7 @@ export function installIssueListeners() {
 
   window.addEventListener('error', (event) => {
     const message = event.message || event.error?.message || 'Unexpected page error';
+    if (isTranslationHydrationIssue(message)) return;
     reportUserFacingError(message, event.error instanceof Error ? event.error.stack?.split('\n')[0] : null);
   });
 

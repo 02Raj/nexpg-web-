@@ -8,7 +8,10 @@ export const metadata = pageMetadata({
   path: '/',
   keywords: [
     'PG management software India',
-    'hostel management software',
+    'PG and hostel management software',
+    'hostel management software India',
+    'paying guest management software',
+    'PG management app India',
     'PG rent collection software',
     'PG occupancy tracking',
   ],

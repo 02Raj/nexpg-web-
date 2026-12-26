@@ -12,6 +12,7 @@ export const metadata = pageMetadata({
     'PG management software',
     'PG management software India',
     'paying guest management software',
+    'PG and hostel management software',
     'PG owner software',
   ],
 });

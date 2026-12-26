@@ -9,12 +9,12 @@ export const metadata = pageMetadata({
   description: PAGE.description,
   path: PAGE.path,
   keywords: [
-    'pg rent collection app india',
-    'pg rent collection software',
-    'pg rent collection software free india',
-    'pg rent reminder app',
-    'pg billing software',
-    'pg rent tracker',
+    'PG rent collection software',
+    'PG rent collection software for owners',
+    'rent collection app for PGs and hostels',
+    'PG rent reminder app',
+    'PG billing software',
+    'PG rent tracker',
     'paying guest rent software',
   ],
 });

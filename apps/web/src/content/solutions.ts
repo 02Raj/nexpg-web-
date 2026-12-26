@@ -24,12 +24,12 @@ export const SOLUTION_PAGES: SolutionPage[] = [
     slug: 'pg-management-software',
     path: '/pg-management-software',
     kicker: 'For PG owners in India',
-    title: 'PG Management Software in India (Free)',
+    title: 'PG Management Software India: Rent & Tenants',
     description:
-      'PG management software for Indian paying guest owners. Track beds, tenants, monthly rent, electricity and deposits on web and Android. Free to use.',
-    h1: 'PG management software for Indian owners',
+      'PG management software India for paying guest owners. Track beds, tenants, monthly rent, electricity and deposits on web and Android. Free to use.',
+    h1: 'PG management software India for paying guest owners',
     lead:
-      'RunMyPG is owner software for paying guest homes — not a tenant marketplace, not hotel PMS. You get a bed map, tenant records, monthly rent bills and deposits on one login: website at the desk, Android at the gate.',
+      'RunMyPG is paying guest management software for owners — not a tenant marketplace, not hotel PMS. You get a bed map, tenant records, monthly rent bills and deposits on one login: website at the desk, Android at the gate.',
     question: "What is PG management software?",
     answer:
       "PG management software is an owner tool to track beds, tenants, monthly rent, electricity and security deposits for a paying guest building. RunMyPG does this on one account across a web console and an Android app, free to use.",
@@ -68,7 +68,7 @@ export const SOLUTION_PAGES: SolutionPage[] = [
         a: 'Yes. Same email as the website. Use the web console, the app, or both.',
       },
     ],
-    relatedBlog: ['pg-management-software-india', 'excel-vs-pg-software', 'pg-owner-android-app'],
+    relatedBlog: ['pg-legal-compliance-checklist-india', 'pg-management-software-india', 'excel-vs-pg-software'],
     relatedCities: ['noida', 'bangalore', 'pune'],
     relatedTools: ['pg-rent-receipt-generator', 'pg-electricity-bill-calculator', 'pg-profit-calculator'],
   },
@@ -76,12 +76,12 @@ export const SOLUTION_PAGES: SolutionPage[] = [
     slug: 'hostel-management-software',
     path: '/hostel-management-software',
     kicker: 'Hostels & sharing PGs',
-    title: 'Hostel Management Software India: Beds & Rent',
+    title: 'Hostel Management Software & App India',
     description:
-      'Hostel management software for Indian operators who rent by the bed. Occupancy map, tenants, monthly rent and deposits on web and Android, free to use.',
-    h1: 'Hostel management software for bed-level inventory',
+      'Hostel management software and app for Indian operators who rent by the bed. Occupancy map, tenants, monthly rent and deposits on web and Android.',
+    h1: 'Hostel management software and app for India',
     lead:
-      'Most Indian hostels and sharing PGs do not rent “rooms” the way a hotel does. They rent beds. RunMyPG is built for that: rooms with named beds, occupancy you can check on site, and monthly rent that is not buried in WhatsApp.',
+      'Most Indian hostels and sharing PGs do not rent “rooms” the way a hotel does. They rent beds. RunMyPG is hostel management software built for that: rooms with named beds, occupancy you can check on site, and monthly rent that is not buried in WhatsApp.',
     question: "What should hostel management software do for a bed-based hostel?",
     answer:
       "It should show which bed in each room is free, who occupies the rest, and what each resident owes this month. RunMyPG does that for Indian hostels and sharing PGs, without hotel features like OTA channels or night audit.",
@@ -119,12 +119,12 @@ export const SOLUTION_PAGES: SolutionPage[] = [
     slug: 'pg-rent-collection-software',
     path: '/pg-rent-collection-software',
     kicker: 'Rent & bills',
-    title: 'PG Rent Collection Software & App (Free)',
+    title: 'PG Rent Collection Software for Owners',
     description:
-      'Free PG rent collection software for Indian owners. Track paid vs pending rent, record UPI or cash, add electricity and send WhatsApp reminders.',
-    h1: 'PG rent collection software that is actually a ledger',
+      'PG rent collection software for Indian owners. Track paid vs pending rent, record UPI or cash, add electricity and send WhatsApp reminders. Free to use.',
+    h1: 'PG rent collection software for PG owners',
     lead:
-      'WhatsApp is fine for “rent due”. It is a weak record of who paid. RunMyPG keeps one bill picture per month: pending until you mark it paid, tied to the tenant and bed — on the phone when you collect, on the website when you reconcile.',
+      'WhatsApp is fine for “rent due”. It is a weak record of who paid. RunMyPG is a rent collection app for PGs and hostels: one bill picture per month, pending until you mark it paid, tied to the tenant and bed.',
     question: "How do PG owners track rent collection without WhatsApp?",
     answer:
       "Keep one monthly bill per tenant and mark it paid when the UPI or cash payment actually arrives, so the pending list is always true. RunMyPG does this on web and Android, adds electricity to the bill and opens a pre-filled WhatsApp reminder for pending tenants.",
@@ -156,7 +156,7 @@ export const SOLUTION_PAGES: SolutionPage[] = [
         a: 'Yes. Bills follow the property you selected. Do not mix two PGs in one occupancy map.',
       },
     ],
-    relatedBlog: ['pg-rent-collection', 'pg-security-deposit', 'excel-vs-pg-software'],
+    relatedBlog: ['pg-electricity-submeter-billing-guide', 'pg-security-deposit-rules-india', 'pg-rent-collection'],
     relatedCities: ['delhi', 'gurgaon', 'noida'],
     relatedTools: ['pg-whatsapp-message-generator', 'pg-rent-receipt-generator', 'pg-electricity-bill-calculator'],
   },
@@ -164,10 +164,10 @@ export const SOLUTION_PAGES: SolutionPage[] = [
     slug: 'tenant-management-software',
     path: '/tenant-management-software',
     kicker: 'Tenant records for PG owners',
-    title: 'Tenant Management Software for PGs in India',
+    title: 'Tenant Management Software for PG Owners',
     description:
       'Tenant management software for Indian PG and hostel owners. Keep each tenant tied to a room, bed, monthly rent and security deposit on web and Android.',
-    h1: 'Tenant management software built around the bed they occupy',
+    h1: 'Tenant management software for PG owners',
     lead:
       'A PG tenant record is useful only when it answers the next operational question: which bed is this person in, what is their monthly rent, and what deposit will need attention at checkout? RunMyPG keeps those details together for owners on web and Android.',
     question: "What is tenant management software for a PG?",
@@ -207,7 +207,7 @@ export const SOLUTION_PAGES: SolutionPage[] = [
         a: 'No. RunMyPG is owner software. Tenants do not need an account to appear in your occupancy and rent records.',
       },
     ],
-    relatedBlog: ['pg-tenant-verification-india', 'pg-move-out-notice-period-india', 'excel-vs-pg-software'],
+    relatedBlog: ['pg-tenant-onboarding-checklist', 'pg-house-rules-template', 'pg-tenant-verification-india'],
     relatedCities: ['hyderabad', 'bangalore', 'noida'],
     relatedTools: ['pg-admission-form-generator', 'pg-deposit-settlement-calculator', 'pg-whatsapp-message-generator'],
   },
@@ -215,10 +215,10 @@ export const SOLUTION_PAGES: SolutionPage[] = [
     slug: 'room-and-bed-management',
     path: '/room-and-bed-management',
     kicker: 'Room, bed & occupancy control',
-    title: 'Room & Bed Management Software for PGs',
+    title: 'Room and Bed Management Software for PG',
     description:
       'Room and bed management software for Indian PGs and hostels. Track occupied and vacant beds, tenant allocation and multiple properties on web and Android.',
-    h1: 'Room and bed management software for shared accommodation',
+    h1: 'Room and bed management software for PGs',
     lead:
       'PGs and hostels sell bed capacity, not just room numbers. RunMyPG gives owners a bed-level occupancy map so a double- or triple-sharing room shows exactly which spots are occupied and which are ready for the next move-in.',
     question: "How do you manage rooms and beds in a PG or hostel?",

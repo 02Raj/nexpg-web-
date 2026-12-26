@@ -129,7 +129,7 @@ export default function DownloadPage() {
       <div className={styles.layout}>
         <div className={styles.intro}>
           <p className="kicker">PG owner Android app</p>
-          <h1 className="display">Android app for PG owners.</h1>
+          <h1 className="display">PG &amp; hostel management app for India.</h1>
           <p className={styles.lead}>
             Use the web console for the full dashboard. Use the Android app at the property — occupancy, tenants, rent and bills.
           </p>

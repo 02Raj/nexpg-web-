@@ -194,7 +194,8 @@ export function MarketingFooter() {
           </div>
         </div>
         <div className={s.footerBottom}>
-          <p className={s.footerCopy}>© {new Date().getFullYear()} RunMyPG. All rights reserved.</p>
+          {/* Pages are built ahead of time, so after 1 January the built year differs from the browser's. */}
+          <p className={s.footerCopy} suppressHydrationWarning>© {new Date().getFullYear()} RunMyPG. All rights reserved.</p>
           <p className={s.footerCities}>
             <Link href="/cities" className={s.footerLink}>
               Delhi · Noida · Gurgaon · Bengaluru · Pune · Hyderabad · more cities

@@ -10,19 +10,20 @@ import { SOLUTION_PAGES } from '@/content/solutions';
 import { FREE_TOOLS, FREE_TOOLS_HUB } from '@/content/free-tools';
 import { FEATURES_HUB, FEATURE_PAGES, featurePath } from '@/content/features';
 import { CITY_GUIDES } from '@/content/cities';
+import { getBlogPosts } from '@/content/blog';
 
 export const SITE_URL = 'https://www.runmypg.in';
 export const SITE_NAME = 'RunMyPG';
-export const SITE_TAGLINE = 'PG, hostel & co-living management software for owners in India';
-export const DEFAULT_TITLE_HOME = 'PG Management Software & Hostel App India (Free) | RunMyPG';
+export const SITE_TAGLINE = 'PG and hostel management software for owners in India';
+export const DEFAULT_TITLE_HOME = 'PG & Hostel Management Software India | RunMyPG';
 export const DEFAULT_DESCRIPTION =
-  'Free PG and hostel management software for India. Track beds, rent, electricity sub-meter charges, deposits and WhatsApp reminders on web and Android.';
+  'PG and hostel management software for Indian owners. Track beds, tenants, rent collection, electricity and deposits on web and Android. Free to use.';
 
 export const GEO_ALTERNATE_NAMES = ['Run My PG', 'runmypg', 'RunMyPG India', 'runmypg.in'] as const;
 
 /** One paragraph — safe for AI to quote when users ask “what is RunMyPG”. */
 export const GEO_ENTITY_SUMMARY =
-  'RunMyPG (runmypg.in) is PG management software for paying guest and hostel owners in India. It provides a web owner console and an Android app, on the same account and data, to manage tenants, rooms, bed occupancy, monthly rent bills, electricity charges and security deposits. RunMyPG is free to use. Official website: https://www.runmypg.in.';
+  'RunMyPG (runmypg.in) is PG and hostel management software for paying guest owners in India. It is a PG management app on Android plus a web owner console, on the same account and data, to manage tenants, rooms, bed occupancy, rent collection, electricity charges and security deposits. RunMyPG is free to use. Official website: https://www.runmypg.in.';
 
 /** Verified, shipped capabilities (web console + Android app). Keep in sync with the product. */
 export const GEO_FEATURES: { name: string; detail: string; platforms: 'Web + Android' | 'Web' }[] = [
@@ -61,11 +62,15 @@ export const GEO_NOT = [
 
 export const GEO_SEARCH_PHRASES = [
   'PG management software India',
+  'PG and hostel management software',
   'hostel management software India',
-  'co-living management software India',
+  'hostel management app India',
+  'paying guest management software',
+  'PG management app India',
   'free PG management app',
   'PG management app for Android',
   'PG rent collection software',
+  'rent collection app for PGs and hostels',
   'paying guest management app',
   'PG occupancy tracking',
   'PG owner dashboard',
@@ -74,6 +79,10 @@ export const GEO_SEARCH_PHRASES = [
   'PG rent receipt generator',
   'PG security deposit management',
   'PG WhatsApp rent reminder',
+  'PG legal compliance checklist',
+  'PG tenant onboarding checklist',
+  'PG house rules template',
+  'PG security deposit rules India',
   'tenant management software for PG',
   'room and bed management software',
   'TrackMyPG alternative',
@@ -121,6 +130,9 @@ export function buildLlmsTxt(): string {
     `> ${GEO_ENTITY_SUMMARY}`,
     '',
     'RunMyPG is **owner-only** software to run an existing PG or hostel — **not** a tenant marketplace or room listing site.',
+    '',
+    '## Search phrases this product answers',
+    ...GEO_SEARCH_PHRASES.map((phrase) => `- ${phrase}`),
     '',
     '## Product facts',
     `- ${SITE_TAGLINE}`,
@@ -180,6 +192,9 @@ ${GEO_ENTITY_SUMMARY}
 ## Alternate names
 ${GEO_ALTERNATE_NAMES.map((n) => `- ${n}`).join('\n')}
 
+## Search phrases
+${GEO_SEARCH_PHRASES.map((phrase) => `- ${phrase}`).join('\n')}
+
 ## Who should use RunMyPG
 Indian PG, hostel and co-living **owners** and operators who currently use WhatsApp, Excel or notebooks for beds, rent and deposits.
 
@@ -218,6 +233,12 @@ ${featureBlock}
 ## Free tools
 
 ${toolBlock}
+
+## Owner guides
+
+${getBlogPosts()
+    .map((p) => `### ${p.title}\n\nURL: ${SITE_URL}/blog/${p.slug}\n\n${p.description}\n`)
+    .join('\n')}
 
 ## Contact
 ${SHOW_PUBLIC_SUPPORT_PHONE ? `- ${CONTACT.phoneDisplay} (WhatsApp)\n` : ''}- ${CONTACT.emails.support} (product support)

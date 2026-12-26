@@ -11,6 +11,7 @@ export const metadata = pageMetadata({
   keywords: [
     'hostel management software',
     'hostel management software India',
+    'hostel management app India',
     'hostel occupancy software',
     'sharing PG software',
   ],

@@ -17,9 +17,9 @@ describe('MarketingPage', () => {
   it('renders the hero section correctly', () => {
     render(<MarketingHome />)
 
-    const headings = screen.getAllByText(/Run your PG/i)
+    const headings = screen.getAllByText(/PG & hostel management/i)
     expect(headings[0]).toBeInTheDocument()
-    expect(screen.getAllByText(/PG Management Software/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/PG management app/i).length).toBeGreaterThan(0)
     expect(screen.getByText(/What is RunMyPG\?/i)).toBeInTheDocument()
   })
 })

@@ -5,12 +5,14 @@ const DESCRIPTION =
   'Get the RunMyPG Android app for Indian PG and hostel owners. Check bed occupancy, mark rent paid and send reminders from your phone. Free to use.';
 
 export const metadata = pageMetadata({
-  title: 'PG Owner App India (Android) | Free APK Download',
+  title: 'PG & Hostel Management App India (Android)',
   description: DESCRIPTION,
   path: '/download',
   keywords: [
+    'PG management app India',
+    'PG and hostel management app',
+    'hostel management app India',
     'pg owner app india',
-    'pg owner app',
     'pg management app android',
     'paying guest owner app',
     'hostel owner app india',

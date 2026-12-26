@@ -49,15 +49,15 @@ export function MarketingHome() {
           <div className={s.heroGridDecor} />
           <div className={s.heroInner}>
             <div className={s.heroContent}>
-              <p className={s.heroKicker}>PG &amp; hostel management software · India</p>
+              <p className={s.heroKicker}>Paying guest management software · India</p>
               <h1 id="hero-heading" className={s.heroTitle}>
-                Run your PG
+                PG &amp; hostel management
                 <br />
-                <span className={s.heroTitleAccent}>like a business.</span>
+                <span className={s.heroTitleAccent}>software for India.</span>
               </h1>
               <p className={s.heroSubtitle}>
-                Know which beds are empty, who owes rent and which deposits need a refund. One owner account on the web
-                and Android, always in sync. Free to use.
+                RunMyPG is a PG management app for owners. Know which beds are empty, who owes rent and which deposits
+                need a refund. One owner account on the web and Android, always in sync. Free to use.
               </p>
               <ul className={s.heroCaps} aria-label="Key features">
                 {MARKETING_CAPABILITIES.map((item) => (

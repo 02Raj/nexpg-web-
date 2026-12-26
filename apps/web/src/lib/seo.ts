@@ -22,7 +22,7 @@ export {
 
 export const DEFAULT_TITLE = DEFAULT_TITLE_HOME;
 
-export const OG_IMAGE_ALT = 'RunMyPG — PG management software for owners in India';
+export const OG_IMAGE_ALT = 'RunMyPG — PG and hostel management software for owners in India';
 
 const INDEXABLE = {
   index: true,

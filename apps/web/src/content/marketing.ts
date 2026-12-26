@@ -37,7 +37,15 @@ export const MARKETING_CAPABILITIES = [
 export const MARKETING_FAQS: { q: string; a: string }[] = [
   {
     q: 'What is RunMyPG?',
-    a: 'RunMyPG is PG management software for paying guest and hostel owners in India. You manage tenants, rooms, bed occupancy, rent bills and security deposits from one owner account on the web and the Android app.',
+    a: 'RunMyPG is PG and hostel management software for paying guest owners in India. You manage tenants, rooms, bed occupancy, rent collection and security deposits from one owner account on the web and the Android app.',
+  },
+  {
+    q: 'What is PG management software?',
+    a: 'PG management software is an owner tool for beds, tenants, monthly rent and deposits in a paying guest building. RunMyPG is PG and hostel management software for India, with a web console and Android app, free to use.',
+  },
+  {
+    q: 'Is there a free PG management app for Android?',
+    a: 'Yes. RunMyPG has a free Android app for PG and hostel owners. Use the same login as the website. The website is the full owner console; the app is for work at the property.',
   },
   {
     q: 'Is RunMyPG really free?',
