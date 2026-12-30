@@ -55,6 +55,7 @@ export default function PlatformContactPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: keys.contactInquiries });
       queryClient.invalidateQueries({ queryKey: keys.platformDashboard });
+      queryClient.invalidateQueries({ queryKey: ['platform-alerts'] });
     },
     onError: (err) => toast.error(rpcMessage(err, 'Could not update')),
   });

@@ -2,6 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { queryClient } from '@/lib/query';
+import { PLATFORM_ALERTS_KEY, usePlatformAlerts } from '@/hooks/usePlatformAlerts';
 import { Activity, AlertTriangle, LayoutDashboard, Target, Mail, MessageSquare, Send, Smartphone, Users, Video } from 'lucide-react';
 import styles from './platform-shell.module.css';
 import { Megaphone, Radar } from 'lucide-react';
@@ -29,6 +32,18 @@ export function PlatformShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname() ?? '';
+  const alerts = usePlatformAlerts(true);
+  const badge: Record<string, number> = { '/platform/feedback': alerts.feedback, '/platform/contact': alerts.contact };
+  const [canAsk, setCanAsk] = useState(false);
+
+  // Opening an inbox marks items read; recount when the page changes.
+  useEffect(() => {
+    void queryClient.invalidateQueries({ queryKey: PLATFORM_ALERTS_KEY });
+  }, [pathname]);
+
+  useEffect(() => {
+    setCanAsk(typeof Notification !== 'undefined' && Notification.permission === 'default');
+  }, []);
 
   return (
     <div className={styles.root}>
@@ -52,11 +67,25 @@ export function PlatformShell({
               >
                 <Icon size={18} />
                 {item.label}
+                {badge[item.href] ? (
+                  <span className={styles.navBadge} aria-label={`${badge[item.href]} new`}>
+                    {badge[item.href] > 99 ? '99+' : badge[item.href]}
+                  </span>
+                ) : null}
               </Link>
             );
           })}
         </nav>
         <div className={styles.sidebarFoot}>
+          {canAsk ? (
+            <button
+              type="button"
+              className={styles.alertBtn}
+              onClick={() => void Notification.requestPermission().then(() => setCanAsk(false))}
+            >
+              🔔 Turn on desktop alerts
+            </button>
+          ) : null}
           <Link href="/dashboard" className={styles.footLink}>
             Owner console →
           </Link>

@@ -60,6 +60,7 @@ export default function PlatformFeedbackPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.userFeedback }),
         queryClient.invalidateQueries({ queryKey: keys.platformDashboard }),
+        queryClient.invalidateQueries({ queryKey: ['platform-alerts'] }),
       ]);
     },
     onError: (err) => toast.error(rpcMessage(err, 'Could not update feedback')),
