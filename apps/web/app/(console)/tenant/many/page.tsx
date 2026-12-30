@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Field } from '@/components/Field';
 import { PageSkeleton } from '@/components/Loading';
 import { NoBuilding } from '@/components/NoBuilding';
+import { SetupHelpPanel } from '@/components/SetupHelpPanel';
 import { inr, monthLabel, rpcMessage, todayIST } from '@/lib/format';
 import { keys, queryClient } from '@/lib/query';
 import { toast } from '@/lib/toast';
@@ -262,6 +263,7 @@ function ManyTenants({ buildingId }: { buildingId: string }) {
           </button>
         </form>
       )}
+      {isOwner && added.count === 0 && beds.length > 0 ? <SetupHelpPanel /> : null}
     </div>
   );
 }

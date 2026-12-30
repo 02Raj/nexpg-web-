@@ -37,6 +37,18 @@ async function fetchLastEmails(): Promise<Map<string, string>> {
   return map;
 }
 
+/** Owners who asked "help me add my tenants" from their dashboard (empty until the migration is applied). */
+async function fetchHelpRequests(): Promise<Map<string, string>> {
+  const { data, error } = await getSupabase()
+    .from('owner_profiles')
+    .select('id, setup_help_requested_at')
+    .not('setup_help_requested_at', 'is', null);
+  const map = new Map<string, string>();
+  if (error) return map;
+  for (const row of (data ?? []) as { id: string; setup_help_requested_at: string }[]) map.set(row.id, row.setup_help_requested_at);
+  return map;
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Beds and bills come from a newer migration; until then only property and tenant steps are known. */
@@ -113,6 +125,7 @@ export default function PlatformOwnersPage() {
   const [whatsappSent, setWhatsappSent] = useState<Record<string, string>>({});
   useEffect(() => setWhatsappSent(readWhatsAppSent()), []);
   const lastEmails = useQuery({ queryKey: ['platform-owner-last-emails'], queryFn: fetchLastEmails });
+  const helpRequests = useQuery({ queryKey: ['platform-owner-help-requests'], queryFn: fetchHelpRequests });
 
   const list = useQuery({
     queryKey: keys.platformOwners,
@@ -168,8 +181,10 @@ export default function PlatformOwnersPage() {
         .filter((r) => nudgeReason(r, lastEmails.data?.get(r.id)))
         .sort((a, b) => a.building_count - b.building_count || b.created_at.localeCompare(a.created_at));
     }
-    return live;
-  }, [list.data, filter, lastEmails.data]);
+    // Owners who asked for setup help come first: they are waiting for a message.
+    const asked = helpRequests.data;
+    return asked?.size ? [...live].sort((a, b) => Number(asked.has(b.id)) - Number(asked.has(a.id))) : live;
+  }, [list.data, filter, lastEmails.data, helpRequests.data]);
 
   const nudgeCount = useMemo(
     () => (list.data ?? []).filter((r) => nudgeReason(r, lastEmails.data?.get(r.id))).length,
@@ -189,7 +204,7 @@ export default function PlatformOwnersPage() {
       <p className={layout.hint}>
         Click a row for PG address and contact. <strong>Check-in email</strong> drafts a personal email from the
         owner’s usage (where they are stuck) — you edit and preview it before it goes. <strong>Move to trash</strong> blocks login but keeps all data — restore or delete forever from the <strong>Trash</strong> tab.
-        <strong>WhatsApp</strong> (only when a valid phone exists) drafts a Hinglish or English message for where they
+        <strong>WhatsApp</strong> (only when a valid phone exists) drafts an English (or Hinglish) message for where they
         stopped — or asks for feedback if they use it — and opens WhatsApp; you press send there.
         Phone shows only if the owner entered it at signup (this user may only have email).
       </p>
@@ -271,6 +286,14 @@ export default function PlatformOwnersPage() {
                           <>
                             <br />
                             <span className="small">{row.phone}</span>
+                          </>
+                        ) : null}
+                        {helpRequests.data?.get(row.id) ? (
+                          <>
+                            <br />
+                            <span className="small" style={{ color: 'var(--red)', fontWeight: 700 }}>
+                              🙋 Asked for setup help {emailedAgo(helpRequests.data.get(row.id)!)} — WhatsApp them
+                            </span>
                           </>
                         ) : null}
                         {stuckReason(row) ? (

@@ -14,6 +14,7 @@ import { BedGrid } from '@/components/BedGrid';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { PageSkeleton } from '@/components/Loading';
+import { SetupHelpPanel } from '@/components/SetupHelpPanel';
 import { NoBuilding } from '@/components/NoBuilding';
 import { formatBuildingLocation } from '@/lib/locations';
 import { inr, monthLabel, prettyDate, rpcMessage, todayIST } from '@/lib/format';
@@ -170,6 +171,7 @@ export default function DashboardPage() {
             <Button label="Import from Excel (CSV)" variant="ghost" onClick={() => router.push('/tools')} />
           </div>
         </section>
+        {isOwner ? <SetupHelpPanel /> : null}
         <EnquiryPanel buildingId={buildingId} />
         <section className={`panel ${styles.bedsPanel}`}>
           <h2 className="panelTitle">Your beds</h2>

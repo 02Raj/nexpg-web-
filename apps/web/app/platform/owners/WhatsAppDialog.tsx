@@ -25,8 +25,8 @@ export function WhatsAppDialog({
   onClose: () => void;
   onOpened: () => void;
 }) {
-  const [lang, setLang] = useState<WhatsAppLang>('hi');
-  const [text, setText] = useState(() => ownerWhatsAppMessage(input, 'hi'));
+  const [lang, setLang] = useState<WhatsAppLang>('en');
+  const [text, setText] = useState(() => ownerWhatsAppMessage(input, 'en'));
   const stage = whatsappStage(input);
 
   useEffect(() => {
@@ -75,8 +75,8 @@ export function WhatsAppDialog({
           <div className={styles.tabs} role="tablist">
             {(
               [
-                ['hi', 'Hinglish'],
                 ['en', 'English'],
+                ['hi', 'Hinglish'],
               ] as const
             ).map(([key, label]) => (
               <button

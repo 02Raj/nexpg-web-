@@ -15,6 +15,8 @@ jest.mock('@/api/nexpg', () => ({
   addTenant: (...a: unknown[]) => addTenant(...a),
   generateInvoices: (...a: unknown[]) => generateInvoices(...a),
   fetchOccupancy: (...a: unknown[]) => fetchOccupancy(...a),
+  fetchMySetupHelp: () => Promise.resolve({ phone: null, requestedAt: null }),
+  requestSetupHelp: jest.fn(),
 }));
 jest.mock('@/providers/BuildingProvider', () => ({ useBuilding: () => ctx }));
 jest.mock('@/providers/AuthProvider', () => ({ useAuth: () => ({ user: { id: 'u', email: 'owner@example.com' } }) }));

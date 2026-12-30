@@ -112,3 +112,32 @@ describe('follow-up cadence', () => {
     expect(followUpMessage({ ...lead, touch_count: 2 }, 'email')).toMatch(/^Subject: Last note/);
   });
 });
+
+describe('outreach signup link', () => {
+  const { withSignupLink, hasOutdatedClaim, followUpMessage, leadSignupUrl } = jest.requireActual('@/lib/lead-contacts');
+
+  it('adds a tagged signup link once', () => {
+    const once = withSignupLink('Hello Sir, can I share a demo?', 'whatsapp');
+    expect(once).toContain('https://www.runmypg.in/signup?utm_source=whatsapp&utm_medium=outreach&utm_campaign=pg_leads');
+    expect(withSignupLink(once, 'whatsapp')).toBe(once);
+  });
+
+  it('puts the link above an email sign-off', () => {
+    const out = withSignupLink('Hello,\n\nWould a demo help?\n\nBest regards,\nRunMyPG Team', 'email');
+    expect(out.indexOf('/signup')).toBeLessThan(out.indexOf('Best regards'));
+  });
+
+  it('follow-ups carry the link and no automatic-sending claim', () => {
+    for (const touch of [1, 2]) {
+      const text = followUpMessage({ name: 'Shree PG', city: 'Gorakhpur', touch_count: touch }, 'whatsapp');
+      expect(text).toContain(leadSignupUrl('whatsapp'));
+      expect(hasOutdatedClaim(text)).toBe(false);
+    }
+  });
+
+  it('spots old drafts that promised automatic WhatsApp slips', () => {
+    expect(hasOutdatedClaim('We built a free 1-click tool at runmypg.in to send automated WhatsApp slips.')).toBe(true);
+    expect(hasOutdatedClaim('send automated rent slips on WhatsApp')).toBe(true);
+    expect(hasOutdatedClaim('rent reminders you send on WhatsApp in one tap')).toBe(false);
+  });
+});

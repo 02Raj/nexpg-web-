@@ -288,6 +288,8 @@ export type OwnerProfile = {
   email: string;
   full_name: string | null;
   phone: string | null;
+  /** When the owner asked for help adding tenants (setup-help migration). */
+  setup_help_requested_at?: string | null;
   is_active: boolean;
   deactivated_at: string | null;
   created_at: string;
@@ -633,6 +635,10 @@ export type Database = {
         Returns: undefined;
       };
       rpc_platform_issues: { Args: Record<string, never>; Returns: Json };
+      rpc_request_setup_help: { Args: { p_phone: string }; Returns: undefined };
+      rpc_rename_room: { Args: { p_room_id: string; p_name: string }; Returns: undefined };
+      rpc_set_room_beds: { Args: { p_room_id: string; p_bed_count: number }; Returns: number };
+      rpc_delete_room: { Args: { p_room_id: string }; Returns: undefined };
       rpc_platform_issue_timeline: {
         Args: { p_owner_id: string | null; p_email: string | null; p_session_id: string | null };
         Returns: Json;

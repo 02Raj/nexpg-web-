@@ -1050,3 +1050,44 @@ export async function paySalary(input: { staffId: string; month: string; amount:
   if (error) throw error;
   return data as string;
 }
+
+/** The signed-in owner's own profile: phone and whether they already asked for setup help. */
+export async function fetchMySetupHelp(): Promise<{ phone: string | null; requestedAt: string | null }> {
+  const supabase = getSupabase();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { phone: null, requestedAt: null };
+  const { data, error } = await supabase
+    .from('owner_profiles')
+    .select('phone, setup_help_requested_at')
+    .eq('id', auth.user.id)
+    .maybeSingle();
+  if (error) {
+    // Before the setup-help migration the column does not exist; the phone alone still helps.
+    const fallback = await supabase.from('owner_profiles').select('phone').eq('id', auth.user.id).maybeSingle();
+    return { phone: (fallback.data?.phone as string | null) ?? null, requestedAt: null };
+  }
+  return { phone: (data?.phone as string | null) ?? null, requestedAt: (data?.setup_help_requested_at as string | null) ?? null };
+}
+
+/** Save the owner's WhatsApp number and flag them for a "we'll add your tenants" call. */
+export async function requestSetupHelp(phone: string) {
+  const { error } = await getSupabase().rpc('rpc_request_setup_help', { p_phone: phone });
+  if (error) throw error;
+}
+
+export async function renameRoom(roomId: string, name: string) {
+  const { error } = await getSupabase().rpc('rpc_rename_room', { p_room_id: roomId, p_name: name });
+  if (error) throw error;
+}
+
+/** Add beds, or remove free ones. Returns the room's bed count afterwards. */
+export async function setRoomBeds(roomId: string, bedCount: number): Promise<number> {
+  const { data, error } = await getSupabase().rpc('rpc_set_room_beds', { p_room_id: roomId, p_bed_count: bedCount });
+  if (error) throw error;
+  return Number(data);
+}
+
+export async function deleteRoom(roomId: string) {
+  const { error } = await getSupabase().rpc('rpc_delete_room', { p_room_id: roomId });
+  if (error) throw error;
+}

@@ -18,6 +18,9 @@ import {
   compareDue,
   dueReason,
   followUpMessage,
+  hasOutdatedClaim,
+  leadSignupUrl,
+  withSignupLink,
   MAX_TOUCHES,
   todayIST,
 } from '@/lib/lead-contacts';
@@ -98,12 +101,12 @@ function ago(iso: string | null | undefined): string {
 function defaultEmailBody(lead: GrowthLead): string {
   const owner = cleanOwnerName(lead.owner_name);
   const location = lead.area ? `${lead.area}, ${lead.city}` : lead.city;
-  return `Subject: Quick question about ${lead.name}\n\nHi ${owner ? `Mr. ${owner}` : 'there'},\n\nI came across ${lead.name} in ${location}.\n\nMost PG owners we talk to track rent, beds and electricity bills in a notebook or Excel. RunMyPG (https://www.runmypg.in) keeps all of it in one place and sends rent reminders and receipts on WhatsApp.\n\nWould a 2-minute walkthrough for ${lead.name} be useful?`;
+  return `Subject: Quick question about ${lead.name}\n\nHi ${owner ? `Mr. ${owner}` : 'there'},\n\nI came across ${lead.name} in ${location}.\n\nMost PG owners we talk to track rent, beds and electricity bills in a notebook or Excel. RunMyPG keeps all of it in one place: who has paid, who is due, which beds are empty, and rent reminders and receipts you send on WhatsApp in one tap. It is free to use.\n\nYou can set it up for ${lead.name} here: ${leadSignupUrl('email')}\n\nOr reply and I'll show you a 2-minute walkthrough.`;
 }
 
 function defaultWhatsApp(lead: GrowthLead): string {
   const owner = cleanOwnerName(lead.owner_name);
-  return `Hello ${owner ? `Mr. ${owner}` : 'Sir'}, reaching out about ${lead.name} in ${lead.city}.\n\nDo you still track rent and electricity in a diary? We built RunMyPG (runmypg.in) for PG owners: rent reminders and receipts on WhatsApp, bed vacancy in one screen. Can I share a 1-minute demo?`;
+  return `Hello ${owner ? `Mr. ${owner}` : 'Sir'}, reaching out about ${lead.name} in ${lead.city}.\n\nDo you still track rent and electricity in a diary? We built RunMyPG for PG owners: who has paid and who is due, empty beds on one screen, and rent reminders and receipts you send on WhatsApp in one tap. Free to use.\n\nStart here: ${leadSignupUrl('whatsapp')}\n\nOr reply and I'll share a 1-minute demo.`;
 }
 
 function splitSubject(raw: string, fallbackSubject: string): { subject: string; body: string } {
@@ -348,7 +351,8 @@ export default function PlatformLeadsPage() {
   const isFollowUp = (lead: GrowthLead) => (lead.touch_count ?? 0) >= 1;
   const draftFor = (lead: GrowthLead, channel: 'whatsapp' | 'email'): string => {
     if (isFollowUp(lead)) return followDrafts[`${lead.id}:${channel}`] ?? followUpMessage(lead, channel);
-    return channel === 'email' ? lead.email_body ?? defaultEmailBody(lead) : lead.ai_pitch ?? defaultWhatsApp(lead);
+    if (channel === 'email') return lead.email_body && !hasOutdatedClaim(lead.email_body) ? lead.email_body : defaultEmailBody(lead);
+    return lead.ai_pitch && !hasOutdatedClaim(lead.ai_pitch) ? lead.ai_pitch : defaultWhatsApp(lead);
   };
 
   const onWhatsApp = (lead: GrowthLead) => {
@@ -357,7 +361,7 @@ export default function PlatformLeadsPage() {
       toast.error('This number looks like a landline. Call it instead.');
       return;
     }
-    const message = draftFor(lead, 'whatsapp').trim() || defaultWhatsApp(lead);
+    const message = withSignupLink(draftFor(lead, 'whatsapp').trim() || defaultWhatsApp(lead), 'whatsapp');
     window.open(`https://wa.me/91${key}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
     void markContacted(lead);
   };
@@ -368,12 +372,13 @@ export default function PlatformLeadsPage() {
       draftFor(lead, 'email').trim() || defaultEmailBody(lead),
       `Quick question about ${lead.name}`
     );
+    const bodyWithLink = withSignupLink(body, 'email');
     setEmailModal({
       lead,
       to: lead.email ?? '',
       subject,
       headline: `Hello ${owner || lead.name}`,
-      body,
+      body: bodyWithLink,
     });
   };
 

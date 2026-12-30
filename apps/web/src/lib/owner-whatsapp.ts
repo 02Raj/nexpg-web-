@@ -14,7 +14,7 @@ export type OwnerWhatsAppInput = {
   now?: number;
 };
 
-const SITE = 'runmypg.in';
+const SITE = 'https://www.runmypg.in';
 const QUIET_DAYS = 7;
 
 export const STAGE_LABEL: Record<WhatsAppStage, string> = {
@@ -52,7 +52,7 @@ function firstName(full: string | null) {
 }
 
 /** Short, personal message for the owner's stage. The admin reads and edits it before it opens in WhatsApp. */
-export function ownerWhatsAppMessage(input: OwnerWhatsAppInput, lang: WhatsAppLang): string {
+function messageBody(input: OwnerWhatsAppInput, lang: WhatsAppLang): string {
   const stage = whatsappStage(input);
   const name = firstName(input.fullName);
   const pg = input.pgName?.trim() || (lang === 'hi' ? 'aapka PG' : 'your PG');
@@ -62,7 +62,7 @@ export function ownerWhatsAppMessage(input: OwnerWhatsAppInput, lang: WhatsAppLa
     const hi = `Hi${name ? ` ${name}` : ''}, this is from RunMyPG. Thanks for signing up!`;
     switch (stage) {
       case 'property':
-        return `${hi}\n\nI saw you haven't added your PG yet. Was something confusing, or did you just not get time?\n\nIt takes about 2 minutes: PG name and rooms. If you like, send me your room list here and I'll help you set it up.\n\n${SITE}`;
+        return `${hi}\n\nI saw you haven't added your PG yet. Was something confusing, or did you just not get time?\n\nIt takes about 2 minutes: PG name and rooms. If you like, send me your room list here and I'll help you set it up.`;
       case 'rooms':
         return `${hi}\n\n${pg} is added, but the rooms and beds aren't yet. Once they're in, you'll see every empty and filled bed on one screen.\n\nAnything stopping you? Tell me and I'll help.`;
       case 'tenants':
@@ -79,7 +79,7 @@ export function ownerWhatsAppMessage(input: OwnerWhatsAppInput, lang: WhatsAppLa
   const hi = `Namaste${name ? ` ${name} ji` : ''}, main RunMyPG se baat kar raha hoon. Sign up karne ke liye thank you!`;
   switch (stage) {
     case 'property':
-      return `${hi}\n\nMaine dekha aapne abhi tak apna PG add nahi kiya. Kuch samajh nahi aaya, ya time nahi mila?\n\nSirf 2 minute lagte hain: PG ka naam aur rooms. Chahein to apni room list yahin bhej dijiye, main setup mein help kar dunga.\n\n${SITE}`;
+      return `${hi}\n\nMaine dekha aapne abhi tak apna PG add nahi kiya. Kuch samajh nahi aaya, ya time nahi mila?\n\nSirf 2 minute lagte hain: PG ka naam aur rooms. Chahein to apni room list yahin bhej dijiye, main setup mein help kar dunga.`;
     case 'rooms':
       return `${hi}\n\n${pg} add ho gaya hai, par rooms aur beds abhi baaki hain. Ye add hote hi aapko ek screen par dikhega kaunsa bed khaali hai, kaunsa bhara.\n\nKahin atak gaye? Bataiye, main help karta hoon.`;
     case 'tenants':
@@ -91,6 +91,41 @@ export function ownerWhatsAppMessage(input: OwnerWhatsAppInput, lang: WhatsAppLa
     case 'quiet':
       return `Namaste${name ? ` ${name} ji` : ''}, main RunMyPG se baat kar raha hoon. Aapne ${pg} setup kiya tha, par kaafi din se wapas nahi aaye.\n\nKuch kaam ka nahi laga ya koi dikkat aayi? Seedha bata dijiye, ek line bhi help karegi. Kuch atka hai to main theek kar dunga.`;
   }
+}
+
+/** The app page for the owner's next step. Signed-out owners go through login and land back on it. */
+export const STAGE_PATH: Record<WhatsAppStage, string> = {
+  property: '/setup/building',
+  rooms: '/setup/rooms',
+  tenants: '/tenant/new',
+  bills: '/bills',
+  using: '/dashboard',
+  quiet: '/dashboard',
+};
+
+const LINK_TEXT: Record<WhatsAppLang, Record<WhatsAppStage, string>> = {
+  en: {
+    property: 'Add your PG here',
+    rooms: 'Add rooms and beds here',
+    tenants: 'Add your first tenant here',
+    bills: 'Create rent bills here',
+    using: 'Open your dashboard',
+    quiet: 'Open your dashboard',
+  },
+  hi: {
+    property: 'Yahan se PG add kijiye',
+    rooms: 'Yahan se rooms aur beds add kijiye',
+    tenants: 'Yahan se pehla tenant add kijiye',
+    bills: 'Yahan se rent bill banaiye',
+    using: 'Apna dashboard kholiye',
+    quiet: 'Apna dashboard kholiye',
+  },
+};
+
+/** Short, personal message for the owner's stage, ending with a link straight to that step in the app. */
+export function ownerWhatsAppMessage(input: OwnerWhatsAppInput, lang: WhatsAppLang): string {
+  const stage = whatsappStage(input);
+  return `${messageBody(input, lang)}\n\n${LINK_TEXT[lang][stage]}: ${SITE}${STAGE_PATH[stage]}`;
 }
 
 const SENT_KEY = 'runmypg-owner-whatsapp-sent';

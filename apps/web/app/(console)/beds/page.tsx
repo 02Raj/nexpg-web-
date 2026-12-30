@@ -5,6 +5,7 @@ import { BedGrid } from '@/components/BedGrid';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { PageSkeleton } from '@/components/Loading';
+import { RoomEditor } from '@/components/RoomEditor';
 import { NoBuilding } from '@/components/NoBuilding';
 import { keys } from '@/lib/query';
 import { useToastOnError } from '@/hooks/useToastOnError';
@@ -98,6 +99,8 @@ export default function BedsPage() {
           }}
         />
       </section>
+
+      {isOwner ? <RoomEditor buildingId={buildingId} beds={beds} /> : null}
     </div>
   );
 }

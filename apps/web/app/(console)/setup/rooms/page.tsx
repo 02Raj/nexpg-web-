@@ -3,7 +3,9 @@
 import { addRoomWithBeds } from '@/api/nexpg';
 import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
+import { AddRoomsByFloor } from '@/components/AddRoomsByFloor';
 import { NoBuilding } from '@/components/NoBuilding';
+import Link from 'next/link';
 import { rpcMessage } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { keys, queryClient } from '@/lib/query';
@@ -43,12 +45,12 @@ export default function SetupRoomsPage() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <p className={styles.kicker}>{fromTenant ? 'Rooms & beds' : 'Setup · Step 2 of 2'}</p>
+        <p className={styles.kicker}>{fromTenant ? 'Rooms & beds' : 'Setup · Step 2 of 3'}</p>
         <h1 className={styles.title}>{fromTenant ? 'Add a room' : 'Add rooms & beds'}</h1>
         <p className={styles.description}>
           {fromTenant
             ? 'Add a room to this PG, then assign your tenant to an empty bed.'
-            : 'Add at least one room before onboarding tenants. You can always add more later in Settings.'}
+            : 'Add every room once. Next you add the tenants staying in them — that is when rent tracking starts.'}
         </p>
       </header>
 
@@ -78,11 +80,24 @@ export default function SetupRoomsPage() {
             <p className="small">{added} room{added === 1 ? '' : 's'} added — ready for tenants.</p>
           ) : null}
           <Button
-            label={fromTenant ? 'Continue to add tenant →' : 'Continue to dashboard →'}
+            label={fromTenant ? 'Continue to add tenant →' : 'Next: add your tenants →'}
             variant="secondary"
             disabled={added === 0}
-            onClick={() => router.replace(fromTenant ? '/tenant/new' : '/dashboard')}
+            onClick={() => router.replace(fromTenant ? '/tenant/new' : '/tenant/many')}
           />
+          {added > 0 ? (
+            <p className="small">
+              Typed something wrong? You can rename rooms and change beds later on the{' '}
+              <Link href="/beds" style={{ color: 'var(--ochre-deep)', fontWeight: 600 }}>Beds page</Link>.
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className={styles.card}>
+        <div className={styles.form}>
+          <p className={styles.sectionLabel}>Or add every floor at once</p>
+          <AddRoomsByFloor buildingId={buildingId} onAdded={(n) => setAdded((prev) => prev + n)} />
         </div>
       </div>
     </div>

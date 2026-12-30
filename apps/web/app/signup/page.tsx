@@ -355,7 +355,7 @@ export default function SignupPage() {
               value={phone}
               onChange={(v) => setPhone(v.replace(/\D/g, '').slice(0, 10))}
               placeholder="10-digit number"
-              hint="Optional. Used only if we need to help you with the account."
+              hint="Optional. Add it and we can help you set up your PG on WhatsApp. No spam."
               optional
               error={err('phone')}
               onBlur={() => touch('phone')}

@@ -52,6 +52,13 @@ describe('ownerWhatsAppMessage', () => {
     expect(text).toContain('with 1 tenant!');
   });
 
+  it('ends with a link to the step they stopped at', () => {
+    expect(ownerWhatsAppMessage(base(), 'en')).toMatch(/Add your first tenant here: https:\/\/www\.runmypg\.in\/tenant\/new$/);
+    expect(ownerWhatsAppMessage(base({ counts: { buildings: 0, beds: 0, tenants: 0, bills: 0 } }), 'hi')).toMatch(
+      /https:\/\/www\.runmypg\.in\/setup\/building$/,
+    );
+  });
+
   it('builds a wa.me link with the text encoded', () => {
     expect(whatsappUrl('8239004304', 'Hi & bye')).toBe('https://wa.me/918239004304?text=Hi%20%26%20bye');
   });

@@ -73,11 +73,12 @@ Do NOT sound like an automated ad. Sound like a polite, helpful human asking a g
 Rules:
 1. Address politely in English: "Hello ${salutation},"
 2. Mention their property: "Hope you're well! Reaching out regarding ${lead.name} in ${location}."
-3. Trigger daily pain with curiosity: "Quick question — do you still calculate electricity sub-meters and rent manually in diaries, or send automated WhatsApp slips?"
-4. Low-friction conversational ask: "We built a free 1-click management tool at runmypg.in for PG owners. Mind if I share a quick 1-min demo?"
-5. Keep it short (strictly under 35-40 words).
-6. Format in 3 short, easy-to-read paragraphs.
-7. Output ONLY the raw English text. No quotes, no placeholders.`;
+3. Trigger daily pain with curiosity: "Quick question — do you still calculate electricity sub-meters and rent manually in diaries?"
+4. Low-friction conversational ask: "We built a free tool for PG owners: who has paid, who is due, empty beds, and rent reminders you send on WhatsApp in one tap. Mind if I share a quick 1-min demo?"
+5. Never say RunMyPG sends WhatsApp messages automatically: the owner taps send. Do not add any link; the signup link is added after your text.
+6. Keep it short (strictly under 45 words).
+7. Format in 3 short, easy-to-read paragraphs.
+8. Output ONLY the raw English text. No quotes, no placeholders.`;
 
   const userPrompt = `Write the English outreach message for:
 Owner: ${salutation}
@@ -97,7 +98,7 @@ Location: ${location}`;
   } catch (err) {
     console.error('Failed to generate pitch with RapidRouter:', err);
     // Reliable English fallback
-    return `Hello ${salutation},\n\nHope you're well! Reaching out regarding ${lead.name} in ${location}.\n\nQuick question: are you still calculating electricity sub-meters and rent in paper diaries? We built a free 1-click tool at runmypg.in to send automated WhatsApp slips. Mind if I share a 1-min demo?`;
+    return `Hello ${salutation},\n\nHope you're well! Reaching out regarding ${lead.name} in ${location}.\n\nQuick question: are you still calculating electricity sub-meters and rent in paper diaries? We built a free tool for PG owners: who has paid, who is due, and rent reminders you send on WhatsApp in one tap. Mind if I share a 1-min demo?`;
   }
 }
 
@@ -117,12 +118,12 @@ export async function generatePersonalizedLeadEmail(lead: {
   const systemPrompt = `You are a B2B sales outreach copywriter for RunMyPG (https://www.runmypg.in).
 Write a SHORT, professional, highly converting cold email in clean ENGLISH (no Hindi/Hinglish) to a PG / Hostel owner.
 Rules:
-1. Subject line: Curious, high-open-rate, no spam words (e.g. "Quick question regarding ${lead.name}" or "Automating rent & electricity slips for ${lead.name}").
+1. Subject line: Curious, high-open-rate, no spam words (e.g. "Quick question regarding ${lead.name}" or "Rent and bed tracking for ${lead.name}").
 2. Body:
    - Polite opening: "Hello ${salutation},"
    - Mention property: "Hope you are having a productive week. Reaching out regarding ${lead.name} in ${location}."
    - The Core Problem: "Most PG owners lose hours each month tracking room occupancies, calculating individual electricity sub-meters, and following up on unpaid rents across paper diaries or spreadsheets."
-   - The Solution: "We created RunMyPG (https://www.runmypg.in) — a simple, modern management platform built specifically for Indian PG owners to send automated rent slips on WhatsApp and track bed vacancies in 1 click."
+   - The Solution: "We created RunMyPG (https://www.runmypg.in) — a simple, modern management platform built specifically for Indian PG owners to see who has paid and who is due, track empty beds, and send rent reminders and receipts on WhatsApp in one tap. It is free to use." Never say it sends WhatsApp messages automatically: the owner taps send. Do not add a signup link; it is added after your text.
    - Call to action: "Would you be open to a quick 2-minute demo or a free trial to see how it works for ${lead.name}?"
    - Sign-off: "Best regards,\nDivyansh Raj\nFounder, RunMyPG\ncontact@runmypg.in"
 3. Output format: strictly valid JSON with keys: "subject" and "body". No markdown fences or backticks.`;
@@ -154,6 +155,6 @@ Location: ${location}`;
   // Reliable Fallback
   return {
     subject: `Quick question regarding ${lead.name} (${location})`,
-    body: `Hello ${salutation},\n\nHope you're having a productive week. Reaching out regarding ${lead.name} in ${location}.\n\nMost PG owners we speak with lose hours every month calculating electricity sub-meter readings and chasing rent manually across notebooks.\n\nWe built RunMyPG (https://www.runmypg.in) — a simple, 1-click management tool for Indian PG owners to send automated rent slips on WhatsApp and track room vacancies.\n\nWould you be open to a quick 2-minute demo or a free trial for ${lead.name}?\n\nBest regards,\nRunMyPG Team\nhttps://www.runmypg.in`,
+    body: `Hello ${salutation},\n\nHope you're having a productive week. Reaching out regarding ${lead.name} in ${location}.\n\nMost PG owners we speak with lose hours every month calculating electricity sub-meter readings and chasing rent manually across notebooks.\n\nWe built RunMyPG (https://www.runmypg.in) — a free tool for Indian PG owners to see who has paid and who is due, track empty beds, and send rent reminders on WhatsApp in one tap.\n\nWould you be open to a quick 2-minute demo or a free trial for ${lead.name}?\n\nBest regards,\nRunMyPG Team\nhttps://www.runmypg.in`,
   };
 }

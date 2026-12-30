@@ -298,6 +298,27 @@ export function compareDue(a: QueueLead & { created_at: string }, b: QueueLead &
   return b.created_at.localeCompare(a.created_at);
 }
 
+/** Signup link for outreach, tagged so signups from it show up as outreach in attribution. */
+export function leadSignupUrl(channel: 'whatsapp' | 'email'): string {
+  return `https://www.runmypg.in/signup?utm_source=${channel}&utm_medium=outreach&utm_campaign=pg_leads`;
+}
+
+/** Every outreach message ends with the signup link, including AI drafts and hand-edited ones. */
+export function withSignupLink(message: string, channel: 'whatsapp' | 'email'): string {
+  const text = message.trim();
+  if (/runmypg\.in\/signup/i.test(text)) return text;
+  const line = `Start free (no card, about 10 minutes to set up): ${leadSignupUrl(channel)}`;
+  // Keep the link above an email sign-off.
+  const signOff = text.search(/\n\s*(best regards|regards|thanks|thank you|warm regards),?\s*\n/i);
+  if (signOff > 0) return `${text.slice(0, signOff).trimEnd()}\n\n${line}\n${text.slice(signOff)}`;
+  return `${text}\n\n${line}`;
+}
+
+/** Older AI drafts promised automatic WhatsApp sending, which RunMyPG does not do: the owner taps send. */
+export function hasOutdatedClaim(draft: string | null | undefined): boolean {
+  return /automated (rent |whatsapp )*slips|automating rent|sends? (the )?(rent )?reminders and receipts on whatsapp for you/i.test(draft ?? '');
+}
+
 /** Short, different message for each follow-up so it doesn't read as a copy-paste. */
 export function followUpMessage(
   lead: { name: string; city: string; owner_name?: string | null; touch_count?: number | null },
@@ -307,8 +328,8 @@ export function followUpMessage(
   const hi = lead.owner_name?.trim() ? `Hi ${lead.owner_name.trim()}` : 'Hello';
   const body =
     touch <= 1
-      ? `${hi}, following up on my earlier message about ${lead.name}. Many PG owners in ${lead.city} lose time chasing rent every month. RunMyPG sends the reminders and receipts on WhatsApp for you, and it is free to use. Should I send a 1-minute video?`
-      : `${hi}, last note from my side about ${lead.name}. If rent, beds and bills are already easy for you, no problem at all. If not, you can set up RunMyPG yourself in about 10 minutes: https://www.runmypg.in. Happy to help on a call any time.`;
+      ? `${hi}, following up on my earlier message about ${lead.name}. Many PG owners in ${lead.city} lose time chasing rent every month. With RunMyPG you see who has paid and who is due, and send the rent reminder or receipt on WhatsApp in one tap. It is free to use.\n\nTry it here: ${leadSignupUrl(channel)}`
+      : `${hi}, last note from my side about ${lead.name}. If rent, beds and bills are already easy for you, no problem at all. If not, you can set up RunMyPG yourself in about 10 minutes: ${leadSignupUrl(channel)}\n\nHappy to help on a call any time.`;
   if (channel === 'whatsapp') return body;
   const subject = touch <= 1 ? `Re: ${lead.name}` : `Last note about ${lead.name}`;
   return `Subject: ${subject}\n\n${body}`;
