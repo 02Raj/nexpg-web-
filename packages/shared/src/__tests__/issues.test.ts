@@ -1,5 +1,6 @@
 import {
   browserFamily,
+  classifyIssueSeverity,
   isNewOwnerAccount,
   isNoisyIssue,
   issueFingerprint,
@@ -55,5 +56,34 @@ describe('issue helpers', () => {
     expect(isNoisyIssue('Could not create account')).toBe(false);
     expect(issueFingerprint('signup', '/signup', 'Could not create account')).toContain('signup|/signup|');
     expect(browserFamily('Mozilla/5.0 Chrome/120.0.0.0')).toBe('Chrome');
+  });
+});
+
+describe('classifyIssueSeverity', () => {
+  it('marks hydration #418 on public pages as low', () => {
+    expect(classifyIssueSeverity('marketing', 'Uncaught Error: Minified React error #418; visit https://react.dev/errors/418')).toBe('low');
+    expect(classifyIssueSeverity('tools', 'Hydration failed because the server rendered text did not match')).toBe('low');
+  });
+
+  it('marks hydration errors on signup/setup as warning', () => {
+    expect(classifyIssueSeverity('signup', 'Minified React error #418')).toBe('warning');
+  });
+
+  it('marks chunk load failures as critical even on tools/marketing', () => {
+    expect(classifyIssueSeverity('tools', 'Loading chunk 2097 failed.')).toBe('critical');
+    expect(classifyIssueSeverity('marketing', 'ChunkLoadError: Loading chunk 123 failed')).toBe('critical');
+  });
+
+  it('marks auth, setup, and crash errors as critical', () => {
+    expect(classifyIssueSeverity('signup', 'Could not create account')).toBe('critical');
+    expect(classifyIssueSeverity('first_property', 'Something went wrong')).toBe('critical');
+    expect(classifyIssueSeverity('payments', 'permission denied for table payments')).toBe('critical');
+    expect(classifyIssueSeverity('dashboard', 'TypeError: Cannot read properties of undefined')).toBe('critical');
+  });
+
+  it('treats network blips as low on public pages and warning in-app', () => {
+    expect(classifyIssueSeverity('marketing', 'TypeError: Failed to fetch')).toBe('low');
+    expect(classifyIssueSeverity('payments', 'TypeError: Failed to fetch')).toBe('warning');
+    expect(classifyIssueSeverity('bills', 'Unexpected error saving bill')).toBe('warning');
   });
 });

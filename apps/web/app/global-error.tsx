@@ -1,5 +1,6 @@
 'use client';
 
+import { reloadOnceForChunkError } from '@/lib/chunk-reload';
 import { useEffect } from 'react';
 
 export default function GlobalError({
@@ -10,6 +11,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
+    if (reloadOnceForChunkError(error)) return;
     void import('@/lib/issue-log').then((mod) => mod.reportIssueFromUnknown(error, 'Unexpected error')).catch(() => {});
   }, [error]);
 

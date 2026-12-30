@@ -16,9 +16,11 @@ import { useAuth } from '@/providers/AuthProvider';
 import { setupFunnel, setupStep } from '@nexpg/shared/setup';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { getSupabase } from '@/lib/supabase/client';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import layout from '../platform.module.css';
 import { CheckinEmailDialog } from './CheckinEmailDialog';
+import { WhatsAppDialog } from './WhatsAppDialog';
+import { markWhatsAppSent, readWhatsAppSent, whatsappNumber, type OwnerWhatsAppInput } from '@/lib/owner-whatsapp';
 
 /** Latest check-in email per owner (empty until the migration is applied). */
 async function fetchLastEmails(): Promise<Map<string, string>> {
@@ -79,6 +81,15 @@ function emailedAgo(iso: string) {
   return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d}d ago`;
 }
 
+function whatsappInput(row: PlatformOwnerRow): OwnerWhatsAppInput {
+  return {
+    fullName: row.full_name,
+    pgName: row.properties?.[0]?.name ?? null,
+    counts: setupCounts(row),
+    lastActiveAt: lastActivity(row),
+  };
+}
+
 function StatusPill({ active }: { active: boolean }) {
   return (
     <span className={[layout.badge, active ? layout.badgeReady : layout.badgeInactive].join(' ')}>
@@ -98,6 +109,9 @@ export default function PlatformOwnersPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [emailFor, setEmailFor] = useState<PlatformOwnerRow | null>(null);
+  const [whatsappFor, setWhatsappFor] = useState<PlatformOwnerRow | null>(null);
+  const [whatsappSent, setWhatsappSent] = useState<Record<string, string>>({});
+  useEffect(() => setWhatsappSent(readWhatsAppSent()), []);
   const lastEmails = useQuery({ queryKey: ['platform-owner-last-emails'], queryFn: fetchLastEmails });
 
   const list = useQuery({
@@ -175,6 +189,8 @@ export default function PlatformOwnersPage() {
       <p className={layout.hint}>
         Click a row for PG address and contact. <strong>Check-in email</strong> drafts a personal email from the
         owner’s usage (where they are stuck) — you edit and preview it before it goes. <strong>Move to trash</strong> blocks login but keeps all data — restore or delete forever from the <strong>Trash</strong> tab.
+        <strong>WhatsApp</strong> (only when a valid phone exists) drafts a Hinglish or English message for where they
+        stopped — or asks for feedback if they use it — and opens WhatsApp; you press send there.
         Phone shows only if the owner entered it at signup (this user may only have email).
       </p>
 
@@ -274,6 +290,14 @@ export default function PlatformOwnersPage() {
                             </span>
                           </>
                         ) : null}
+                        {whatsappSent[row.id] ? (
+                          <>
+                            <br />
+                            <span className="small" style={{ color: 'var(--green)' }}>
+                              💬 WhatsApp opened {emailedAgo(whatsappSent[row.id])}
+                            </span>
+                          </>
+                        ) : null}
                       </td>
                       <td className="small">
                         {prettyDate(row.created_at.slice(0, 10))}
@@ -298,6 +322,9 @@ export default function PlatformOwnersPage() {
                       </td>
                       <td onClick={(e) => e.stopPropagation()}>
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                          {row.is_active && whatsappNumber(row.phone) ? (
+                            <Button label="WhatsApp" variant="success" onClick={() => setWhatsappFor(row)} />
+                          ) : null}
                           <Button label="Check-in email" variant="secondary" onClick={() => setEmailFor(row)} />
                           {row.is_active ? (
                             <Button
@@ -395,6 +422,15 @@ export default function PlatformOwnersPage() {
           ownerLabel={emailFor.full_name || emailFor.email}
           onClose={() => setEmailFor(null)}
           onSent={() => queryClient.invalidateQueries({ queryKey: ['platform-owner-last-emails'] })}
+        />
+      ) : null}
+      {whatsappFor && whatsappNumber(whatsappFor.phone) ? (
+        <WhatsAppDialog
+          ownerLabel={whatsappFor.full_name || whatsappFor.email}
+          phone10={whatsappNumber(whatsappFor.phone)!}
+          input={whatsappInput(whatsappFor)}
+          onClose={() => setWhatsappFor(null)}
+          onOpened={() => setWhatsappSent(markWhatsAppSent(whatsappFor.id))}
         />
       ) : null}
     </div>

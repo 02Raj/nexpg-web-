@@ -23,6 +23,19 @@ export const ISSUE_FLOWS = [
 export type IssueFlow = (typeof ISSUE_FLOWS)[number];
 export type IssueKind = 'error' | 'flow';
 export type IssuePlatform = 'web' | 'android' | 'ios';
+export type IssueSeverity = 'critical' | 'warning' | 'low';
+
+export const ISSUE_SEVERITY_LABEL: Record<IssueSeverity, string> = {
+  critical: 'Critical',
+  warning: 'Warning',
+  low: 'Low',
+};
+
+export const ISSUE_SEVERITY_ORDER: Record<IssueSeverity, number> = {
+  critical: 0,
+  warning: 1,
+  low: 2,
+};
 
 export const ISSUE_FLOW_LABEL: Record<IssueFlow, string> = {
   signup: 'Sign up',
@@ -120,6 +133,58 @@ const NOISE = [
   /chrome-extension:/i,
   /moz-extension:/i,
 ];
+
+const HYDRATION_ERROR = /Minified React error #(418|423|425)\b|hydration failed|server rendered (text|html) didn't match/i;
+const CHUNK_LOAD_ERROR = /loading chunk|chunkloaderror|failed to fetch dynamically imported module/i;
+const CRASH_OR_SERVER_ERROR =
+  /permission denied|row-level security|\brls\b|internal server error|\b500\b|postgres|\brpc_|cannot read propert|is not a function|is not defined|maximum update depth|\btypeerror\b|\breferenceerror\b|out of memory/i;
+const NETWORK_BLIP_ERROR = /failed to fetch|networkerror|load failed|timeout|timed out/i;
+
+export type IssuePriority = {
+  severity: IssueSeverity;
+  reason: string;
+};
+
+/** Prioritize errors so signup/money blockers rise to the top and self-healing browser noise sinks. */
+export function classifyIssuePriority(flow: string, message: string): IssuePriority {
+  const text = (message ?? '').trim();
+  const isCriticalFlow = AUTH_FLOWS.has(flow as IssueFlow) || ONBOARDING_FLOWS.has(flow as IssueFlow);
+  const isPublicFlow = flow === 'marketing' || flow === 'tools';
+
+  if (CHUNK_LOAD_ERROR.test(text)) {
+    return { severity: 'critical', reason: 'Page failed to load after deploy' };
+  }
+
+  if (HYDRATION_ERROR.test(text)) {
+    return isCriticalFlow
+      ? { severity: 'warning', reason: 'Hydration mismatch on signup/setup flow' }
+      : { severity: 'low', reason: 'Self-heals in browser (likely in-app/extension/translate)' };
+  }
+
+  if (isCriticalFlow) {
+    return { severity: 'critical', reason: 'Blocks signup, login, or first PG setup' };
+  }
+
+  if (NETWORK_BLIP_ERROR.test(text)) {
+    return isPublicFlow
+      ? { severity: 'low', reason: 'Network blip on public page' }
+      : { severity: 'warning', reason: 'Network request failed' };
+  }
+
+  if (CRASH_OR_SERVER_ERROR.test(text)) {
+    return { severity: 'critical', reason: 'App crash or backend permission/server error' };
+  }
+
+  if (flow === 'payments' || flow === 'bills') {
+    return { severity: 'warning', reason: 'Occurred in billing/payments flow' };
+  }
+
+  return { severity: 'warning', reason: isPublicFlow ? 'Check if user-visible' : 'Needs review' };
+}
+
+export function classifyIssueSeverity(flow: string, message: string): IssueSeverity {
+  return classifyIssuePriority(flow, message).severity;
+}
 
 export function isNoisyIssue(message: string): boolean {
   const text = message.trim();

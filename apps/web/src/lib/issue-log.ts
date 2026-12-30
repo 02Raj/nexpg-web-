@@ -1,5 +1,6 @@
 'use client';
 
+import { reloadOnceForChunkError } from '@/lib/chunk-reload';
 import { rpcMessage } from '@/lib/format';
 import { isPlatformAdminEmail } from '@/lib/platform-admin';
 import { getSupabase } from '@/lib/supabase/client';
@@ -66,6 +67,26 @@ export function isTranslationHydrationIssue(message: string): boolean {
     !root.lang.toLowerCase().startsWith('en') ||
     document.querySelector('[_msttexthash], [_msthash]') !== null
   );
+}
+
+/**
+ * Hydration errors we cannot reproduce come from the visitor's browser: in-app browsers, extensions that
+ * edit the page, translation. Record which, so the log says why instead of only "#418".
+ */
+export function hydrationEnvironment(): string {
+  const ua = navigator.userAgent;
+  const root = document.documentElement;
+  const inApp = /Instagram/i.test(ua) ? 'instagram' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'facebook' : /\bwv\b|WebView/i.test(ua) ? 'webview' : null;
+  const foreign = Array.from(document.body?.children ?? []).filter(
+    (el) => !['SCRIPT', 'NOSCRIPT', 'STYLE', 'LINK', 'NEXT-ROUTE-ANNOUNCER'].includes(el.tagName) && !el.hasAttribute('data-nextjs-toast'),
+  ).length;
+  return [
+    `in-app=${inApp ?? 'no'}`,
+    `lang=${root.lang || '-'}`,
+    `html-class=${root.className.slice(0, 40) || '-'}`,
+    `body-children=${foreign}`,
+    `mobile=${/Mobi|Android/i.test(ua) ? 'yes' : 'no'}`,
+  ].join(' ');
 }
 
 function currentEmail(): string | null {
@@ -151,10 +172,16 @@ export function installIssueListeners() {
   window.addEventListener('error', (event) => {
     const message = event.message || event.error?.message || 'Unexpected page error';
     if (isTranslationHydrationIssue(message)) return;
-    reportUserFacingError(message, event.error instanceof Error ? event.error.stack?.split('\n')[0] : null);
+    if (reloadOnceForChunkError(event.error ?? message)) return;
+    const hydration = /Minified React error #(418|423|425)\b|hydration/i.test(message);
+    reportUserFacingError(
+      message,
+      hydration ? hydrationEnvironment() : event.error instanceof Error ? event.error.stack?.split('\n')[0] : null,
+    );
   });
 
   window.addEventListener('unhandledrejection', (event) => {
+    if (reloadOnceForChunkError(event.reason)) return;
     reportIssueFromUnknown(event.reason, 'Unexpected page error');
   });
 }
