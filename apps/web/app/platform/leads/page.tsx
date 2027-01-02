@@ -18,6 +18,7 @@ import {
   compareDue,
   dueReason,
   followUpMessage,
+  adLeadMessage,
   hasOutdatedClaim,
   leadSignupUrl,
   withSignupLink,
@@ -99,12 +100,14 @@ function ago(iso: string | null | undefined): string {
 }
 
 function defaultEmailBody(lead: GrowthLead): string {
+  if (lead.source === 'meta_ads') return adLeadMessage(lead, 'email');
   const owner = cleanOwnerName(lead.owner_name);
   const location = lead.area ? `${lead.area}, ${lead.city}` : lead.city;
   return `Subject: Quick question about ${lead.name}\n\nHi ${owner ? `Mr. ${owner}` : 'there'},\n\nI came across ${lead.name} in ${location}.\n\nMost PG owners we talk to track rent, beds and electricity bills in a notebook or Excel. RunMyPG keeps all of it in one place: who has paid, who is due, which beds are empty, and rent reminders and receipts you send on WhatsApp in one tap. It is free to use.\n\nYou can set it up for ${lead.name} here: ${leadSignupUrl('email')}\n\nOr reply and I'll show you a 2-minute walkthrough.`;
 }
 
 function defaultWhatsApp(lead: GrowthLead): string {
+  if (lead.source === 'meta_ads') return adLeadMessage(lead, 'whatsapp');
   const owner = cleanOwnerName(lead.owner_name);
   return `Hello ${owner ? `Mr. ${owner}` : 'Sir'}, reaching out about ${lead.name} in ${lead.city}.\n\nDo you still track rent and electricity in a diary? We built RunMyPG for PG owners: who has paid and who is due, empty beds on one screen, and rent reminders and receipts you send on WhatsApp in one tap. Free to use.\n\nStart here: ${leadSignupUrl('whatsapp')}\n\nOr reply and I'll share a 1-minute demo.`;
 }
@@ -950,7 +953,7 @@ export default function PlatformLeadsPage() {
                       ) : (
                         `Added ${ago(lead.created_at)}`
                       )}
-                      {lead.source === 'google_maps_serper' ? ' · Google Maps' : lead.source === 'manual' ? ' · Added by you' : ''}
+                      {lead.source === 'google_maps_serper' ? ' · Google Maps' : lead.source === 'manual' ? ' · Added by you' : lead.source === 'meta_ads' ? ' · Meta ad form' : ''}
                     </span>
                     <button type="button" className={s.linkBtn} onClick={() => void onToggleDnc(lead)}>
                       {lead.do_not_contact ? 'Allow contact' : 'Do not contact'}

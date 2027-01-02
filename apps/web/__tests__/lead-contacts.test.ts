@@ -141,3 +141,19 @@ describe('outreach signup link', () => {
     expect(hasOutdatedClaim('rent reminders you send on WhatsApp in one tap')).toBe(false);
   });
 });
+
+describe('Meta ad lead opener', () => {
+  const { adLeadMessage, followUpMessage } = jest.requireActual('@/lib/lead-contacts');
+  it('thanks them for the form, with platform, beds and signup link', () => {
+    const text = adLeadMessage(
+      { owner_name: 'Sharvan Suthar', notes: 'Meta lead form (Instagram): PG / Hostel Owner, More than 100 beds.' },
+      'whatsapp',
+    );
+    expect(text).toMatch(/^Hi Sharvan, this is from RunMyPG\. You filled our form on Instagram for your PG\/hostel \(More than 100 beds\)/);
+    expect(text).toContain('utm_source=whatsapp');
+  });
+  it('leaves out an unknown city in follow-ups', () => {
+    const text = followUpMessage({ name: "Tej's PG", city: 'Not given', touch_count: 1 }, 'whatsapp');
+    expect(text).not.toContain('Not given');
+  });
+});

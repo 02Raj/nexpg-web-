@@ -319,6 +319,17 @@ export function hasOutdatedClaim(draft: string | null | undefined): boolean {
   return /automated (rent |whatsapp )*slips|automating rent|sends? (the )?(rent )?reminders and receipts on whatsapp for you/i.test(draft ?? '');
 }
 
+/** Leads who filled our Meta ad form: they asked first, so the opener says so instead of a cold pitch. */
+export function adLeadMessage(lead: { owner_name?: string | null; notes?: string | null }, channel: 'whatsapp' | 'email'): string {
+  const first = lead.owner_name?.trim().split(/\s+/)[0] ?? '';
+  const hi = first ? `Hi ${first}` : 'Hello';
+  const where = /instagram/i.test(lead.notes ?? '') ? 'Instagram' : /facebook/i.test(lead.notes ?? '') ? 'Facebook' : 'our ad';
+  const beds = lead.notes?.match(/(more than 100|51[–-]100|\d+[–-]\d+) beds/i)?.[0];
+  const body = `${hi}, this is from RunMyPG. You filled our form on ${where}${beds ? ` for your PG/hostel (${beds})` : ''}, thank you!\n\nRunMyPG shows who has paid rent and who is due, which beds are empty, electricity bills per room, and rent reminders and receipts you send on WhatsApp in one tap. It is free to use.\n\nYou can set it up here in about 10 minutes: ${leadSignupUrl(channel)}\n\nWith a big PG, I can also add your rooms and tenants for you from your register or Excel. Should I call you for 5 minutes?`;
+  if (channel === 'whatsapp') return body;
+  return `Subject: Your RunMyPG request\n\n${body}`;
+}
+
 /** Short, different message for each follow-up so it doesn't read as a copy-paste. */
 export function followUpMessage(
   lead: { name: string; city: string; owner_name?: string | null; touch_count?: number | null },
@@ -328,7 +339,7 @@ export function followUpMessage(
   const hi = lead.owner_name?.trim() ? `Hi ${lead.owner_name.trim()}` : 'Hello';
   const body =
     touch <= 1
-      ? `${hi}, following up on my earlier message about ${lead.name}. Many PG owners in ${lead.city} lose time chasing rent every month. With RunMyPG you see who has paid and who is due, and send the rent reminder or receipt on WhatsApp in one tap. It is free to use.\n\nTry it here: ${leadSignupUrl(channel)}`
+      ? `${hi}, following up on my earlier message about ${lead.name}. Many PG owners${lead.city && lead.city !== 'Not given' ? ` in ${lead.city}` : ''} lose time chasing rent every month. With RunMyPG you see who has paid and who is due, and send the rent reminder or receipt on WhatsApp in one tap. It is free to use.\n\nTry it here: ${leadSignupUrl(channel)}`
       : `${hi}, last note from my side about ${lead.name}. If rent, beds and bills are already easy for you, no problem at all. If not, you can set up RunMyPG yourself in about 10 minutes: ${leadSignupUrl(channel)}\n\nHappy to help on a call any time.`;
   if (channel === 'whatsapp') return body;
   const subject = touch <= 1 ? `Re: ${lead.name}` : `Last note about ${lead.name}`;
